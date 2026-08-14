@@ -8,7 +8,13 @@ description: "Task list template for feature implementation"
 **Input**: Design documents from `/specs/[###-feature-name]/`
 **Prerequisites**: plan.md (required), spec.md (required for user stories), research.md, data-model.md, contracts/
 
-**Tests**: The examples below include test tasks. Tests are OPTIONAL - only include them if explicitly requested in the feature specification.
+**Tests**: The examples below include test tasks. Tests are OPTIONAL in general - only include them if explicitly requested in the feature specification. **Exception (Constitution XIV, non-negotiable)**: money arithmetic, shift reconciliation, and order state machine tasks always carry unit tests, written before the implementation task.
+
+**Constitution gates** (`.specify/memory/constitution.md` v1.0.0) — carry these into the task list, not just the checklist below:
+
+- Any task creating or reshaping UI MUST be preceded by a `frontend-design` token-plan task (XIII) and followed by a Playwright screenshot-critique task (XIV).
+- Any task touching schema MUST produce a new forward-only versioned migration file (XV).
+- Every task ends with `pnpm build` and `cargo build` passing (XIV).
 
 **Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.
 
@@ -156,6 +162,10 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] TXXX [P] Additional unit tests (if requested) in tests/unit/
 - [ ] TXXX Security hardening
 - [ ] TXXX Run quickstart.md validation
+- [ ] TXXX RTL/logical-property audit across touched UI (Constitution X)
+- [ ] TXXX Touch-target audit: cards ≥ 90px, primary buttons ≥ 60px (Constitution XI)
+- [ ] TXXX Playwright screenshot critique against design-brief.md (Constitution XIV)
+- [ ] TXXX Verify `pnpm build` and `cargo build` both pass (Constitution XIV)
 
 ---
 

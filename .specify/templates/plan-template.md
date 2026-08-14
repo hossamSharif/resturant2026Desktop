@@ -31,7 +31,28 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+Evaluate each gate against `.specify/memory/constitution.md` v1.0.0. Mark PASS,
+FAIL, or N/A. Any FAIL must either be fixed in the plan or justified in
+Complexity Tracking below.
+
+| # | Gate | Status |
+|---|------|--------|
+| I | Offline-only; no network/telemetry dependency; single terminal, single SQLite file | |
+| II | All money as integer minor units; formatting only at presentation boundary | |
+| III | `orders` / `order_items` / `payments` append-only; voids are new rows with actor + reason | |
+| IV | `order_items` carries `name_at_sale`, `unit_price_at_sale`, `category_name_at_sale`; no financial joins to `items` | |
+| V | `payments` many-to-one to `orders`; cash and bank reported separately | |
+| VI | Every order bound to an open shift; bank payments excluded from drawer reconciliation | |
+| VII | Argon2id PIN, rate-limited; admin/cashier roles; acting `user_id` on every financial mutation | |
+| VIII | Order-level discounts only; over-threshold requires admin PIN; gross/discount/net reported separately | |
+| IX | Single canvas renderer for preview and print; printing decoupled from and after commit | |
+| X | RTL default; CSS logical properties only; bundled Arabic font; numerals LTR | |
+| XI | Cards ≥ 90px, primary buttons ≥ 60px; on-screen keypad for every numeric input | |
+| XII | Images as files (filename in DB), WebP ≤ 400×400; no-image tile is a designed state | |
+| XIII | UI work loads `frontend-design`, two-pass token plan, derives from `design-brief.md` | |
+| XIV | Unit tests written first for money/shift/state machine; Playwright screenshot critique; `pnpm build` + `cargo build` | |
+| XV | Nightly backup retained 30 days; forward-only versioned migrations | |
+| XVI | Contains nothing from the v1 out-of-scope list | |
 
 ## Project Structure
 
