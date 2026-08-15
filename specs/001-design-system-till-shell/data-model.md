@@ -113,7 +113,14 @@ Runtime state. The whole of the reducer's state, plus derived figures.
 Derived, computed in a selector, never stored:
 
 - `subtotalMinor` = Σ `lineTotalMinor`
-- `totalMinor` = `subtotalMinor − discountMinor`, floored at 0
+- `appliedDiscountMinor` = `min(discountMinor, subtotalMinor)` — the part of the
+  discount the order can absorb
+- `totalMinor` = `subtotalMinor − appliedDiscountMinor`, so never negative
+
+`appliedDiscountMinor` was added after end-to-end testing. Flooring the total at
+0 while the footer displayed the full `discountMinor` let the three figures
+contradict each other: an empty order read `0 − 200 = 0`. The footer renders the
+applied figure, so subtotal − discount = total holds in every state.
 
 **Reducer actions** (`src/lib/orderReducer.ts`, unit-tested before
 implementation per Constitution Principle XIV):
@@ -123,7 +130,13 @@ implementation per Constitution Principle XIV):
 | `ADD_ITEM` | Appends a line at qty 1, or increments the existing line for that `itemId`. |
 | `INCREMENT` | `qty + 1`. |
 | `DECREMENT` | `qty − 1`; removes the line at 0. |
-| `REMOVE` | Removes the line outright. |
+
+> `REMOVE` was specified and implemented here but no component ever dispatched
+> it — FR-022 asks only for increase and decrease controls, and FR-023 makes
+> decrementing past 1 the way a line leaves the order. It was removed after
+> end-to-end testing: an action reachable only from its own unit test reports
+> coverage it does not have. A later feature that needs an outright delete
+> should reintroduce it with the control that calls it.
 
 Empty `lines` is a valid, designed state (FR-025), not an error and not a
 loading state. It renders in the same footprint as a populated panel.
@@ -147,8 +160,57 @@ Derived:
 **Keypad entry semantics** — fixed here so the reducer test can assert them:
 digits append as minor-unit-free whole pounds (the keypad enters pounds; the
 reducer multiplies to minor units on commit), `00` appends two zeros,
-`⌫` removes the last digit, and entry is capped at five digits so a keypad
+`⌫` removes the last digit, and entry is capped at six digits so a keypad
 mash cannot produce a figure that breaks the panel width SC-010 protects.
+
+> **Amended after end-to-end testing.** This cap was originally five digits.
+> Five was wrong on its own terms: the cap must never sit below a reachable
+> order total, or the cashier cannot tender what is owed and the till dead-ends
+> in a permanent underpayment with no clear-order control to escape it. The
+> priciest fixture item is 9,500 SDG, so eleven taps reached a 113,800 SDG total
+> against a 99,999 SDG ceiling. One of every item on the menu is 165,400 SDG.
+>
+> Six digits was then measured against the constraint that motivated the
+> original five, rather than assumed: at 1366×768 the string `-113,800 ج.س`
+> occupies 312px of the change window's 456px and the panel holds its 520px, so
+> SC-010's protection is intact. `tests/e2e/large-order-limits.spec.ts` holds
+> both halves — that any reachable total is payable, and that six-digit figures
+> neither clip nor widen the panel.
+
+---
+
+## Amendment — 2026-08-15, design-plan revision 2
+
+**Nothing in this document changes.** That is worth stating explicitly, because
+revision 2 reshapes every component on the screen and it would be easy to assume
+the shapes moved with them. They did not: `OrderLine`, `OrderSummary`,
+`PaymentEntry`, the reducer actions, the derived figures and the keypad entry
+semantics are all untouched. `orderReducer.ts`, `money.ts` and the fixtures are
+not edited by revision 2. **That is what "apply the design without changing the
+approach of the app" means in practice.**
+
+Two pieces of new state are introduced by FR-051 through FR-054, and both are
+deliberately *outside* the order model:
+
+- **The search term** (FR-052) is view state, held beside the selected category
+  in the screen component, never in the reducer. Which items are visible is not
+  part of the order, and must not survive into it — the same reasoning that
+  already keeps the selected category out.
+- **Keypad open/closed** (FR-031 as amended) is view state local to the received
+  field. It is not an order fact, and it is not persisted across anything.
+
+One derived value is added and, per the rule this document already applies to
+`lineTotalMinor`, it is **derived and never stored**:
+
+- **Category item count** (FR-054) is `items.filter(i => i.categoryId === id).length`
+  over the fixture set. Adding a `count` field to the `Category` shape would be
+  a second source of truth and would drift the moment an item is added — the
+  same defect a `color` field would be.
+
+Two things the reference screenshot models and this feature still does not:
+**tables** (Constitution XVI, confirmed with the owner) and **tax**. Neither
+appears in any shape, derived figure or token. The panel footer keeps subtotal,
+discount and total (FR-026).
 
 ---
 
@@ -158,3 +220,6 @@ No `orders`, `order_items`, `payments`, `shifts`, `users`, or `settings`
 shapes. No IDs that imply persistence, no timestamps, no actor fields. Their
 appearance in this feature would be a scope defect against the spec's
 Out of Scope list.
+
+No `Table`, `Cover`, `TaxRate`, or `TaxLine` shapes, and no `count` field on
+`Category`. See the 2026-08-15 amendment above.

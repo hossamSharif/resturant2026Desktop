@@ -31,13 +31,13 @@
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-Evaluate each gate against `.specify/memory/constitution.md` v1.0.0. Mark PASS,
+Evaluate each gate against `.specify/memory/constitution.md` v1.1.0. Mark PASS,
 FAIL, or N/A. Any FAIL must either be fixed in the plan or justified in
 Complexity Tracking below.
 
 | # | Gate | Status |
 |---|------|--------|
-| I | Offline-only; no network/telemetry dependency; single terminal, single SQLite file | |
+| I | Offline-only; no network/telemetry dependency; single terminal, single SQLite file; `rusqlite` in Rust, domain-level commands across IPC, no SQL from the frontend | |
 | II | All money as integer minor units; formatting only at presentation boundary | |
 | III | `orders` / `order_items` / `payments` append-only; voids are new rows with actor + reason | |
 | IV | `order_items` carries `name_at_sale`, `unit_price_at_sale`, `category_name_at_sale`; no financial joins to `items` | |

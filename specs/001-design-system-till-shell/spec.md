@@ -26,6 +26,16 @@ Feature 02 (order lifecycle) builds on top of what this produces.
 - Q: What happens when category tabs do not fit at 1366×768? → A: Single fixed-height band, all categories always visible; tabs compress to fit — no wrap, no scroll
 - Q: How are money amounts formatted for display? → A: Whole pounds with a thousands separator and the short Arabic marker `ج.س` (e.g. `12,500 ج.س`); minor units never displayed
 
+### Session 2026-08-15 — design revision 2
+
+The owner supplied a reference screenshot of a light, teal-accented POS layout and asked for its design to be applied without changing the app's approach. Five answers were settled before `design-plan.md` revision 2 was written. Requirements amended by this session carry an *(amended 2026-08-15)* marker below.
+
+- Q: How far should the reference's visual language be followed? → A: Light theme, instrument rules kept — a light ground, but zero radius, no shadows, flat saturated colour fields and arm's-length type all survive. The reference's rounded, soft-shadowed card vocabulary is not adopted.
+- Q: The reference has no amount-received or change-due; the keypad is also absent. Where does the keypad live now? → A: It floats, anchored to the amount-received field, appearing on focus. **FR-031 and FR-031a are amended.** The received field itself keeps fixed reserved space.
+- Q: Which of the reference's structural ideas are adopted? → A: All four — a top header, an inline-start nav rail, category tiles carrying item counts, and in-grid quantity steppers. **FR-051 through FR-054 are added.**
+- Q: What changes about the type? → A: A new bundled Arabic display face and body face, with the scale retuned. The numeric face is kept.
+- Q: The reference is built around tables and shows a tax line. Are they in scope? → A: No. Tables remain out of scope per Constitution XVI, and no tax concept enters this feature. The panel footer keeps subtotal, discount and total (FR-026) unchanged.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Build an order by browsing and tapping (Priority: P1)
@@ -143,7 +153,7 @@ A developer starts the next screen. They reach for the token system, find the pa
 ### Till Screen Requirements
 
 - **FR-016**: The screen MUST present a category tab row showing every category in the fixture set simultaneously, in a single band of fixed height. The band MUST NOT wrap to a second row and MUST NOT scroll — every category is one tap away at all times, at both 1366×768 and 1920×1080.
-- **FR-016a**: Accommodating the full category count within the fixed band is a design constraint on tab width and label sizing, absorbed at design time. The band's height MUST be identical at both supported resolutions and MUST NOT vary with category count.
+- **FR-016a** *(amended 2026-08-15)*: Accommodating the full category count within the fixed band is a design constraint on tab width and label sizing, absorbed at design time. The band's height MUST be identical at both supported resolutions and MUST NOT vary with category count. The band MUST span the full screen width rather than sitting within a content column, because a column-width band cannot hold the full category count at a readable label size once a nav rail and the order panel are subtracted.
 - **FR-017**: Tapping a category tab MUST filter the item grid to that category, and the selected tab MUST be visually distinguishable from the unselected tabs.
 - **FR-018**: The item grid MUST present each item as a card showing the item name, its price, and its image where one exists.
 - **FR-019**: An item card with no image MUST render a designed fallback — a category-coloured tile with the item name set large — that is fully legible and tappable.
@@ -158,9 +168,18 @@ A developer starts the next screen. They reach for the token system, find the pa
 - **FR-028**: The change-due figure MUST be the largest and most prominent text in the payment area, larger than the total and the amount received.
 - **FR-029**: Change due MUST be displayed as amount received minus total and MUST recalculate as the amount received changes.
 - **FR-030**: An underpayment (received less than total) MUST be presented visually distinctly from a positive change amount.
-- **FR-031**: An on-screen numeric keypad MUST be permanently visible in the payment area, occupying the same fixed space in every state. It MUST NOT appear on demand, overlay other content, or be dismissible. Physical keyboard presence MUST NOT be assumed.
-- **FR-031a**: The keypad's keys MUST meet the primary-action touch-target minimum of FR-006, and the keypad MUST be reachable without scrolling at 1366×768.
-- **FR-032**: The screen MUST be fully operable by touch alone, with no keyboard required for any action.
+- **FR-031** *(amended 2026-08-15)*: An on-screen numeric keypad MUST be available for the amount-received entry, and physical keyboard presence MUST NOT be assumed. The keypad MUST appear when the entry field receives focus and MUST be anchored to that field at a position that does not vary between appearances. The amount-received entry field itself MUST occupy fixed reserved space in every state, whether the keypad is open or closed.
+  - *Superseded wording, recorded because the dark build satisfied it*: "An on-screen numeric keypad MUST be permanently visible in the payment area, occupying the same fixed space in every state. It MUST NOT appear on demand, overlay other content, or be dismissible."
+- **FR-031a** *(amended 2026-08-15)*: The keypad's keys MUST meet the primary-action touch-target minimum of FR-006, and the keypad MUST be fully visible without scrolling at 1366×768 whenever it is open.
+- **FR-031b** *(added 2026-08-15)*: Opening or closing the keypad MUST NOT displace, resize, or reflow any other element. The keypad is rendered out of the document flow, and every other control holds the identical screen position in both states.
+- **FR-032**: The screen MUST be fully operable by touch alone, with no keyboard required for any action. The keypad MUST therefore be summonable by tapping the amount-received field, not only by keyboard focus.
+
+The following four requirements were added on 2026-08-15, adopting structural ideas from the owner's reference screenshot.
+
+- **FR-051**: The screen MUST present a persistent navigation rail pinned to the inline-start edge, spanning the content area below the header. Destinations that are out of scope for v1 MUST be rendered as visibly and programmatically disabled rather than omitted or made to appear functional. Every rail item MUST carry a text label; an icon-only rail is a defect under FR-048.
+- **FR-052**: The screen MUST present a header spanning the full width above the category band, carrying a wordmark, a search field, and a user identity block. The search field MUST perform a real filter over the item set by item name, across all categories, and MUST present a designed empty state when nothing matches. Decorative or non-functional header controls are a defect.
+- **FR-053**: Each item card MUST carry quantity controls that adjust that item's quantity in the order directly from the grid. Tapping the card body MUST still add the item per FR-021, and operating a card's quantity control MUST NOT also trigger the card's add behaviour.
+- **FR-054**: Each category tab MUST display the count of items in that category alongside its name, as a second identity cue that does not depend on colour.
 
 ### Quality Floor Requirements
 
@@ -224,11 +243,19 @@ These are fixture shapes for this feature only. No database, no persistence — 
 - **SC-015**: Every interactive control carries a text label; zero controls are icon-only.
 - **SC-016**: No motion occurs on load or ambiently. Every animation present is traceable to confirming a specific user action.
 
+Added 2026-08-15 with FR-051 through FR-054 and the FR-031 amendment.
+
+- **SC-017**: Opening and closing the keypad leaves every other element on the screen at an identical bounding box, measured rather than observed.
+- **SC-018**: The keypad is reachable and fully visible by touch alone at 1366×768, summoned by tapping the amount-received field.
+- **SC-019**: Every navigation rail destination that is out of scope for v1 is programmatically disabled, and no disabled destination can be activated by touch or keyboard.
+- **SC-020**: Searching by item name filters the grid across all categories, and a search matching nothing renders a designed empty state rather than a blank grid.
+
 ## Assumptions
 
 - **Discount is display-only.** The panel footer shows a discount line driven by a fixture value. No discount entry, calculation, or authorization logic is in scope — that belongs to a later feature governed by Constitution Principle VIII.
 - **Payment methods are cash and bank**, per Constitution Principle V, with cash preselected. The selector changes the selection and nothing else; no payment is processed or recorded.
-- **Amount received is enterable**, because change due cannot be demonstrated otherwise. Entry is via a permanently visible on-screen numeric keypad (FR-031), per Constitution Principle XI.
+- **Amount received is enterable**, because change due cannot be demonstrated otherwise. Entry is via an on-screen numeric keypad that appears when the entry field is focused (FR-031 as amended 2026-08-15), per Constitution Principle XI. Principle XI requires that a keypad *be available* for every numeric input; it does not require that one be permanently displayed, so the amendment stays inside the constitution.
+- **Navigation destinations beyond the till do not exist in v1.** The rail required by FR-051 renders them disabled rather than omitting them, because a rail with one item communicates less than a rail that shows where the product is going. Shifts, reports and settings arrive in later features; tables and customers never do, per Constitution Principle XVI.
 - **Money is handled as integer minor units** throughout, formatted to a display string only at the point of rendering per FR-012a and Constitution Principle II — even in fixture data, so the presentation boundary is established correctly from the start.
 - **Piastres are not used at restaurant prices**, which is why FR-012a displays whole pounds only. Amounts are still held in minor units, so a future feature can surface them without changing the data layer.
 - **Fixture images are bundled assets.** No upload, no resizing pipeline, no image management. Constitution Principle XII's storage rules apply from the feature that introduces item management, not here.

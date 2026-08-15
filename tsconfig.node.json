@@ -1,0 +1,46 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    // vite/client is needed here too: the unit suites import src/fixtures/menu.ts,
+    // which resolves its bundled images through import.meta.glob.
+    "types": ["node", "vite/client"],
+    // `src/lib` is included below for the unit suites, and it now contains
+    // `session.tsx` — a React context. This project does not build anything,
+    // but it does type-check that file, so it needs the same JSX transform the
+    // app project uses.
+    "jsx": "react-jsx",
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "skipLibCheck": true
+  },
+  "include": [
+    "vite.config.ts",
+    "vitest.config.ts",
+    "playwright.config.ts",
+    // Layer 2's config, added with the config itself (T006). It is not part of
+    // the default `pnpm test:e2e` run, but tests/e2e-app imports CDP_ENDPOINT
+    // from it, so it has to be in the same project as the specs that use it.
+    "playwright.app.config.ts",
+    "tests",
+    // The unit suites test these directly — formatSDG, the order reducer, and
+    // the fixture set. They are listed rather than reached through a project
+    // reference because a referenced composite project may not disable emit,
+    // and neither project here emits anything. The cost is that these four
+    // modules are type-checked twice, under both configs, which is a feature.
+    "src/lib",
+    "src/fixtures"
+  ]
+}

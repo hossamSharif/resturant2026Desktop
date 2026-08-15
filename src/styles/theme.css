@@ -1,0 +1,496 @@
+@import "tailwindcss";
+
+/*
+ * THE single token definition (FR-007). Every colour, size, and duration in
+ * this application is named here and nowhere else. scripts/check-tokens.mjs
+ * excludes only this file, which is why a literal anywhere under src/** is a
+ * build failure rather than a review comment.
+ *
+ * Every value below comes from specs/001-design-system-till-shell/design-plan.md
+ * §1–§4 **revision 2**, approved on 2026-08-15. Changing a value here is a design
+ * change: update the plan and re-approve. Changing a *name* is a breaking change
+ * to every later feature (contracts/tokens.md, stability rules).
+ *
+ * Direction: "the enamelled counter" — saturated enamel plates on white enamel.
+ * Zero radius, no hairline rules, no shadows, no grey surfaces. design-plan.md §0.
+ *
+ * Contrast figures are computed WCAG 2.1 ratios and are re-derived from this
+ * file by tests/unit/contrast.test.ts. They are outputs, not claims.
+ */
+
+/* ==========================================================================
+ * @font-face — three self-hosted SIL OFL 1.1 families (research.md R1 as
+ * amended 2026-08-15). font-display: block, because a swap would reflow the
+ * frame. Constitution Principle I: no CDN, no <link>, no network. Each family's
+ * OFL.txt is committed beside its woff2 files, and THIRD-PARTY-LICENSES.md
+ * lists all three.
+ * ==========================================================================*/
+
+/* Alexandria — display. Card plate names, panel title, tab labels, nav labels,
+ * wordmark. Replaced Reem Kufi, whose Kufi counters closed up below ~24px and
+ * so imposed a floor the revision-2 hierarchy could not live under. */
+@font-face {
+  font-family: "Alexandria";
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url("../assets/fonts/alexandria/alexandria-arabic-600-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+2010-2011,
+    U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: "Alexandria";
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url("../assets/fonts/alexandria/alexandria-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2212;
+}
+@font-face {
+  font-family: "Alexandria";
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url("../assets/fonts/alexandria/alexandria-arabic-700-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+2010-2011,
+    U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: "Alexandria";
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url("../assets/fonts/alexandria/alexandria-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2212;
+}
+
+/* Readex Pro — body. Labels, line item names, all running text. Drawn for
+ * Arabic legibility first rather than as a Latin family's Arabic extension. */
+@font-face {
+  font-family: "Readex Pro";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("../assets/fonts/readex-pro/readex-pro-arabic-400-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+2010-2011,
+    U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: "Readex Pro";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("../assets/fonts/readex-pro/readex-pro-latin-400-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2212;
+}
+@font-face {
+  font-family: "Readex Pro";
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+  src: url("../assets/fonts/readex-pro/readex-pro-arabic-500-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+2010-2011,
+    U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: "Readex Pro";
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+  src: url("../assets/fonts/readex-pro/readex-pro-latin-500-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2212;
+}
+@font-face {
+  font-family: "Readex Pro";
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url("../assets/fonts/readex-pro/readex-pro-arabic-600-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+2010-2011,
+    U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: "Readex Pro";
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url("../assets/fonts/readex-pro/readex-pro-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2212;
+}
+
+/* Vazirmatn — numeric. Every digit on the screen. Deliberately UNCHANGED across
+ * revision 2: FR-005's unambiguous-digit requirement is solved and verified, and
+ * re-opening it would risk a settled requirement for no gain (research.md R1). */
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url("../assets/fonts/vazirmatn/vazirmatn-arabic-600-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+2010-2011,
+    U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url("../assets/fonts/vazirmatn/vazirmatn-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2212;
+}
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url("../assets/fonts/vazirmatn/vazirmatn-arabic-700-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+2010-2011,
+    U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: "Vazirmatn";
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url("../assets/fonts/vazirmatn/vazirmatn-latin-700-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2212;
+}
+
+@theme {
+  /* ========================================================================
+   * Core palette. SIX named values, at the FR-001 ceiling, not over it.
+   * A seventh structural colour is a design failure, not a token addition.
+   * ======================================================================*/
+
+  /* The counter: a cool off-white with a faint green cast. Deliberately NOT
+   * pure white and NOT neutral grey — pure white is every SaaS page background
+   * ever shipped, and neutral grey would make the eight plates read as stickers
+   * on cardboard rather than as enamel on enamel. It must also never warm
+   * toward cream: that is the whole separation from FR-044's default #1. */
+  --color-surface: #f1f4f2;              /* L* 95.9 */
+
+  /* Nav rail, header, order panel, item cards: the same material catching more
+   * light. The 1.11 step is small on purpose — a large luminance jump would
+   * make the panel compete with the category plates for attention. */
+  --color-surface-raised: #ffffff;       /* L* 100 · 1.11 vs surface */
+
+  /* Primary text, and the ground of the change window. Near-black carrying the
+   * same green cast, so dark text reads as the counter's own shadow rather than
+   * as a second material. 15.17:1 is ~3x the AA floor, which is the margin
+   * FR-049's arm's-length / fluorescent / cheap-panel bar is actually asking
+   * for. */
+  --color-ink: #12201d;                  /* L* 10.9 · 15.17:1 on surface */
+
+  /* Labels and the currency marker. Desaturated sage drawn from the surface
+   * hue, so quiet text reads as the same material dimmed rather than as a
+   * second grey system. */
+  --color-ink-muted: #4f615c;            /* L* 39.6 ·  5.93:1 on surface */
+
+  /* Petrol teal. The ONE structural accent: selected payment method, and the
+   * focus ring. Deliberately NOT the selected-tab colour — selection in the
+   * band is the category's own plate, because the band is where the cashier
+   * learns the colour-to-category mapping the whole grid depends on
+   * (design-plan.md §1). Its hue band 170-190 deg is reserved and excluded from
+   * the ramp below. Bone text on it clears 5.80:1. */
+  --color-accent: #0b6e68;               /* L* 41.6 · 176 deg · 5.51:1 on surface */
+
+  /* Underpayment only (FR-030). It fills the change window and the figure is
+   * knocked out of it in --color-surface, which needs 8.05:1. A DEEP signal red
+   * rather than revision 1's bright one, because the ground inverted: on white,
+   * a bright red reads as a highlight and a deep red reads as a stop. */
+  --color-alert: #8e1f14;                /* L* 31.3 · 8.05:1 vs surface */
+
+  /* ========================================================================
+   * Category ramp. Eight keys, addressed by category name and never by index
+   * (FR-002a). ONE tier, all bone ink.
+   *
+   * Revision 1 ran two lightness tiers with opposite ink, and that structure
+   * does not survive a light ground: a bright plate at L* 77 has ~1.3:1 against
+   * an L* 95.9 counter, so its edge disappears and it reads as a tint. Tints on
+   * white are precisely how this design would collapse into the reference
+   * dashboard it was drawn from (design-plan.md §5). Every plate is therefore
+   * dark and saturated, and the ink is always bone.
+   *
+   * What carries discrimination now:
+   *   - hue, spaced with a 24 deg minimum, laddered around the wheel;
+   *   - lightness across L* 31.9-46.6, used to separate the tight hue pairs;
+   *   - the item count on each tile (FR-054), a cue that is not colour at all.
+   *
+   * Every plate clears 4.5:1 against its own ink and against the counter.
+   * Listed in lightness order. Ordered by L*, not by menu order.
+   * ======================================================================*/
+  --color-cat-hot-drinks: #6b4210;       /* L* 31.9 ·  33 deg · 8.29:1 */
+  --color-cat-hot-drinks-ink: #f7faf8;
+  --color-cat-sandwiches: #4a3e9e;       /* L* 32.6 · 248 deg · 8.08:1 */
+  --color-cat-sandwiches-ink: #f7faf8;
+  --color-cat-desserts: #7a2a8c;         /* L* 33.3 · 289 deg · 7.88:1 */
+  --color-cat-desserts-ink: #f7faf8;
+  --color-cat-stews: #a32b62;            /* L* 38.5 · 333 deg · 6.49:1 */
+  --color-cat-stews-ink: #f7faf8;
+  --color-cat-cold-drinks: #1f5fa8;      /* L* 40.1 · 212 deg · 6.13:1 */
+  --color-cat-cold-drinks-ink: #f7faf8;
+  --color-cat-grills: #b4361f;           /* L* 41.9 ·   9 deg · 5.73:1 */
+  --color-cat-grills-ink: #f7faf8;
+  --color-cat-rice: #687417;             /* L* 46.3 ·  68 deg · 4.88:1 */
+  --color-cat-rice-ink: #f7faf8;
+  --color-cat-salads: #2e7d46;           /* L* 46.6 · 138 deg · 4.83:1 */
+  --color-cat-salads-ink: #f7faf8;
+
+  /* ========================================================================
+   * Type. Three faces, three roles, no exceptions (FR-003, FR-004).
+   * ======================================================================*/
+  --font-display: "Alexandria", sans-serif;
+  --font-body: "Readex Pro", sans-serif;
+  --font-numeric: "Vazirmatn", sans-serif;
+
+  /* Semantic sizes — the consumer asks for the role and gets the size. Line
+   * heights are set alongside because Arabic needs more leading than Latin at
+   * the same size: running text 1.4-1.45, display 1.2-1.3, figures 1.0-1.2
+   * (figures carry no Arabic marks — every digit here is Western Arabic,
+   * FR-005a — and tight leading is what fits a 52px figure in a 100px window).
+   *
+   * Revision 2 moved everything down by 1-3px EXCEPT --text-change and
+   * --text-key, which are frozen. That is deliberate: the scale tightened
+   * AROUND the payment figures rather than with them, so FR-028's ratio
+   * improves as a result of the retune rather than in spite of it. Alexandria
+   * has no legibility floor at these sizes, which is what made the retune
+   * available at all — Reem Kufi's 24px floor is what set revision 1's rhythm. */
+  --text-tab: 20px;                      /* display 600 — category tile label */
+  --text-tab--line-height: 1.2;
+  --text-tab-count: 14px;                /* numeric 500 — item count (FR-054) */
+  --text-tab-count--line-height: 1;
+  --text-card-name: 21px;                /* display 700 on a plate / 600 in a caption */
+  --text-card-name--line-height: 1.3;
+  --text-card-price: 19px;               /* numeric 600 */
+  --text-card-price--line-height: 1.2;
+  --text-line: 18px;                     /* body 500 — order line item name */
+  --text-line--line-height: 1.45;
+  --text-line-amount: 19px;              /* numeric 600 */
+  --text-line-amount--line-height: 1.2;
+  --text-footer-label: 15px;             /* body 500 */
+  --text-footer-label--line-height: 1.4;
+  --text-footer-amount: 21px;            /* numeric 600 — subtotal and discount */
+  --text-footer-amount--line-height: 1.2;
+  --text-total: 32px;                    /* numeric 700 — in the panel FOOTER */
+  --text-total--line-height: 1.15;
+  --text-received: 28px;                 /* numeric 600 */
+  --text-received--line-height: 1.2;
+  --text-nav: 14px;                      /* display 600 — nav rail label (FR-051) */
+  --text-nav--line-height: 1.2;
+  --text-brand: 20px;                    /* display 700 — header wordmark (FR-052) */
+  --text-brand--line-height: 1.2;
+
+  /* The change due. FR-028 / SC-004: strictly the largest text in the payment
+   * area, by construction. Every other size that occurs inside that area is
+   * 15, 15, 28, 28, or 28 — so 52 > 28, a factor of 1.86 (revision 1 managed
+   * 1.73). Against the loudest figure anywhere else on the screen
+   * (--text-total, 32) it is 1.63x. Still asserted by a computed-font-size
+   * test, because a CSS mistake would break this silently. */
+  --text-change: 52px;                   /* numeric 700 */
+  --text-change--line-height: 1.05;
+  --text-key: 28px;                      /* numeric 600 — keypad and method faces */
+  --text-key--line-height: 1;
+
+  /* ========================================================================
+   * Spacing. A single scale; no value outside it appears in src/**.
+   * ======================================================================*/
+  --space-1: 4px;
+  --space-2: 6px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 20px;
+  --space-7: 28px;
+  --space-8: 40px;
+
+  /* Tailwind's --spacing-* namespace is what generates p-*, gap-*, m-* utility
+   * classes. These are ALIASES, not values: each points at the --space-* token
+   * above, so there is exactly one place a spacing number is written and the
+   * FR-007 single-source rule holds. Without them, every gap in the app would
+   * have to be an inline style. */
+  --spacing-1: var(--space-1);
+  --spacing-2: var(--space-2);
+  --spacing-3: var(--space-3);
+  --spacing-4: var(--space-4);
+  --spacing-5: var(--space-5);
+  --spacing-6: var(--space-6);
+  --spacing-7: var(--space-7);
+  --spacing-8: var(--space-8);
+
+  /* ========================================================================
+   * Touch targets. Floors, not suggestions. Constitution Principle XI: the
+   * 44px web guideline is insufficient here (FR-006, FR-031a, SC-008).
+   * ======================================================================*/
+  --size-touch-card: 90px;               /* floor; actual card short side 191px */
+  --size-touch-action: 60px;             /* floor for a primary action button */
+  --size-touch-key: 62px;                /* actual keypad key height, above the floor */
+
+  /* ========================================================================
+   * Frame tracks. These are declared in the screen's CSS Grid template and
+   * NEVER derived from content. That is what makes position stability
+   * structural rather than aspirational: the empty order and the overflowing
+   * order produce identical footer, payment-area, and received-field bounding
+   * boxes because content cannot reach these tracks (FR-015, FR-025, SC-003).
+   *
+   * 1366x768:  64 header + 88 band + 616 content                       = 768  ✓
+   *            80 nav + 826 grid + 460 panel                           = 1366 ✓
+   * 1920x1080: 64 header + 88 band + 928 content                       = 1080 ✓
+   *            80 nav + 1380 grid + 460 panel                          = 1920 ✓
+   * ======================================================================*/
+  --size-header-block: 64px;             /* identical at both resolutions (FR-052) */
+  --size-nav-inline: 80px;               /* identical at both resolutions (FR-051) */
+  --size-rail-block: 88px;               /* identical at both resolutions (FR-016a) */
+  --size-panel-inline: 460px;            /* never changes with content (FR-014) */
+  --size-panel-footer-block: 108px;
+  --size-payment-block: 272px;
+
+  /* Internal payment-area geometry (design-plan.md §3 revision 2).
+   * Budget: 24 pad + 100 window + 8 gap + 68 received + 8 gap + 64 method = 272 */
+  --size-change-window-block: 100px;
+  --size-received-block: 68px;           /* held whether the keypad is open or shut */
+  --size-method-block: 64px;
+  --size-panel-title-block: 44px;
+  --size-card-block: 236px;              /* +16 over revision 1 for the stepper row */
+
+  /* The floating keypad (FR-031 as amended). Out of flow, fixed position, so
+   * these are the size of a positioned box rather than of a grid track.
+   * 288 = 4 x 67 keys + 3 x ~6.7 gap.  200 = 3 x 62 keys + 2 x 7 gap. */
+  --size-keypad-inline: 288px;
+  --size-key-inline: 67px;
+  --size-keypad-float-inline: 320px;     /* 288 keys + 2 x 12 pad + 2 x 4 rim */
+  --size-keypad-float-block: 232px;      /* 200 keys + 2 x 12 pad + 2 x 4 rim */
+
+  /* Order line row height. Fixed rather than content-driven: a line whose name
+   * wraps must not become taller than its neighbour, or every row below it
+   * moves when a quantity changes — which is exactly what FR-015 forbids.
+   * The value is the touch-action floor plus its block padding, so the qty
+   * controls set the row height rather than the text. */
+  --size-line-block: 76px;
+
+  /* The 4px category edge that ties a tile, a card, and an order line back to
+   * the ramp. Also the edge on the search field, which uses --color-ink-muted
+   * instead — the same grammar, deliberately not a recession (design-plan §4). */
+  --size-cat-edge: 4px;
+
+  /* ========================================================================
+   * Motion. ONE token, because one kind of motion is permitted: confirming an
+   * action. Two consumers in revision 2 — an added line flashes its category
+   * colour, and the floating keypad appears. The second is new and is justified
+   * in design-plan.md §5: the pad appearing IS the confirmation that focus
+   * landed. Nothing on load, nothing ambient, and deliberately nothing on the
+   * change figure: a number in motion is a number that gets misread
+   * (FR-034, FR-035, FR-047, SC-016).
+   * ======================================================================*/
+  --motion-confirm: 140ms;
+
+  /* ========================================================================
+   * Focus. Applied by one global rule below; nothing opts out. The ring is
+   * teal and always lands on --color-surface or --color-surface-raised
+   * (outline-offset puts it outside the element), so it clears 5.51:1 / 6.10:1
+   * on every screen it can appear on — including over a category plate, where
+   * the offset keeps it on the ground rather than on the plate (FR-033, SC-011).
+   * ======================================================================*/
+  --focus-ring-color: var(--color-accent);
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 3px;
+}
+
+/* ==========================================================================
+ * The three global rules.
+ * ==========================================================================*/
+
+@layer base {
+  /*
+   * Zero radius, screen-wide (design-plan.md §0). Enamel plates and register
+   * keycaps have square edges. This is also why the token surface needs no
+   * radius token, and it is what puts maximum distance between this screen and
+   * FR-043's soft-shadowed rounded card grid. Set once, here, rather than
+   * remembered at every call site.
+   *
+   * This is the rule the reference screenshot most obviously breaks, and it is
+   * the condition under which its design was adopted.
+   */
+  *,
+  *::before,
+  *::after {
+    border-radius: 0;
+  }
+
+  /*
+   * No shadow, screen-wide (design-plan.md §0, added in revision 2). A light
+   * interface reaches for a drop shadow to separate white from white; the
+   * planes here separate by a 1.11 luminance step and butted edges instead.
+   * Stated as a rule because it is the single easiest way for this design to
+   * turn into the dashboard it was drawn from.
+   */
+  *,
+  *::before,
+  *::after {
+    box-shadow: none;
+  }
+
+  html {
+    background-color: var(--color-surface);
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-line);
+    line-height: var(--text-line--line-height);
+    /* The terminal is a fixed-size touch screen, not a scrolling document.
+     * FR-013 / SC-005: no horizontal scroll, no clipping, at either viewport. */
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /*
+   * RULE 1 — focus (FR-033, SC-011). Every interactive element, no opt-out.
+   * :focus-visible rather than :focus so a touch tap does not leave a ring
+   * behind, while keyboard traversal always shows one.
+   */
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  /*
+   * RULE 2 — motion (FR-034, FR-047, SC-016). Suppression is the DEFAULT PATH,
+   * not an override: transitions and animations are only ever switched on
+   * inside this query, so a reduced-motion user needs no counter-rule and
+   * cannot be beaten by specificity. There is no `prefers-reduced-motion:
+   * reduce` block anywhere in this codebase, and that is the point.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .motion-confirm {
+      animation: confirm-add var(--motion-confirm) ease-out 1;
+    }
+
+    .motion-appear {
+      animation: appear var(--motion-confirm) ease-out 1;
+    }
+  }
+
+  @keyframes confirm-add {
+    from {
+      background-color: var(--confirm-flash-color, transparent);
+    }
+    to {
+      background-color: transparent;
+    }
+  }
+
+  /* The floating keypad arriving. Opacity only — nothing scales, slides, or
+   * springs, because the pad's position is fixed and a moving pad would defeat
+   * the muscle memory it exists to serve (design-plan.md §4a). */
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

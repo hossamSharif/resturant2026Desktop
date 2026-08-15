@@ -1,6 +1,43 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.0.0 → 1.1.0
+Rationale: MINOR. Principle I's data access mechanism is redefined from
+`tauri-plugin-sql` to `rusqlite` inside the Rust layer, and a new rule is added
+requiring the frontend to call domain-level commands rather than issue SQL. No
+principle is removed and nothing already built is invalidated — feature 001 has
+no database — so this is materially expanded guidance, not a breaking change.
+
+Driver: feature 002 (`specs/002-pos-core-operations`). FR-058 requires the
+order, its lines, its discount, and its payment to commit in one atomic
+transaction, with FR-059 assigning the order number inside that same
+transaction. Orchestrating a multi-statement transaction from JavaScript across
+the IPC boundary means a crashed or reloaded webview can strand an open
+transaction. FR-029's Argon2id hashing belongs in Rust regardless. Raising this
+as an amendment rather than deviating silently is what the Governance section
+requires.
+
+Modified principles:
+  I. Deployment Shape — SQLite access mechanism redefined; new rule added that
+     the frontend calls domain-level Tauri commands and never issues SQL
+
+Modified sections:
+  Additional Constraints — Storage line updated to match Principle I
+
+Added sections: none
+Removed sections: none
+
+Templates requiring updates:
+  ✅ .specify/templates/plan-template.md   — Gate I wording extended
+  ✅ .specify/templates/tasks-template.md  — reviewed; no change required
+  ✅ .specify/templates/spec-template.md   — reviewed; no change required
+                                             (technology-agnostic by design)
+
+Follow-up TODOs: none.
+
+--------------------------------------------------------------------------
+PRIOR REPORT — v1.0.0
+==================
 Version change: TEMPLATE (unversioned) → 1.0.0
 Rationale: Initial ratification. Template placeholders replaced with the 16
 concrete principles supplied in docs/consistution.md. MAJOR bump to 1.0.0 is
@@ -59,12 +96,25 @@ any principle here is rejected and rewritten, not negotiated.
 - Single cashier terminal. One machine, one process, one database file.
 - Tauri v2 desktop app. React + TypeScript frontend, Rust native layer.
 - Target: Windows 10/11 64-bit. WebView2 is the runtime webview.
-- SQLite via `tauri-plugin-sql` (sqlite feature), WAL mode, `synchronous = FULL`.
+- SQLite via **`rusqlite` inside the Rust layer**, WAL mode,
+  `synchronous = FULL`. The connection is owned by Rust and is never exposed to
+  the webview.
+- The frontend MUST call **domain-level Tauri commands** — `commit_order`,
+  `open_shift`, `close_shift`, `void_order`, `record_payout`,
+  `authorize_admin`, and their peers. It MUST NOT issue SQL, and no command
+  taking an arbitrary SQL string MUST exist. Every transaction opens and closes
+  inside a single Rust command.
 - The app MUST function with no network connection, permanently. No feature may
   depend on internet access. No telemetry, no remote calls.
 
 **Rationale**: The deployment target is a single till in a venue with unreliable
 connectivity. Any dependency on a network is a dependency on the till failing.
+
+A multi-statement transaction driven from JavaScript across the IPC boundary can
+be stranded open by a crashed or reloaded webview, which is unacceptable for a
+sales ledger. Keeping the transaction boundary inside one Rust call makes atomic
+commit structural rather than a discipline the frontend has to maintain, and it
+puts PIN hashing on the side of the boundary where it belongs.
 
 ### II. Money
 
@@ -244,7 +294,9 @@ The stack is fixed by Principle I and is not a per-feature decision:
 - **Runtime**: Tauri v2 on Windows 10/11 64-bit, WebView2 webview.
 - **Frontend**: React + TypeScript, Vite, Tailwind (tokens only — see XIII).
 - **Native**: Rust, for printing (ESC/POS), database access, and file I/O.
-- **Storage**: SQLite via `tauri-plugin-sql`, WAL mode, `synchronous = FULL`.
+- **Storage**: SQLite via `rusqlite` in the Rust layer, WAL mode,
+  `synchronous = FULL`. Domain-level commands only across IPC; no SQL from the
+  frontend.
 - **Package manager**: pnpm.
 - **Tests**: Playwright (chromium), Vitest for TS units, `cargo test` for Rust.
 
@@ -294,4 +346,4 @@ MAJOR — a principle is removed or redefined in a backward-incompatible way.
 MINOR — a principle or section is added, or guidance is materially expanded.
 PATCH — clarifications, wording, and typo fixes with no change in meaning.
 
-**Version**: 1.0.0 | **Ratified**: 2026-08-14 | **Last Amended**: 2026-08-14
+**Version**: 1.1.0 | **Ratified**: 2026-08-14 | **Last Amended**: 2026-08-15

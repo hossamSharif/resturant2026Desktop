@@ -1,0 +1,160 @@
+import type { CSSProperties } from 'react';
+
+import {
+  IconLogout,
+  IconOrder,
+  IconReports,
+  IconSettings,
+  IconShift,
+} from './NavIcons';
+
+/*
+ * The navigation rail (FR-051).
+ *
+ * Four of its five destinations do not exist in v1. They are rendered as
+ * genuinely disabled rather than omitted, because a rail holding one item
+ * communicates less than a rail that shows where the product is going — and
+ * because a disabled control is honest where a fake working one is not. Shifts,
+ * reports and settings arrive in later features; tables and customers, which
+ * the reference screenshot carries, never do (Constitution Principle XVI).
+ *
+ * Every item carries a WORD, not only a mark (FR-048). That is the whole reason
+ * --size-nav-inline is as wide as it is, rather than the narrow strip an
+ * icon-only rail would need: staff turnover is high and nothing here may assume
+ * prior knowledge of the software.
+ *
+ * No category colour appears in this rail. Colour belongs to the grid, and the
+ * chrome stays white so it cannot compete with it (design-plan.md §5).
+ */
+
+const RAIL: CSSProperties = {
+  inlineSize: 'var(--size-nav-inline)',
+  backgroundColor: 'var(--color-surface-raised)',
+  paddingBlock: 'var(--space-4)',
+  gap: 'var(--space-2)',
+};
+
+const ITEM: CSSProperties = {
+  blockSize: 'var(--size-touch-action)',
+  gap: 'var(--space-1)',
+};
+
+const ACTIVE: CSSProperties = {
+  color: 'var(--color-accent)',
+  // The active mark is an edge on the inline-start side — the side facing the
+  // grid — matching the edge grammar the category tiles and order lines use.
+  borderInlineStartWidth: 'var(--size-cat-edge)',
+  borderInlineStartStyle: 'solid',
+  borderInlineStartColor: 'var(--color-accent)',
+};
+
+const IDLE: CSSProperties = {
+  color: 'var(--color-ink-muted)',
+};
+
+interface Destination {
+  id: string;
+  label: string;
+  Icon: (props: { className?: string }) => React.JSX.Element;
+  /** Built yet? Shifts and reports arrive with Stories 4 and 7. */
+  available: boolean;
+  /**
+   * T117 — administrator only (FR-033, FR-034, FR-035).
+   *
+   * A restricted destination is **not rendered at all** for a cashier, rather
+   * than rendered disabled. Disabled would advertise a section they cannot
+   * reach and invite them to ask why; FR-035 wants it unreachable, and the
+   * honest expression of "not for you" is absence.
+   *
+   * This is the courtesy. **The control is `require_admin` in Rust**, because
+   * FR-035 says "not reachable by any alternative route" and the IPC surface is
+   * an alternative route.
+   */
+  adminOnly?: boolean;
+}
+
+const DESTINATIONS: Destination[] = [
+  { id: 'order', label: 'الطلب', Icon: IconOrder, available: true },
+  { id: 'shift', label: 'الورديّة', Icon: IconShift, available: false },
+  { id: 'reports', label: 'التقارير', Icon: IconReports, available: false, adminOnly: true },
+  { id: 'menu', label: 'القائمة', Icon: IconSettings, available: true, adminOnly: true },
+  // `الموظفون`, not `المستخدمون`: the longer word CLIPPED at
+  // --size-nav-inline in the §A.4 screenshot, rendering as `لمستخدمون`, and a
+  // clipped word is worse than no word (FR-098). It is also what the staff
+  // call themselves — the brief asks for their vocabulary, not the schema's.
+  { id: 'staff', label: 'الموظفون', Icon: IconSettings, available: true, adminOnly: true },
+  { id: 'settings', label: 'الإعدادات', Icon: IconSettings, available: true, adminOnly: true },
+];
+
+/*
+ * T115 — sign-out became real in Story 3, when there was finally a session to
+ * end. Feature 001 rendered it genuinely disabled because nothing was signed
+ * in; leaving it disabled now would be the fake working control that comment
+ * was written to avoid, inverted.
+ */
+const SIGN_OFF: Destination = {
+  id: 'logout',
+  label: 'خروج',
+  Icon: IconLogout,
+  available: true,
+};
+
+interface NavItemProps extends Destination {
+  isActive: boolean;
+  onNavigate?: (id: string) => void;
+}
+
+function NavItem({ id, label, Icon, available, isActive, onNavigate }: NavItemProps) {
+  return (
+    <button
+      type="button"
+      data-nav={id}
+      data-nav-available={available}
+      disabled={!available}
+      aria-disabled={!available}
+      aria-current={isActive ? 'page' : undefined}
+      onClick={available ? () => onNavigate?.(id) : undefined}
+      className="flex w-full flex-col items-center justify-center disabled:cursor-default"
+      style={{ ...ITEM, ...(isActive ? ACTIVE : IDLE) }}
+    >
+      <Icon className="size-6" />
+      <span className="font-display text-nav whitespace-nowrap">{label}</span>
+    </button>
+  );
+}
+
+interface NavRailProps {
+  /** Which destination is showing. Defaults to the till. */
+  active?: string;
+  onNavigate?: (id: string) => void;
+  /** T117 — a cashier is shown no administrative destination at all. */
+  isAdmin?: boolean;
+}
+
+export function NavRail({ active = 'order', onNavigate, isAdmin = false }: NavRailProps) {
+  const visible = DESTINATIONS.filter((d) => isAdmin || !d.adminOnly);
+
+  return (
+    <nav
+      data-region="nav"
+      aria-label="التنقل"
+      className="flex h-full flex-col"
+      style={RAIL}
+    >
+      {visible.map((destination) => (
+        <NavItem
+          key={destination.id}
+          {...destination}
+          isActive={destination.id === active}
+          onNavigate={onNavigate}
+        />
+      ))}
+
+      {/* Sign-off sits at the block-end, away from the destinations, so it is
+        * never the neighbour of a control a cashier taps at speed. */}
+      <div className="mt-auto">
+        <NavItem {...SIGN_OFF} isActive={false} onNavigate={onNavigate} />
+      </div>
+    </nav>
+  );
+}

@@ -10,10 +10,11 @@ description: "Task list template for feature implementation"
 
 **Tests**: The examples below include test tasks. Tests are OPTIONAL in general - only include them if explicitly requested in the feature specification. **Exception (Constitution XIV, non-negotiable)**: money arithmetic, shift reconciliation, and order state machine tasks always carry unit tests, written before the implementation task.
 
-**Constitution gates** (`.specify/memory/constitution.md` v1.0.0) — carry these into the task list, not just the checklist below:
+**Constitution gates** (`.specify/memory/constitution.md` v1.1.0) — carry these into the task list, not just the checklist below:
 
 - Any task creating or reshaping UI MUST be preceded by a `frontend-design` token-plan task (XIII) and followed by a Playwright screenshot-critique task (XIV).
 - Any task touching schema MUST produce a new forward-only versioned migration file (XV).
+- Any task touching data access MUST put the SQL in a Rust domain-level command, with the whole transaction inside that one command. A task that issues SQL from the frontend, or adds a command taking an SQL string, is a violation of Principle I.
 - Every task ends with `pnpm build` and `cargo build` passing (XIV).
 
 **Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.

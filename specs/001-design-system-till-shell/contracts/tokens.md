@@ -39,11 +39,17 @@ separate set, below, and is not counted against this budget.
 | `--color-surface-raised` | Panels and cards that sit above the ground. |
 | `--color-ink` | Primary text. Must clear WCAG AA against both surfaces at body size — FR-049 asks for legibility at arm's length on a cheap panel, which is a stricter bar than the ratio alone. |
 | `--color-ink-muted` | Secondary text and labels. |
-| `--color-accent` | The one structural accent: selected tab, primary action. |
+| `--color-accent` | The one structural accent: the selected payment method and the focus ring. Not the selected tab — design-plan.md §6 revision 6 moved tab selection onto the category ramp, so the accent stays a single deliberate mark. |
 | `--color-alert` | Underpayment and error states (FR-030). |
 
 Six is the ceiling. A seventh structural colour is a design failure, not a
 token addition.
+
+**Contract test**: `tests/unit/contrast.test.ts` re-derives every WCAG ratio
+from `theme.css` and asserts the floors — ink against both surfaces, muted ink
+against both surfaces, accent as a focus ring, and the knocked-out figure on
+`--color-alert`. A value change that breaks a floor fails the suite. The ratios
+quoted in `design-plan.md` are outputs of that test, not assertions in prose.
 
 ## Category ramp — one value per category (FR-002a, SC-013a)
 
@@ -68,21 +74,37 @@ per-card judgement.
 
 **Contract test**: a unit test walks the `CategoryId` union and asserts each key
 resolves to a defined, distinct computed value. Adding a category without adding
-a ramp value fails the suite (SC-013a).
+a ramp value fails the suite (SC-013a). `tests/unit/contrast.test.ts`
+additionally asserts every plate clears 4.5:1 against its own `-ink` companion
+and against `--color-surface`.
+
+**The ramp must stay a set of saturated fields.** Reducing it to outlines,
+badges, small coloured dots, or pale tints with dark text collapses the design
+into one of the AI defaults FR-044 rejects — the specific failure mode differs
+by ground and both are recorded in `design-plan.md` §5. This is a rule on the
+contract, not a preference of the current design.
 
 ## Type (FR-003, FR-004, FR-005)
 
 | Token | Face | Role |
 |---|---|---|
-| `--font-display` | Reem Kufi | Card fallback names, panel title, tab labels. |
-| `--font-body` | IBM Plex Sans Arabic | Labels, line item names, all running text. |
+| `--font-display` | Alexandria | Card fallback names, panel title, tab labels, nav labels, wordmark. |
+| `--font-body` | Readex Pro | Labels, line item names, all running text. |
 | `--font-numeric` | Vazirmatn | Every digit on the screen. |
+
+> **Face change, 2026-08-15.** `--font-display` was Reem Kufi and `--font-body`
+> was IBM Plex Sans Arabic through design-plan revision 1. The token *names* are
+> unchanged, so this is a value change and not a contract break — which is
+> exactly what the "names are the contract" rule above exists to permit.
+> `--font-numeric` is deliberately unchanged: FR-005's unambiguous-digit
+> requirement is solved and re-opening it buys nothing.
 
 Scale — semantic names, not t-shirt sizes, so a consumer asks for the role and
 gets the size:
 
 ```
 --text-tab            category tab label
+--text-tab-count      item count under a category tab label   (added 2026-08-15)
 --text-card-name      item name on a card
 --text-card-price     item price on a card
 --text-line           order line name
@@ -93,6 +115,8 @@ gets the size:
 --text-received       amount received
 --text-change         change due — the largest text on screen (FR-028, SC-004)
 --text-key            keypad key face
+--text-nav            navigation rail item label              (added 2026-08-15)
+--text-brand          header wordmark                          (added 2026-08-15)
 ```
 
 `--text-change` must exceed every other size token used inside the payment
@@ -130,10 +154,22 @@ keypad cannot move because content cannot influence their tracks (SC-003).
 
 | Token | Meaning |
 |---|---|
-| `--size-rail-block` | Category tab rail height. Identical at both resolutions (FR-016a). |
+| `--size-header-block` | Header height. Identical at both resolutions. *(added 2026-08-15, FR-052)* |
+| `--size-nav-inline` | Navigation rail width. Identical at both resolutions. *(added 2026-08-15, FR-051)* |
+| `--size-rail-block` | Category band height. Identical at both resolutions (FR-016a). |
 | `--size-panel-inline` | Order summary panel width. Does not change with content (FR-014). |
 | `--size-panel-footer-block` | Reserved footer height. |
 | `--size-payment-block` | Reserved payment area height. |
+| `--size-change-window-block` | Reserved change-window height. |
+| `--size-received-block` | Reserved amount-received field height. Held whether the keypad is open or closed (FR-031, FR-031b). *(added 2026-08-15)* |
+| `--size-method-block` | Reserved payment-method row height. *(added 2026-08-15)* |
+| `--size-keypad-float-inline` | Floating keypad width. *(added 2026-08-15)* |
+| `--size-keypad-float-block` | Floating keypad height. *(added 2026-08-15)* |
+
+> **Removed 2026-08-15**: `--size-payment-row-block`. The keypad no longer
+> shares a row with the method selector, so the track it named does not exist.
+> This is the one breaking change in the 2026-08-15 amendment; nothing outside
+> this feature consumed it.
 
 ## Motion (FR-034, FR-047, SC-016)
 

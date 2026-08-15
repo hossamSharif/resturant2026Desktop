@@ -1,0 +1,79 @@
+[package]
+name = "resturant2026"
+version = "0.1.0"
+description = "Restaurant POS — till terminal"
+edition = "2021"
+rust-version = "1.77.2"
+
+[lib]
+# The binary is a four-line shim; everything real hangs off the library so it
+# can be reached by `cargo test` (plan.md Project Structure, T007).
+name = "resturant2026_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+
+# Persistence. `bundled` compiles SQLite in, so the client machine needs no
+# system library; `backup` is the online backup API research.md §3 requires for
+# a consistent copy while the application is running.
+rusqlite = { version = "0.32", features = ["bundled", "backup"] }
+
+# PIN hashing. Parameters are fixed in research.md §1 and live in auth.rs.
+argon2 = "0.5"
+
+# Present ONLY to turn on `rand_core/getrandom`, which is what gates `OsRng`.
+#
+# `auth.rs` reaches `OsRng` through argon2's own re-export
+# (`argon2::password_hash::rand_core`) so there is no second version to keep in
+# step — but that re-export resolves to nothing unless this feature is enabled
+# somewhere in the graph, and argon2's defaults do not enable it. Removing this
+# line does not produce a warning; it produces
+# `unresolved import ... no OsRng in the root`, which reads like a wrong path
+# rather than a missing feature. Hence the comment.
+rand_core = { version = "0.6", features = ["getrandom"] }
+
+# The IPC boundary. Every DTO in contracts/commands.md crosses as JSON.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Local ISO-8601 timestamps and YYYY-MM-DD business dates (data-model.md
+# decision 5). `clock` brings in the local-timezone offset.
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+
+# The typed error enum crossing IPC (contracts/commands.md, nine kinds).
+thiserror = "1"
+
+# Row ids. Every primary key in data-model.md is a TEXT id, not an integer.
+uuid = { version = "1", features = ["v4"] }
+
+# store_image: resize to at most 400×400 and encode WebP (FR-020, Principle
+# XII). Only the codecs actually needed — an image decoder is attack surface.
+image = { version = "0.25", default-features = false, features = [
+  "jpeg",
+  "png",
+  "webp",
+] }
+
+[target.'cfg(windows)'.dependencies]
+# The USB print path: Windows spooler raw passthrough (research.md §2). Every
+# other platform compiles to an UnsupportedTransport stub, so `cargo test`
+# still runs off the target platform.
+windows = { version = "0.58", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Printing",
+] }
+
+[dev-dependencies]
+# Temp directories for the migration, backup, and rollback tests.
+tempfile = "3"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

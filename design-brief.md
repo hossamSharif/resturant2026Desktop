@@ -100,3 +100,56 @@ Before writing component code, produce and get agreement on:
 
 Then critique that plan for genericness, revise, and state what changed
 and why. Only then build.
+
+---
+
+## Amendment — 2026-08-15: the reference screenshot
+
+The owner supplied a reference screenshot of a light, teal-accented POS
+layout and asked for its design to be applied. This amendment records
+what that does and does not change, so a later reader does not have to
+reconstruct it.
+
+**What it changes.** The palette moves to a light ground. Nothing above
+forbids that — this brief has always left the palette free, and it names
+*cream*-and-terracotta as the default to avoid, not light grounds in
+general. Four structural ideas from the reference are adopted: a top
+header, a nav rail, category tiles carrying item counts, and quantity
+steppers on the item cards.
+
+**What it does not change.** Every line in *What to avoid* still binds,
+and the reference screenshot breaks most of them. It is a stock SaaS
+dashboard: rounded cards, soft shadows, muted greys, a lone teal accent
+on the primary button, pastel category chips, web density. **It is a
+reference for structure, not for vocabulary.** Specifically:
+
+- **Rounded corners and drop shadows do not come across.** Zero radius
+  and no shadow remain absolute.
+- **Pastel category chips do not come across.** Category plates stay
+  saturated fields with knocked-out light text. Lightening them into
+  tints on white *is* the reference, and the reference is a dashboard.
+- **A light ground must not warm toward cream.** The separation from
+  AI-default #1 is that the ground is cool and green-cast rather than
+  warm and paper-like. That separation is narrow and load-bearing.
+- **Hairline rules stay banned.** With zero radius and a light ground,
+  two of AI-default #3's three markers are already present; the absence
+  of rules is the only thing holding the design away from it.
+- **The header is the weakest region and is on probation.** A wordmark,
+  a search field and a user block across the top is dashboard furniture
+  and the till worked without it. It is thin, it is white, it carries no
+  colour, its search is a real filter rather than decoration, and it has
+  no notification bell. If the built screen reads generic, look there
+  first.
+
+**Two things in the reference are not built.** Its `Print` / `Place
+Order` buttons implement tendering and printing, which are out of scope
+and for which no action exists — shipping them inert would be a lie in
+the interface. Its table concept is out of scope for v1 under
+Constitution Principle XVI, confirmed directly by the owner.
+
+**One trade is not settleable here.** A white screen under fluorescent
+light on a glossy panel produces more veiling glare than a dark one. The
+light system carries higher contrast ratios throughout, which is headroom
+to lose, but *Legible at arm's length … on a cheap panel with poor
+contrast* is a hardware claim and it must be checked on the real
+terminal, not on a development monitor.
