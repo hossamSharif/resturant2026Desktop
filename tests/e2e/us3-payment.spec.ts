@@ -247,7 +247,18 @@ test('the change due equals the order total when nothing has been received', asy
     'true',
   );
   await expect(page.locator('[data-figure="change"]')).toContainText(
-    // T014 — the fixture discount is 200 whole pounds (was 20_000 piastres).
-    pounds(item.priceMinor - 200),
+    /*
+     * T151 — no fixture discount any more.
+     *
+     * Feature 001 seeded a display-only 200 on every order, so this expected
+     * `price − 200`. Story 5 made the discount real (entered, resolved,
+     * authorized), and a fixture discount silently applied to every genuine
+     * sale would have been a financial defect rather than a placeholder — so
+     * `initialOrderState.discount` is now `null` and an untouched order has
+     * none.
+     *
+     * The change due on an untouched order is therefore the whole price.
+     */
+    pounds(item.priceMinor),
   );
 });

@@ -164,5 +164,29 @@ export function createDevIpc(): Record<string, Handler> {
     },
 
     list_bank_accounts: () => [],
+
+    /*
+     * Story 4 — enough to reach the till, and no more.
+     *
+     * An open shift is seeded because FR-040 makes the till unavailable
+     * without one, and a dev server that opened on the shift-open screen
+     * would put a step in front of the loop developers run most.
+     *
+     * `open_shift`, `record_payout` and `close_shift` are deliberately
+     * ABSENT: each of them decides something — the one-open-shift rule, the
+     * required reason, the expected-cash formula — and per this module's
+     * layering note, commands that decide are not implemented here. A screen
+     * that needs one fails loudly on the dev server rather than being
+     * developed against a fiction. The layer 1 mock and Rust both have them.
+     */
+    get_open_shift: () => ({
+      id: 'dev-shift',
+      openingFloatMinor: 2_000,
+      openedByUserId: 'dev-cashier',
+      openedAt: '2026-08-16T08:00:00',
+      countedCashMinor: null,
+      closedByUserId: null,
+      closedAt: null,
+    }),
   };
 }

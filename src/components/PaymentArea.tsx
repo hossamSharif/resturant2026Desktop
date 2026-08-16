@@ -28,6 +28,26 @@ import { ReceivedField } from './ReceivedField';
  *
  *   12 pad + 100 window + 8 gap + 68 received + 8 gap + 64 method + 12 pad = 272
  *
+ * ---------------------------------------------------------------------------
+ * T167 — WHERE THE COMMIT ACTION WENT, AND WHY IT IS NOT A NEW ROW
+ * ---------------------------------------------------------------------------
+ * Story 5 needed somewhere to press to settle the sale, and the budget above
+ * has no room: a fourth row at the touch floor plus its gap is 72, and at
+ * 1366×768 the panel has 40 of slack before the line list drops below the two
+ * rows `tokens.test.ts` requires of it. Growing `--size-payment-block` would
+ * have traded the list for the button.
+ *
+ * So the commit action takes a **third cell of the existing method row**:
+ * `[ كاش ][ بنك ] [ أتمم البيع ]`, all three at `--size-method-block` — which
+ * is 64, clear of the touch floor — and roughly a third of the panel's inline
+ * size each. Zero token change, budget unchanged, nothing moves.
+ *
+ * It reads correctly as well as fitting: the row becomes *how, and go* — the
+ * two questions a cashier answers last, in the order they answer them. The
+ * commit takes the ink plate rather than the accent, so `--color-accent`
+ * stays the mark of the SELECTED METHOD and nothing else on this screen
+ * (§A.3, Change 1), and the two jobs stay visually distinct inside one row.
+ *
  * Asserted arithmetically by tests/unit/tokens.test.ts, because a few pixels of
  * drift here would push the method row out of the panel and the failure would
  * look like a design choice rather than a bug. Nothing here is content-sized,
@@ -42,22 +62,142 @@ const AREA: CSSProperties = {
   backgroundColor: 'var(--color-surface-raised)',
 };
 
+/**
+ * The bank control occupies **exactly the received field's slot** —
+ * `--size-received-block`, the same 68 in the budget above.
+ *
+ * That is what lets FR-054's two extra values arrive without touching the
+ * `--size-payment-block` track, and therefore without moving the change window
+ * or the method row when a cashier switches method mid-sale (SC-003, FR-099).
+ * A second row for the reference would have cost a `--size-line-block` the
+ * panel does not have.
+ *
+ * So it is a summary, not an entry: it shows what has been chosen and what is
+ * still missing, and tapping it opens the bank interruption in the grid region
+ * (§B.1.0) where there is room for an account list and a reference field.
+ */
+const BANK_FIELD: CSSProperties = {
+  blockSize: 'var(--size-received-block)',
+  paddingInline: 'var(--space-4)',
+  backgroundColor: 'var(--color-surface)',
+};
+
 interface PaymentAreaProps {
   state: OrderState;
   onKey: (key: string) => void;
   onSelectMethod: (method: PaymentMethod) => void;
+  /** T166 — opens the bank interruption. Absent in a spec that mounts the
+   *  panel alone, in which case the field renders but does nothing. */
+  onEditBank?: () => void;
+  /** The chosen account's display name, resolved by the caller. */
+  bankAccountName?: string | null;
+  /** T167 — settle the sale (FR-058). Absent in a panel-only spec. */
+  onCommit?: () => void;
+  /** Everything the sale needs is present. The control, still, is Rust. */
+  canCommit?: boolean;
+  committing?: boolean;
+  /** A refusal from `commit_order`. Shown; never recomposed (FR-098). */
+  refusal?: string;
 }
 
-export function PaymentArea({ state, onKey, onSelectMethod }: PaymentAreaProps) {
+export function PaymentArea({
+  state,
+  onKey,
+  onSelectMethod,
+  onEditBank,
+  bankAccountName,
+  onCommit,
+  canCommit = false,
+  committing = false,
+}: PaymentAreaProps) {
   return (
     <div data-region="payment" className="flex flex-col" style={AREA}>
       {/* The signature element, full panel width. */}
       <ChangeDue changeMinor={changeDueMinor(state)} />
 
-      {/* The keypad's trigger. Always present, always the same height. */}
-      <ReceivedField receivedMinor={receivedMinor(state)} onKey={onKey} />
+      {/*
+        * One slot, two occupants, one height. Cash keys an amount; bank names
+        * a destination. Both are "how this is being settled", and the panel
+        * has room for exactly one of them.
+        */}
+      {state.method === 'cash' ? (
+        <ReceivedField receivedMinor={receivedMinor(state)} onKey={onKey} />
+      ) : (
+        <BankField
+          accountName={bankAccountName ?? null}
+          referenceNo={state.referenceNo}
+          onEdit={onEditBank}
+        />
+      )}
 
-      <MethodSelector method={state.method} onSelect={onSelectMethod} />
+      {/* How, and go — one row, three cells, `--size-method-block` tall. */}
+      <div className="flex" style={{ gap: 'var(--space-2)' }}>
+        <div className="flex-1">
+          <MethodSelector method={state.method} onSelect={onSelectMethod} />
+        </div>
+        <button
+          type="button"
+          data-action="commit-order"
+          disabled={!canCommit || committing}
+          aria-disabled={!canCommit || committing}
+          onClick={onCommit}
+          className="font-display text-key flex flex-1 items-center justify-center whitespace-nowrap disabled:opacity-40"
+          style={{
+            blockSize: 'var(--size-method-block)',
+            paddingInline: 'var(--space-4)',
+            // The ink plate, not the accent — teal stays the mark of the
+            // selected method and the focus ring, and nothing else here.
+            backgroundColor: 'var(--color-ink)',
+            color: 'var(--color-surface)',
+          }}
+        >
+          أتمم البيع
+        </button>
+      </div>
     </div>
+  );
+}
+
+function BankField({
+  accountName,
+  referenceNo,
+  onEdit,
+}: {
+  accountName: string | null;
+  referenceNo: string;
+  onEdit?: () => void;
+}) {
+  const complete = accountName !== null && referenceNo.trim() !== '';
+
+  return (
+    <button
+      type="button"
+      data-control="bank-destination"
+      data-complete={complete}
+      onClick={onEdit}
+      className="flex w-full items-center justify-between"
+      style={BANK_FIELD}
+    >
+      {/*
+        * The incomplete state SAYS WHAT IS MISSING rather than showing a
+        * placeholder (FR-098). A cashier who has taken a transfer and cannot
+        * see why the sale will not commit is the failure this prevents.
+        */}
+      <span className="font-body text-line" style={{ color: 'var(--color-ink)' }}>
+        {complete ? accountName : 'اختر الحساب ورقم الحوالة'}
+      </span>
+      {/* The reference runs LTR in Western digits, like every other numeral
+        * inside the RTL layout (FR-095). */}
+      {complete ? (
+        <bdi
+          dir="ltr"
+          data-figure="bank-reference"
+          className="font-numeric text-footer-label tabular-nums"
+          style={{ color: 'var(--color-ink-muted)' }}
+        >
+          {referenceNo}
+        </bdi>
+      ) : null}
+    </button>
   );
 }

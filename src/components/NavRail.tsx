@@ -75,8 +75,14 @@ interface Destination {
 
 const DESTINATIONS: Destination[] = [
   { id: 'order', label: 'الطلب', Icon: IconOrder, available: true },
-  { id: 'shift', label: 'الورديّة', Icon: IconShift, available: false },
-  { id: 'reports', label: 'التقارير', Icon: IconReports, available: false, adminOnly: true },
+  // Story 4 made this real. It was genuinely disabled through Stories 1–3
+  // rather than omitted, per the comment above; leaving it disabled now would
+  // be the fake working control that comment exists to avoid, inverted.
+  { id: 'shift', label: 'الورديّة', Icon: IconShift, available: true },
+  // Story 7 made this real, on the same reasoning `الورديّة` was turned on in
+  // Story 4: it was genuinely disabled while there was nothing behind it, and
+  // leaving it disabled now would be the fake working control inverted.
+  { id: 'reports', label: 'التقارير', Icon: IconReports, available: true, adminOnly: true },
   { id: 'menu', label: 'القائمة', Icon: IconSettings, available: true, adminOnly: true },
   // `الموظفون`, not `المستخدمون`: the longer word CLIPPED at
   // --size-nav-inline in the §A.4 screenshot, rendering as `لمستخدمون`, and a

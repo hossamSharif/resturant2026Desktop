@@ -65,6 +65,12 @@ image = { version = "0.25", default-features = false, features = [
 windows = { version = "0.58", features = [
   "Win32_Foundation",
   "Win32_Graphics_Printing",
+  # Not a mistake and not scope creep: in windows-rs 0.58 `OpenPrinterW` and
+  # `OpenPrinter2W` are gated behind `Win32_Graphics_Gdi`, because their
+  # `PRINTER_DEFAULTSW` parameter carries a `DEVMODEW`. Without this feature
+  # the import does not resolve at all. No GDI call is made anywhere in this
+  # crate — the print path is raw passthrough (research.md §2).
+  "Win32_Graphics_Gdi",
 ] }
 
 [dev-dependencies]

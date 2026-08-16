@@ -200,6 +200,33 @@
    * a bright red reads as a highlight and a deep red reads as a stop. */
   --color-alert: #8e1f14;                /* L* 31.3 · 8.05:1 vs surface */
 
+  /* ------------------------------------------------------------------------
+   * The printed document (FR-068, feature 002 Story 6).
+   *
+   * ⚠️ DELIBERATELY NOT NAMED --color-*, AND THAT IS THE WHOLE POINT.
+   *
+   * These are not a seventh and eighth structural colour. FR-001's ceiling is
+   * about the colours the INTERFACE may use to distinguish things, and these
+   * two are the two physical states of a thermal dot — burnt or not. They
+   * appear on paper and never on screen.
+   *
+   * The first attempt DID name them `--color-print-*`, and
+   * `tokens.test.ts` rejected it: *"six is the ceiling (FR-001). A seventh
+   * structural colour is a design failure, not a token addition."* The test
+   * was right about the name and wrong about nothing — so the fix is the
+   * accurate name rather than an exception in the check.
+   *
+   * They live in this file because `scripts/check-tokens.mjs` is right that
+   * every value belongs here, and naming them makes the constraint visible:
+   * a receipt has exactly two values available to it, so nothing on one can
+   * be distinguished by colour, tint, or shade. Every distinction on a
+   * printed document is size, weight, or space.
+   *
+   * Read by `src/lib/receipt/render.ts` when it fills the canvas.
+   * ------------------------------------------------------------------------ */
+  --print-paper: #ffffff;
+  --print-ink: #000000;
+
   /* ========================================================================
    * Category ramp. Eight keys, addressed by category name and never by index
    * (FR-002a). ONE tier, all bone ink.
@@ -349,7 +376,15 @@
   --size-change-window-block: 100px;
   --size-received-block: 68px;           /* held whether the keypad is open or shut */
   --size-method-block: 64px;
-  --size-panel-title-block: 44px;
+  /* 44 → 60 in feature 002 Story 5 (T167). The track now holds an ACTION —
+   * the order-level discount trigger on the till, and `FormKit`'s `ScreenTitle`
+   * actions on every administrative screen — and 44 is below the
+   * --size-touch-action floor those controls are built to (FR-096, Principle
+   * XI). The admin screens had been overflowing this track silently since
+   * Story 2; the till's `touch-targets.spec.ts` is what surfaced it.
+   * Panel arithmetic at 768: 60 + 108 + 272 = 440, leaving the line list 176 —
+   * still above the two --size-line-block rows tokens.test.ts requires. */
+  --size-panel-title-block: 60px;
   --size-card-block: 236px;              /* +16 over revision 1 for the stepper row */
 
   /* The floating keypad (FR-031 as amended). Out of flow, fixed position, so

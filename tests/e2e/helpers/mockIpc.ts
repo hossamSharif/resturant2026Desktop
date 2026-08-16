@@ -91,6 +91,95 @@ export interface MockSeed {
     pin: string;
   }[];
   settings: Record<string, string | null>;
+
+  /* --- Story 4 (T134) ---------------------------------------------------- */
+
+  /**
+   * At most one row with `closedAt: null`, mirroring the `one_open_shift`
+   * partial unique index. `open_shift` below enforces that rather than trusting
+   * the seed, because the refusal is what `us4-till-unavailable.spec.ts` tests.
+   */
+  shifts: {
+    id: string;
+    openingFloatMinor: number;
+    openedByUserId: string;
+    openedAt: string;
+    countedCashMinor: number | null;
+    closedByUserId: string | null;
+    closedAt: string | null;
+  }[];
+  payouts: {
+    id: string;
+    shiftId: string;
+    amountMinor: number;
+    reason: string;
+    userId: string;
+    createdAt: string;
+  }[];
+  /**
+   * Committed sales. Seeded empty; `commit_order` (T163) appends.
+   *
+   * `isVoided` is a flag here where the database derives it from a `voids`
+   * row — the mock is not reproducing the schema, it is reproducing the
+   * command surface. What it must reproduce faithfully is the *consequence*:
+   * every figure below filters voided orders out, and only `list_shift_orders`
+   * shows them (FR-063).
+   */
+  /* --- Story 6 (T195) ---------------------------------------------------- */
+
+  /**
+   * The print queue, as a table would hold it (FR-077).
+   *
+   * Seeded empty; `enqueue_print_job` appends. A spec that needs the retry
+   * banner makes `send_print_job` reject with `PrinterUnreachable` via
+   * `refuses()`, which is the only way to reach that path without a printer.
+   */
+  printJobs: {
+    id: string;
+    kind: 'receipt' | 'kitchen' | 'shift_report';
+    orderId: string | null;
+    shiftId: string | null;
+    state: 'queued' | 'sent' | 'failed' | 'discarded';
+    attempts: number;
+    lastError: string | null;
+    createdAt: string;
+  }[];
+
+  orders: {
+    id: string;
+    orderNumber: number;
+    businessDate: string;
+    shiftId: string;
+    createdAt: string;
+    lines: {
+      itemId: string;
+      nameAtSale: string;
+      unitPriceAtSaleMinor: number;
+      categoryNameAtSale: string;
+      qty: number;
+    }[];
+    subtotalMinor: number;
+    discountType: 'percent' | 'amount' | null;
+    discountValue: number | null;
+    discountAmountMinor: number;
+    /**
+     * FR-052 — who authorized an over-threshold discount, for the shift
+     * report's discount list.
+     *
+     * Optional, because absent and `null` mean the same thing here — no
+     * authorization was needed — and every seed written before Story 7 says so
+     * by omission. `commit_order` sets it explicitly.
+     */
+    discountAuthorizedByUserId?: string | null;
+    totalMinor: number;
+    method: 'cash' | 'bank';
+    bankAccountId: string | null;
+    referenceNo: string | null;
+    receivedMinor: number | null;
+    isVoided: boolean;
+    voidReason: string | null;
+    voidedByUserId: string | null;
+  }[];
 }
 
 /**
@@ -151,6 +240,32 @@ export function defaultSeed(): MockSeed {
       backup_nightly_time: '23:30',
       first_run_complete: '1',
     },
+
+    /*
+     * T134 — the default seed carries ONE OPEN SHIFT.
+     *
+     * Deliberate, and it is the ordinary state of a trading restaurant rather
+     * than a convenience: FR-040 makes the till unavailable without one, so a
+     * seed with no shift would land every Story 1–3 spec on the shift-open
+     * screen instead of the till they are testing.
+     *
+     * `us4-till-unavailable.spec.ts` seeds `shifts: []` to reach the other
+     * state, which is the case that actually needs asserting.
+     */
+    shifts: [
+      {
+        id: 'shift-open',
+        openingFloatMinor: 2_000,
+        openedByUserId: 'u-cashier',
+        openedAt: '2026-08-16T08:00:00',
+        countedCashMinor: null,
+        closedByUserId: null,
+        closedAt: null,
+      },
+    ],
+    payouts: [],
+    orders: [],
+    printJobs: [],
   };
 }
 
@@ -176,6 +291,23 @@ export async function installMockIpc(
         typeof value === 'object' &&
         value !== null &&
         '__throw' in (value as Record<string, unknown>);
+
+      /*
+       * T215 — the three period reports are administrator-only, OUTRIGHT
+       * (FR-090a). Not "a cashier sees a narrower range": a cashier reaches
+       * none of them, by any route, and the mock has to refuse exactly what
+       * Rust refuses or `us7-cashier-scope.spec.ts` would be asserting that a
+       * hidden control is a control.
+       */
+      const requireAdmin = (userId: unknown) => {
+        const caller = seed.users.find((u) => u.id === userId && u.isActive);
+        if (!caller || caller.role !== 'admin') {
+          throw {
+            kind: 'Unauthorized',
+            message: 'الرقم السري غير صحيح، أو لا تملك صلاحية هذه العملية. راجع المدير.',
+          };
+        }
+      };
 
       /*
        * The default handler table.
@@ -483,6 +615,673 @@ export async function installMockIpc(
             };
           }
           return { userId: user.id };
+        },
+
+        /* --- Story 4 (T134) ------------------------------------------- */
+
+        /*
+         * The drawer figures, computed the way Rust computes them, because
+         * the SEPARATION is what the specs assert and a mock that summed
+         * bank into cash would let a broken screen pass (SC-012).
+         *
+         * `.filter((o) => !o.isVoided)` is this layer's `v_active_orders`.
+         */
+        get_open_shift: () => seed.shifts.find((s) => s.closedAt === null) ?? null,
+
+        open_shift: (args) => {
+          // Mirrors the `one_open_shift` partial unique index. The refusal is
+          // the point of `us4-till-unavailable.spec.ts`.
+          if (seed.shifts.some((s) => s.closedAt === null)) {
+            throw {
+              kind: 'Conflict',
+              message: 'توجد وردية مفتوحة بالفعل. أقفلها قبل فتح وردية جديدة.',
+            };
+          }
+          const created = {
+            id: `shift-${seed.shifts.length + 1}`,
+            openingFloatMinor: Number(args.openingFloatMinor ?? 0),
+            openedByUserId: String(args.userId ?? ''),
+            openedAt: '2026-08-16T08:00:00',
+            countedCashMinor: null,
+            closedByUserId: null,
+            closedAt: null,
+          };
+          seed.shifts.push(created);
+          return created;
+        },
+
+        record_payout: (args) => {
+          const amountMinor = Number(args.amountMinor ?? 0);
+          const reason = String(args.reason ?? '').trim();
+          // Both refusals mirror `record_payout_in`. The screen's refusal path
+          // is what the spec tests, so the mock has to refuse what Rust refuses.
+          if (amountMinor <= 0) {
+            throw { kind: 'Validation', message: 'أدخل مبلغ الصرف — أكبر من صفر.' };
+          }
+          if (reason === '') {
+            throw { kind: 'Validation', message: 'اكتب سبب الصرف.' };
+          }
+          const created = {
+            id: `payout-${seed.payouts.length + 1}`,
+            shiftId: String(args.shiftId ?? ''),
+            amountMinor,
+            reason,
+            userId: String(args.userId ?? ''),
+            createdAt: '2026-08-16T12:00:00',
+          };
+          seed.payouts.push(created);
+          return created;
+        },
+
+        close_shift: (args) => {
+          const shiftId = String(args.shiftId ?? '');
+          const shift = seed.shifts.find((s) => s.id === shiftId);
+          if (!shift) {
+            throw { kind: 'NotFound', message: 'الوردية غير موجودة. حدّث الشاشة.' };
+          }
+          const countedMinor = Number(args.countedCashMinor ?? 0);
+          const active = seed.orders.filter((o) => o.shiftId === shiftId && !o.isVoided);
+
+          const cashSales = active
+            .filter((o) => o.method === 'cash')
+            .reduce((sum, o) => sum + o.totalMinor, 0);
+          const payouts = seed.payouts
+            .filter((p) => p.shiftId === shiftId)
+            .reduce((sum, p) => sum + p.amountMinor, 0);
+
+          // FR-043. No bank term anywhere in this expression, exactly as
+          // `expected_cash_minor` in Rust has no bank input.
+          const expectedMinor = shift.openingFloatMinor + cashSales - payouts;
+
+          const byAccount = new Map<string, number>();
+          for (const order of active) {
+            if (order.method !== 'bank' || !order.bankAccountId) continue;
+            byAccount.set(
+              order.bankAccountId,
+              (byAccount.get(order.bankAccountId) ?? 0) + order.totalMinor,
+            );
+          }
+
+          shift.countedCashMinor = countedMinor;
+          shift.closedByUserId = String(args.userId ?? '');
+          shift.closedAt = '2026-08-16T22:00:00';
+
+          return {
+            expectedMinor,
+            countedMinor,
+            varianceMinor: countedMinor - expectedMinor,
+            bankByAccount: [...byAccount.entries()]
+              .map(([accountId, amountMinor]) => ({
+                accountId,
+                displayName:
+                  seed.bankAccounts.find((a) => a.id === accountId)?.displayName ?? accountId,
+                amountMinor,
+              }))
+              .sort((a, b) => a.displayName.localeCompare(b.displayName)),
+            voidCount: seed.orders.filter((o) => o.shiftId === shiftId && o.isVoided)
+              .length,
+          };
+        },
+
+        /* --- Story 5 (T163) ------------------------------------------- */
+
+        /*
+         * The mock reproduces the COMMAND SURFACE, not the schema — but it
+         * has to refuse everything Rust refuses, because the screen's
+         * behaviour on refusal is what these specs test. A permissive mock
+         * would let a till that silently applies an unauthorized discount
+         * pass here and fail on the client's machine.
+         */
+        commit_order: (args) => {
+          const input = args.order as {
+            shiftId: string;
+            lines: {
+              itemId: string;
+              nameAtSale: string;
+              unitPriceAtSaleMinor: number;
+              categoryNameAtSale: string;
+              qty: number;
+            }[];
+            discount: {
+              kind: 'percent' | 'amount';
+              value: number;
+              authorizedByUserId: string | null;
+            } | null;
+            payment: {
+              method: 'cash' | 'bank';
+              bankAccountId: string | null;
+              referenceNo: string | null;
+              receivedMinor: number | null;
+            };
+          };
+
+          const shift = seed.shifts.find(
+            (s) => s.id === input.shiftId && s.closedAt === null,
+          );
+          if (!shift) {
+            throw {
+              kind: 'Conflict',
+              message: 'الوردية غير مفتوحة. افتح وردية قبل تسجيل البيع.',
+            };
+          }
+          if (input.lines.length === 0) {
+            throw {
+              kind: 'Validation',
+              message: 'أضف صنفًا واحدًا على الأقل قبل إتمام الطلب.',
+            };
+          }
+
+          const subtotalMinor = input.lines.reduce(
+            (sum, l) => sum + l.unitPriceAtSaleMinor * l.qty,
+            0,
+          );
+
+          // Half-up, matching `resolve_discount_minor` in domain/orders.rs.
+          let discountAmountMinor = 0;
+          if (input.discount) {
+            discountAmountMinor =
+              input.discount.kind === 'amount'
+                ? input.discount.value
+                : Math.floor((subtotalMinor * input.discount.value + 50) / 100);
+
+            if (discountAmountMinor > subtotalMinor) {
+              throw {
+                kind: 'Validation',
+                message: `الخصم أكبر من مجموع الطلب. أكبر خصم ممكن هو ${subtotalMinor}.`,
+              };
+            }
+
+            // SC-016 — the threshold is re-checked HERE too, and the
+            // authorizer must be an active administrator. An id that merely
+            // arrived in the payload proves nothing.
+            const threshold = Number(seed.settings.discount_threshold_minor ?? '0');
+            if (discountAmountMinor > threshold) {
+              const authorizer = seed.users.find(
+                (u) => u.id === input.discount?.authorizedByUserId,
+              );
+              if (!authorizer || authorizer.role !== 'admin' || !authorizer.isActive) {
+                throw {
+                  kind: 'Unauthorized',
+                  message:
+                    'الرقم السري غير صحيح، أو لا تملك صلاحية هذه العملية. راجع المدير.',
+                };
+              }
+            }
+          }
+
+          const totalMinor = subtotalMinor - discountAmountMinor;
+
+          if (input.payment.method === 'cash') {
+            if ((input.payment.receivedMinor ?? 0) < totalMinor) {
+              throw {
+                kind: 'Validation',
+                message: `المبلغ المستلم أقل من الإجمالي. المطلوب ${totalMinor}.`,
+              };
+            }
+          } else if (
+            !input.payment.bankAccountId ||
+            !String(input.payment.referenceNo ?? '').trim()
+          ) {
+            throw {
+              kind: 'Validation',
+              message: 'اختر الحساب البنكي واكتب رقم الحوالة.',
+            };
+          }
+
+          // FR-059 — numbering is per business date and resets with it.
+          const businessDate = '2026-08-16';
+          const orderNumber =
+            seed.orders
+              .filter((o) => o.businessDate === businessDate)
+              .reduce((max, o) => Math.max(max, o.orderNumber), 0) + 1;
+
+          const created = {
+            id: `order-${seed.orders.length + 1}`,
+            orderNumber,
+            businessDate,
+            shiftId: input.shiftId,
+            createdAt: '2026-08-16T12:00:00',
+            lines: input.lines,
+            subtotalMinor,
+            discountType: input.discount?.kind ?? null,
+            discountValue: input.discount?.value ?? null,
+            discountAmountMinor,
+            discountAuthorizedByUserId: input.discount?.authorizedByUserId ?? null,
+            totalMinor,
+            method: input.payment.method,
+            bankAccountId: input.payment.bankAccountId,
+            referenceNo: input.payment.referenceNo,
+            receivedMinor:
+              input.payment.method === 'cash' ? input.payment.receivedMinor : null,
+            isVoided: false,
+            voidReason: null,
+            voidedByUserId: null,
+          };
+          seed.orders.push(created);
+
+          return {
+            orderId: created.id,
+            orderNumber,
+            businessDate,
+            totalMinor,
+          };
+        },
+
+        // Newest first, and voided orders are INCLUDED and marked (FR-063).
+        list_shift_orders: (args) =>
+          seed.orders
+            .filter((o) => o.shiftId === args.shiftId)
+            .sort((a, b) => b.orderNumber - a.orderNumber)
+            .map((o) => ({
+              orderId: o.id,
+              orderNumber: o.orderNumber,
+              totalMinor: o.totalMinor,
+              method: o.method,
+              isVoided: o.isVoided,
+            })),
+
+        get_order: (args) => {
+          const order = seed.orders.find((o) => o.id === args.orderId);
+          if (!order) {
+            throw { kind: 'NotFound', message: 'الطلب غير موجود. حدّث الشاشة.' };
+          }
+          return {
+            orderId: order.id,
+            orderNumber: order.orderNumber,
+            businessDate: order.businessDate,
+            createdAt: order.createdAt,
+            lines: order.lines.map((l) => ({
+              nameAtSale: l.nameAtSale,
+              unitPriceAtSaleMinor: l.unitPriceAtSaleMinor,
+              categoryNameAtSale: l.categoryNameAtSale,
+              qty: l.qty,
+              lineTotalMinor: l.unitPriceAtSaleMinor * l.qty,
+            })),
+            subtotalMinor: order.subtotalMinor,
+            discountType: order.discountType,
+            discountValue: order.discountValue,
+            discountAmountMinor: order.discountAmountMinor,
+            totalMinor: order.totalMinor,
+            method: order.method,
+            bankAccountName:
+              seed.bankAccounts.find((a) => a.id === order.bankAccountId)?.displayName ??
+              null,
+            referenceNo: order.referenceNo,
+            receivedMinor: order.receivedMinor,
+            isVoided: order.isVoided,
+          };
+        },
+
+        void_order: (args) => {
+          const order = seed.orders.find((o) => o.id === args.orderId);
+          if (!order) {
+            throw { kind: 'NotFound', message: 'الطلب غير موجود. حدّث الشاشة.' };
+          }
+          if (!String(args.reason ?? '').trim()) {
+            throw {
+              kind: 'Validation',
+              message: 'اكتب سبب الإلغاء — يظهر في تقرير الوردية.',
+            };
+          }
+          // FR-064 — a cashier cannot self-authorize.
+          const authorizer = seed.users.find((u) => u.id === args.authorizedByUserId);
+          if (!authorizer || authorizer.role !== 'admin' || !authorizer.isActive) {
+            throw {
+              kind: 'Unauthorized',
+              message: 'الرقم السري غير صحيح، أو لا تملك صلاحية هذه العملية. راجع المدير.',
+            };
+          }
+          // FR-066 — UNIQUE(order_id). The original stands.
+          if (order.isVoided) {
+            throw {
+              kind: 'Conflict',
+              message: 'هذا الطلب ملغي بالفعل. لا يمكن إلغاؤه مرتين.',
+            };
+          }
+
+          order.isVoided = true;
+          order.voidReason = String(args.reason);
+          order.voidedByUserId = authorizer.id;
+          return {
+            id: `void-${order.id}`,
+            orderId: order.id,
+            reason: order.voidReason,
+            voidedByUserId: authorizer.id,
+            voidedAt: '2026-08-16T12:30:00',
+          };
+        },
+
+        /* --- Story 6 (T195) ------------------------------------------- */
+
+        enqueue_print_job: (args) => {
+          const created = {
+            id: `job-${seed.printJobs.length + 1}`,
+            kind: args.kind as 'receipt' | 'kitchen' | 'shift_report',
+            orderId: (args.orderId as string | null) ?? null,
+            shiftId: (args.shiftId as string | null) ?? null,
+            state: 'queued' as const,
+            attempts: 0,
+            lastError: null,
+            createdAt: '2026-08-16T12:00:00',
+          };
+          seed.printJobs.push(created);
+          return created;
+        },
+
+        /*
+         * The happy path only.
+         *
+         * There is no printer behind layer 1 and there cannot be, so a mock
+         * that "succeeded" for real would be asserting nothing. What this
+         * proves is that the till CALLS it and moves on; the failure path —
+         * the whole of SC-021 — is reached by a spec overriding this with
+         * `refuses({ kind: 'PrinterUnreachable', ... })`, which is exactly the
+         * shape Rust returns when the transport fails.
+         *
+         * The byte encoding, the `GS v 0` header, the length check and the
+         * drawer kick are `cargo test`'s, against a fixture.
+         */
+        send_print_job: (args) => {
+          const job = seed.printJobs.find((j) => j.id === args.jobId);
+          if (!job) {
+            throw { kind: 'NotFound', message: 'مهمة الطباعة غير موجودة.' };
+          }
+          job.attempts += 1;
+          job.state = 'sent';
+          job.lastError = null;
+          return job;
+        },
+
+        list_print_jobs: (args) => {
+          const states = (args.states as string[]) ?? [];
+          return states.length === 0
+            ? [...seed.printJobs]
+            : seed.printJobs.filter((j) => states.includes(j.state));
+        },
+
+        discard_print_job: (args) => {
+          const job = seed.printJobs.find((j) => j.id === args.jobId);
+          if (!job) {
+            throw { kind: 'NotFound', message: 'مهمة الطباعة غير موجودة.' };
+          }
+          // Not a delete — the row stays, in `discarded` (FR-025, SC-006).
+          job.state = 'discarded';
+          return job;
+        },
+
+        test_printer: () => undefined,
+
+        /* --- Story 7 (T215) ------------------------------------------- */
+
+        /*
+         * The four report commands.
+         *
+         * `.filter((o) => !o.isVoided)` is this layer's `v_active_orders`, and
+         * it is applied to EVERY figure below — the mock reproduces the
+         * consequence of the view rather than the view itself.
+         *
+         * The scope refusals are reproduced faithfully (FR-090a, SC-009a). A
+         * permissive mock here would let `us7-cashier-scope.spec.ts` pass
+         * against an interface that merely hides the picker, which is the exact
+         * failure the requirement names — the absence of a control is not one.
+         */
+        shift_report: (args) => {
+          const shiftId = String(args.shiftId ?? '');
+          const caller = seed.users.find((u) => u.id === args.userId && u.isActive);
+          const shift = seed.shifts.find((s) => s.id === shiftId);
+          if (!caller) {
+            throw {
+              kind: 'Unauthorized',
+              message: 'الرقم السري غير صحيح، أو لا تملك صلاحية هذه العملية. راجع المدير.',
+            };
+          }
+          if (!shift) {
+            throw { kind: 'NotFound', message: 'الوردية غير موجودة. حدّث الشاشة.' };
+          }
+          if (caller.role !== 'admin') {
+            // Their own open shift, or the one they just closed.
+            const justClosed = seed.shifts
+              .filter((s) => s.closedAt !== null)
+              .sort((a, b) => String(a.closedAt).localeCompare(String(b.closedAt)))
+              .at(-1);
+            const permitted =
+              (shift.closedAt === null && shift.openedByUserId === caller.id) ||
+              (shift.closedByUserId === caller.id && shift.id === justClosed?.id);
+            if (!permitted) {
+              throw {
+                kind: 'Unauthorized',
+                message:
+                  'الرقم السري غير صحيح، أو لا تملك صلاحية هذه العملية. راجع المدير.',
+              };
+            }
+          }
+
+          const active = seed.orders.filter((o) => o.shiftId === shiftId && !o.isVoided);
+          const voided = seed.orders.filter((o) => o.shiftId === shiftId && o.isVoided);
+
+          const cashSalesMinor = active
+            .filter((o) => o.method === 'cash')
+            .reduce((sum, o) => sum + o.totalMinor, 0);
+          const payoutsMinor = seed.payouts
+            .filter((p) => p.shiftId === shiftId)
+            .reduce((sum, p) => sum + p.amountMinor, 0);
+          // FR-043. No bank term, exactly as `expected_cash_minor` has none.
+          const expectedCashMinor =
+            shift.openingFloatMinor + cashSalesMinor - payoutsMinor;
+
+          const byAccount = new Map<string, number>();
+          for (const order of active) {
+            if (order.method !== 'bank' || !order.bankAccountId) continue;
+            byAccount.set(
+              order.bankAccountId,
+              (byAccount.get(order.bankAccountId) ?? 0) + order.totalMinor,
+            );
+          }
+
+          const userName = (id: string | null) =>
+            seed.users.find((u) => u.id === id)?.name ?? '';
+
+          return {
+            openedAt: shift.openedAt,
+            closedAt: shift.closedAt,
+            openedBy: userName(shift.openedByUserId),
+            closedBy: shift.closedByUserId ? userName(shift.closedByUserId) : null,
+            openingFloatMinor: shift.openingFloatMinor,
+            cashSalesMinor,
+            payoutsMinor,
+            expectedCashMinor,
+            countedCashMinor: shift.countedCashMinor,
+            varianceMinor:
+              shift.countedCashMinor === null
+                ? null
+                : shift.countedCashMinor - expectedCashMinor,
+            bankByAccount: [...byAccount.entries()]
+              .map(([accountId, amountMinor]) => ({
+                accountId,
+                displayName:
+                  seed.bankAccounts.find((a) => a.id === accountId)?.displayName ??
+                  accountId,
+                amountMinor,
+              }))
+              .sort((a, b) => a.displayName.localeCompare(b.displayName)),
+            grossMinor: active.reduce((sum, o) => sum + o.subtotalMinor, 0),
+            discountTotalMinor: active.reduce(
+              (sum, o) => sum + o.discountAmountMinor,
+              0,
+            ),
+            netMinor: active.reduce((sum, o) => sum + o.totalMinor, 0),
+            discounts: active
+              .filter((o) => o.discountAmountMinor > 0)
+              .sort((a, b) => a.orderNumber - b.orderNumber)
+              .map((o) => ({
+                orderNumber: o.orderNumber,
+                amountMinor: o.discountAmountMinor,
+                authorizedBy: o.discountAuthorizedByUserId
+                  ? userName(o.discountAuthorizedByUserId)
+                  : null,
+              })),
+            // FR-086 — the count reads the voided orders directly, and is the
+            // one figure that is not zero on an all-voided shift.
+            voidCount: voided.length,
+            voids: voided
+              .sort((a, b) => a.orderNumber - b.orderNumber)
+              .map((o) => ({
+                orderNumber: o.orderNumber,
+                reason: o.voidReason ?? '',
+                voidedBy: userName(o.voidedByUserId),
+              })),
+          };
+        },
+
+        daily_sales_report: (args) => {
+          requireAdmin(args.userId);
+          const from = String(args.from ?? '');
+          const to = String(args.to ?? '');
+          const active = seed.orders.filter(
+            (o) => !o.isVoided && o.businessDate >= from && o.businessDate <= to,
+          );
+
+          const byAccount = new Map<string, number>();
+          for (const order of active) {
+            if (order.method !== 'bank' || !order.bankAccountId) continue;
+            byAccount.set(
+              order.bankAccountId,
+              (byAccount.get(order.bankAccountId) ?? 0) + order.totalMinor,
+            );
+          }
+
+          const netMinor = active.reduce((sum, o) => sum + o.totalMinor, 0);
+          const orderCount = active.length;
+
+          return {
+            from,
+            to,
+            cashMinor: active
+              .filter((o) => o.method === 'cash')
+              .reduce((sum, o) => sum + o.totalMinor, 0),
+            bankByAccount: [...byAccount.entries()]
+              .map(([accountId, amountMinor]) => ({
+                accountId,
+                displayName:
+                  seed.bankAccounts.find((a) => a.id === accountId)?.displayName ??
+                  accountId,
+                amountMinor,
+              }))
+              .sort((a, b) => a.displayName.localeCompare(b.displayName)),
+            grossMinor: active.reduce((sum, o) => sum + o.subtotalMinor, 0),
+            discountTotalMinor: active.reduce(
+              (sum, o) => sum + o.discountAmountMinor,
+              0,
+            ),
+            netMinor,
+            orderCount,
+            // Half-up to the whole pound, matching `average_ticket` in Rust.
+            averageTicketMinor:
+              orderCount === 0
+                ? 0
+                : Math.floor((netMinor * 2 + orderCount) / (orderCount * 2)),
+          };
+        },
+
+        product_report: (args) => {
+          requireAdmin(args.userId);
+          const from = String(args.from ?? '');
+          const to = String(args.to ?? '');
+          const active = seed.orders.filter(
+            (o) => !o.isVoided && o.businessDate >= from && o.businessDate <= to,
+          );
+
+          // Grouped by item and category, never by the snapshot NAME — a
+          // renamed item must stay one line, which is the only reason
+          // `order_items.item_id` exists (Principle IV).
+          const products = new Map<
+            string,
+            {
+              itemId: string;
+              nameAtSale: string;
+              categoryNameAtSale: string;
+              qty: number;
+              revenueMinor: number;
+            }
+          >();
+          for (const order of active) {
+            for (const line of order.lines) {
+              const key = `${line.itemId} ${line.categoryNameAtSale}`;
+              const current = products.get(key);
+              const revenue = line.unitPriceAtSaleMinor * line.qty;
+              if (current) {
+                current.qty += line.qty;
+                current.revenueMinor += revenue;
+                // The most recent name wins, as `MAX(rowid)` does in SQLite.
+                current.nameAtSale = line.nameAtSale;
+              } else {
+                products.set(key, {
+                  itemId: line.itemId,
+                  nameAtSale: line.nameAtSale,
+                  categoryNameAtSale: line.categoryNameAtSale,
+                  qty: line.qty,
+                  revenueMinor: revenue,
+                });
+              }
+            }
+          }
+
+          const hourly = new Map<number, { orderCount: number; revenueMinor: number }>();
+          for (const order of active) {
+            // The LOCAL hour of `created_at` (data-model decision 5) — the
+            // timestamp is stored local precisely so this needs no conversion.
+            const hour = Number(order.createdAt.slice(11, 13));
+            const current = hourly.get(hour) ?? { orderCount: 0, revenueMinor: 0 };
+            current.orderCount += 1;
+            current.revenueMinor += order.totalMinor;
+            hourly.set(hour, current);
+          }
+
+          return {
+            from,
+            to,
+            products: [...products.values()].sort(
+              (a, b) => b.qty - a.qty || a.nameAtSale.localeCompare(b.nameAtSale),
+            ),
+            hourly: [...hourly.entries()]
+              .map(([hour, figures]) => ({ hour, ...figures }))
+              .sort((a, b) => a.hour - b.hour),
+          };
+        },
+
+        list_shifts: (args) => {
+          requireAdmin(args.userId);
+          const from = String(args.from ?? '');
+          const to = String(args.to ?? '');
+          return seed.shifts
+            .filter((s) => s.openedAt.slice(0, 10) >= from && s.openedAt.slice(0, 10) <= to)
+            .sort((a, b) => b.openedAt.localeCompare(a.openedAt))
+            .map((shift) => {
+              const active = seed.orders.filter(
+                (o) => o.shiftId === shift.id && !o.isVoided,
+              );
+              const expected =
+                shift.openingFloatMinor +
+                active
+                  .filter((o) => o.method === 'cash')
+                  .reduce((sum, o) => sum + o.totalMinor, 0) -
+                seed.payouts
+                  .filter((p) => p.shiftId === shift.id)
+                  .reduce((sum, p) => sum + p.amountMinor, 0);
+              return {
+                id: shift.id,
+                openedAt: shift.openedAt,
+                closedAt: shift.closedAt,
+                openedBy: seed.users.find((u) => u.id === shift.openedByUserId)?.name ?? '',
+                closedBy:
+                  seed.users.find((u) => u.id === shift.closedByUserId)?.name ?? null,
+                // Computed, never stored (Principle VI).
+                varianceMinor:
+                  shift.countedCashMinor === null
+                    ? null
+                    : shift.countedCashMinor - expected,
+              };
+            });
         },
       };
 

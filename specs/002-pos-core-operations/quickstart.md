@@ -241,6 +241,51 @@ To restore:
 Everything committed before the backup is present. Everything committed after it
 is gone — the backup is daily, so the exposure is up to one day of sales.
 
+## Printer hardware verification — T204, SC-019, SC-020
+
+**Status: NOT YET VERIFIED.** No physical printer of the client's model has been
+available. Everything below is automated and green; the four checks in the table
+are the ones that *cannot* be automated, because they are claims about ink on
+paper and about a drawer opening.
+
+What the automated suites already establish, so this session is short:
+
+- `tests/unit/raster.test.ts` — bit order, and `ceil(width / 8) * height` bytes.
+- `escpos.rs` `cargo test` — the `GS v 0` header, the raster body, and the
+  `ESC p` drawer kick, against a byte fixture.
+- `tests/e2e/us6-long-receipt.spec.ts` — a forty-one line receipt renders and
+  packs in full at both dot widths, without clipping (FR-080).
+- `tests/e2e/us6-printer-unreachable.spec.ts` — the sale survives a dead
+  printer (SC-021).
+
+So what is left is the physical layer, in **both connection modes** (spec
+Dependencies). Run each row once over network and once over USB.
+
+| # | Check | Requirement | Pass condition | Network | USB |
+|---|-------|-------------|----------------|---------|-----|
+| 1 | Arabic shaping on the customer receipt | FR-069, SC-019 | Letters **joined**, correct initial/medial/final forms, no isolated-letter "broken" text and no boxes. Compare against the on-screen preview of the same order — they must be the same document | ☐ | ☐ |
+| 2 | Kitchen ticket order number | FR-073, SC-020 | Readable at arm's length across a kitchen; item names and quantities present, **no prices anywhere** | ☐ | ☐ |
+| 3 | Drawer kick | FR-074 | Drawer opens on a **cash** sale and does **not** open on a bank sale | ☐ | ☐ |
+| 4 | Paper width setting | FR-068 | Set `paper_dot_width` to the other value in settings; the same document prints correctly at the new width with no layout change and no restart | ☐ | ☐ |
+
+Procedure:
+
+1. Settings → printer: set the transport and address, then **Test print**
+   (`test_printer`) before selling anything. A failure here is a configuration
+   problem, not a code one.
+2. Open a shift, sell a cash order of at least ten distinct items, and take
+   check 1, check 2 and check 3 off that single sale.
+3. Sell a bank order and confirm the drawer stays shut.
+4. Change `paper_dot_width`, reprint the first order from order history
+   (FR-078 — this writes no financial row), and take check 4 off that.
+5. Unplug the printer mid-service and sell again: the banner appears, the till
+   keeps selling, and a retry after reconnecting prints the outstanding jobs
+   (FR-076, FR-077).
+
+**Record the result by replacing the status line above with the date, the
+printer model, and the two connection modes tested.** An unticked box is an
+open item, not an assumption.
+
 ## Four rules that are easy to break by accident
 
 1. **Never format an amount in a component.** Call `<Amount minor={…} />`.

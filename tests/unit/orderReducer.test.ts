@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { Item } from '../../src/fixtures/types';
+import type { Discount } from '../../src/lib/discount';
 import {
   appliedDiscountMinor,
   changeDueMinor,
@@ -76,6 +77,17 @@ const add = (item: Item) =>
   }) as const;
 const key = (k: string) => ({ type: 'KEYPAD', key: k }) as const;
 
+/**
+ * Apply a discount with no authorizer — the ordinary case, below threshold.
+ *
+ * A helper rather than an inline action because the discount is now a shape
+ * with two fields and it appears in a dozen expectations; the cases that are
+ * *about* authorization dispatch `SET_DISCOUNT` directly, so the thing under
+ * test is visible at the call site.
+ */
+const discounted = (state: OrderState, discount: Discount): OrderState =>
+  orderReducer(state, { type: 'SET_DISCOUNT', discount, authorizedByUserId: null });
+
 describe('initial state', () => {
   it('starts with no lines', () => {
     expect(initialOrderState.lines).toEqual([]);
@@ -89,11 +101,18 @@ describe('initial state', () => {
     expect(receivedMinor(initialOrderState)).toBe(0);
   });
 
-  it('carries a display-only discount', () => {
-    // Constitution Principle VIII and the spec's Assumptions: no entry, no
-    // calculation, no authorization until Story 5.
-    expect(typeof initialOrderState.discountMinor).toBe('number');
-    expect(initialOrderState.discountMinor).toBeGreaterThanOrEqual(0);
+  it('starts with no discount (T150, FR-049)', () => {
+    // Feature 001 seeded a display-only 200 here, because there was no entry,
+    // no calculation and no authorization until Story 5. Story 5 is now, and a
+    // fixture discount silently applied to every real order would be a
+    // financial defect rather than a placeholder.
+    expect(initialOrderState.discount).toBeNull();
+    expect(initialOrderState.discountAuthorizedByUserId).toBeNull();
+  });
+
+  it('starts with no bank destination and no reference (T150, FR-054)', () => {
+    expect(initialOrderState.bankAccountId).toBeNull();
+    expect(initialOrderState.referenceNo).toBe('');
   });
 });
 
@@ -208,28 +227,28 @@ describe('derived figures', () => {
     expect(subtotalMinor(initialOrderState)).toBe(0);
   });
 
-  it('total is subtotal minus discount', () => {
-    const s = run(add(kabab));
-    expect(totalMinor(s)).toBe(subtotalMinor(s) - s.discountMinor);
+  it('total is subtotal minus the applied discount', () => {
+    const s = discounted(run(add(kabab)), { kind: 'amount', value: 500 });
+    expect(totalMinor(s)).toBe(subtotalMinor(s) - 500);
   });
 
   it('total is floored at zero and never negative', () => {
-    const s: OrderState = { ...initialOrderState, discountMinor: 5_000 };
+    const s = discounted(initialOrderState, { kind: 'amount', value: 5_000 });
     expect(totalMinor(s)).toBe(0);
-    const t: OrderState = { ...run(add(tea)), discountMinor: 5_000 };
+    const t = discounted(run(add(tea)), { kind: 'amount', value: 5_000 });
     expect(totalMinor(t)).toBe(0);
   });
 
   it('the applied discount never exceeds what the order can absorb', () => {
     // The footer renders the applied figure, so the three figures reconcile.
-    // Showing the full discountMinor let the empty order read 0 − 200 = 0.
+    // Showing the full entered discount let the empty order read 0 − 200 = 0.
     expect(appliedDiscountMinor(initialOrderState)).toBe(0);
 
-    const over: OrderState = { ...run(add(tea)), discountMinor: 5_000 };
+    const over = discounted(run(add(tea)), { kind: 'amount', value: 5_000 });
     expect(appliedDiscountMinor(over)).toBe(subtotalMinor(over));
 
-    const under = run(add(kabab));
-    expect(appliedDiscountMinor(under)).toBe(under.discountMinor);
+    const under = discounted(run(add(kabab)), { kind: 'amount', value: 500 });
+    expect(appliedDiscountMinor(under)).toBe(500);
   });
 
   it('subtotal minus the applied discount equals the total, in every state', () => {
@@ -237,7 +256,8 @@ describe('derived figures', () => {
       initialOrderState,
       run(add(tea)),
       run(add(kabab), add(kabab), add(shawarma)),
-      { ...run(add(tea)), discountMinor: 5_000 },
+      discounted(run(add(tea)), { kind: 'amount', value: 5_000 }),
+      discounted(run(add(kabab)), { kind: 'percent', value: 15 }),
     ];
     for (const s of states) {
       expect(subtotalMinor(s) - appliedDiscountMinor(s)).toBe(totalMinor(s));
@@ -294,12 +314,159 @@ describe('payment method (FR-027, Constitution Principle V)', () => {
     expect(s.method).toBe('bank');
   });
 
-  it('changes nothing else — no payment is processed or recorded', () => {
+  it('records no payment — the order itself is untouched', () => {
+    /*
+     * T151 narrowed what this test claims, and the narrowing is the point.
+     *
+     * Feature 001 asserted that selecting a method changed *nothing at all*,
+     * which was true while the action was inert. It now clears the other
+     * method's fields, because the schema has two `CHECK`s enforcing FR-054's
+     * shape — a bank payment names both an account and a reference, a cash
+     * payment names neither — and carrying stale fields across a method
+     * change builds a payload SQLite is guaranteed to reject.
+     *
+     * What Principle V actually protects is that **no payment is processed or
+     * recorded** by this action; `commit_order` is the only thing that records
+     * one. That is what is asserted here. The clearing itself is asserted in
+     * `bank payment state` below, in both directions.
+     */
     const base = run(add(shawarma), key('5'), key('00'));
     const s = orderReducer(base, { type: 'SELECT_METHOD', method: 'bank' });
     expect(s.lines).toEqual(base.lines);
+    expect(s.discount).toEqual(base.discount);
+    expect(subtotalMinor(s)).toBe(subtotalMinor(base));
+    expect(totalMinor(s)).toBe(totalMinor(base));
+  });
+
+  it('is idempotent — reselecting the current method changes nothing', () => {
+    // Otherwise a cashier who taps `كاش` twice on a cash order loses nothing,
+    // but one who taps `بنك` twice mid-entry loses their reference.
+    const base = run(add(shawarma), key('5'), key('00'));
+    expect(orderReducer(base, { type: 'SELECT_METHOD', method: 'cash' })).toBe(base);
+  });
+});
+
+/* ===========================================================================
+ * T150 — discount state (FR-049 … FR-053)
+ * ======================================================================== */
+
+describe('discount state (T150, FR-049, FR-051, FR-052)', () => {
+  it('records the discount as ENTERED, not as resolved', () => {
+    // `discount_value` and `discount_amount_minor` are two columns on `orders`
+    // for a reason: a receipt has to be able to say "10%" rather than only the
+    // pounds it came to. Storing the resolved figure alone loses that, and it
+    // cannot be recovered — 420 off could have been 10% or a flat 420.
+    const s = discounted(run(add(kabab)), { kind: 'percent', value: 10 });
+    expect(s.discount).toEqual({ kind: 'percent', value: 10 });
+    expect(appliedDiscountMinor(s)).toBe(450); // 10% of 4,500
+  });
+
+  it('resolves a percentage against the CURRENT subtotal, not a frozen one', () => {
+    // Adding an item after a percentage discount changes what the discount
+    // comes to. Freezing the resolved figure at entry time would leave a
+    // receipt whose own three lines do not reconcile.
+    let s = discounted(run(add(kabab)), { kind: 'percent', value: 10 });
+    expect(appliedDiscountMinor(s)).toBe(450);
+    s = orderReducer(s, add(kabab)); // subtotal 9,000
+    expect(appliedDiscountMinor(s)).toBe(900);
+  });
+
+  it('carries the authorizing administrator when one was needed (FR-052)', () => {
+    const s = orderReducer(run(add(kabab)), {
+      type: 'SET_DISCOUNT',
+      discount: { kind: 'amount', value: 600 },
+      authorizedByUserId: 'u-admin',
+    });
+    expect(s.discountAuthorizedByUserId).toBe('u-admin');
+  });
+
+  it('clears the authorizer when the discount is replaced by one below threshold', () => {
+    // Otherwise a cashier authorizes a large discount once, cancels it, enters
+    // a small one, and the order carries an authorization for a discount that
+    // no longer exists — a record that is false rather than merely stale.
+    let s = orderReducer(run(add(kabab)), {
+      type: 'SET_DISCOUNT',
+      discount: { kind: 'amount', value: 600 },
+      authorizedByUserId: 'u-admin',
+    });
+    s = orderReducer(s, {
+      type: 'SET_DISCOUNT',
+      discount: { kind: 'amount', value: 100 },
+      authorizedByUserId: null,
+    });
+    expect(s.discountAuthorizedByUserId).toBeNull();
+  });
+
+  it('CLEAR_DISCOUNT removes both the discount and its authorization', () => {
+    let s = orderReducer(run(add(kabab)), {
+      type: 'SET_DISCOUNT',
+      discount: { kind: 'amount', value: 600 },
+      authorizedByUserId: 'u-admin',
+    });
+    s = orderReducer(s, { type: 'CLEAR_DISCOUNT' });
+    expect(s.discount).toBeNull();
+    expect(s.discountAuthorizedByUserId).toBeNull();
+    expect(totalMinor(s)).toBe(subtotalMinor(s));
+  });
+
+  it('leaves the lines and the received entry untouched', () => {
+    const base = run(add(kabab), key('5'), key('00'));
+    const s = discounted(base, { kind: 'amount', value: 500 });
+    expect(s.lines).toEqual(base.lines);
     expect(receivedMinor(s)).toBe(receivedMinor(base));
-    expect(s.discountMinor).toBe(base.discountMinor);
+  });
+});
+
+/* ===========================================================================
+ * T150 — bank payment state (FR-054)
+ * ======================================================================== */
+
+describe('bank payment state (T150, FR-054)', () => {
+  it('records the chosen account and the reference', () => {
+    let s = orderReducer(initialOrderState, { type: 'SELECT_METHOD', method: 'bank' });
+    s = orderReducer(s, { type: 'SELECT_BANK_ACCOUNT', bankAccountId: 'bank-khartoum' });
+    s = orderReducer(s, { type: 'SET_REFERENCE', referenceNo: 'REF-4471' });
+    expect(s.bankAccountId).toBe('bank-khartoum');
+    expect(s.referenceNo).toBe('REF-4471');
+  });
+
+  it('drops the bank destination when the method returns to cash', () => {
+    // A cash payment has no account or reference to carry, and the schema
+    // refuses one: `CHECK (method = 'bank' OR (bank_account_id IS NULL AND
+    // reference_no IS NULL))`. Leaving them here would build a payload the
+    // database is guaranteed to reject, at the last possible moment.
+    let s = orderReducer(initialOrderState, { type: 'SELECT_METHOD', method: 'bank' });
+    s = orderReducer(s, { type: 'SELECT_BANK_ACCOUNT', bankAccountId: 'bank-khartoum' });
+    s = orderReducer(s, { type: 'SET_REFERENCE', referenceNo: 'REF-4471' });
+    s = orderReducer(s, { type: 'SELECT_METHOD', method: 'cash' });
+    expect(s.bankAccountId).toBeNull();
+    expect(s.referenceNo).toBe('');
+  });
+
+  it('keeps the received entry out of a bank payment', () => {
+    // `received_minor` is cash only — it is what the cashier was handed, and a
+    // transfer hands over nothing.
+    let s = run(add(kabab), key('5'), key('0'), key('00'));
+    s = orderReducer(s, { type: 'SELECT_METHOD', method: 'bank' });
+    expect(receivedMinor(s)).toBe(0);
+  });
+});
+
+/* ===========================================================================
+ * T150 — RESET after a committed sale (FR-058)
+ * ======================================================================== */
+
+describe('RESET (T150, FR-058)', () => {
+  it('returns the order to its initial state', () => {
+    // The till has to be ready for the next customer the instant `commit_order`
+    // returns. Anything surviving here is a line, a discount, or an
+    // authorization silently carried into somebody else's order.
+    let s = run(add(kabab), add(tea), key('9'), key('9'), key('9'));
+    s = discounted(s, { kind: 'percent', value: 10 });
+    s = orderReducer(s, { type: 'SELECT_METHOD', method: 'bank' });
+    s = orderReducer(s, { type: 'SELECT_BANK_ACCOUNT', bankAccountId: 'bank-khartoum' });
+
+    expect(orderReducer(s, { type: 'RESET' })).toEqual(initialOrderState);
   });
 });
 

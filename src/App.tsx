@@ -13,7 +13,26 @@ import { TillScreen } from './screens/TillScreen';
 import { UsersScreen } from './screens/UsersScreen';
 import { initialOrderState, orderReducer } from './lib/orderReducer';
 import { SessionProvider, useSession } from './lib/session';
-import { getFirstRunState, getSettings, runBackup, runMigrations } from './lib/ipc';
+import { DailySalesReportScreen } from './screens/DailySalesReportScreen';
+import { ProductReportScreen } from './screens/ProductReportScreen';
+import { ShiftPicker, ShiftReportScreen } from './screens/ShiftReportScreen';
+import {
+  DateRangeSelect,
+  DayPicker,
+  dayRange,
+  todayRange,
+} from './components/DateRangeSelect';
+import type { DateRange } from './components/DateRangeSelect';
+import { printSettings } from './lib/receipt/print';
+import type { PrintSettings } from './lib/receipt/print';
+import {
+  getFirstRunState,
+  getOpenShift,
+  getSettings,
+  runBackup,
+  runMigrations,
+} from './lib/ipc';
+import type { Settings, Shift } from './lib/ipc';
 
 /*
  * The startup sequence (contracts/commands.md, *Startup sequence*).
@@ -23,14 +42,16 @@ import { getFirstRunState, getSettings, runBackup, runMigrations } from './lib/i
  *   3. get_first_run_state        ← wizard if incomplete (FR-004, FR-006)
  *   4. get_settings
  *   5. list_active_users          ← sign-in (FR-030)
- *   6. get_open_shift             ← till, or open-shift prompt — Story 4
+ *   6. get_open_shift             ← till, or the open-shift screen (FR-040)
  *
  * **Step 2 must not be able to block step 3**, and that is enforced on both
  * sides: `run_backup` returns a `BackupOutcome` with no error variant (FR-013),
  * and the `catch` below treats a rejection as a warning rather than a failure.
  *
- * Step 6 arrives with Story 4. Until then the till renders directly after
- * sign-in.
+ * T138 — step 6 lands here rather than inside `TillScreen`, because the shift
+ * is refetched after it is opened AND after it is closed, and a screen that
+ * owned the fetch would have to tell itself to run it again. The till receives
+ * the answer and `onShiftChanged` to ask for a fresh one.
  */
 
 type Phase =
@@ -53,6 +74,7 @@ type Phase =
  */
 const ROUTES = {
   order: { admin: false, title: '' },
+  reports: { admin: true, title: 'التقارير' },
   menu: { admin: true, title: 'القائمة' },
   staff: { admin: true, title: 'الموظفون' },
   settings: { admin: true, title: 'الإعدادات' },
@@ -74,8 +96,33 @@ function Shell() {
   const [phase, setPhase] = useState<Phase>({ name: 'starting' });
   const [destination, setDestination] = useState<Destination>('order');
   const [menuTab, setMenuTab] = useState<'categories' | 'items' | 'banks'>('categories');
+  /*
+   * T216–T219 — the reports destination's own view state.
+   *
+   * Held here rather than inside a screen for the same reason `menuTab` is:
+   * the tabs and the date selection live in the frame's title track, which is
+   * `AdminFrame`'s `actions` slot, and a screen cannot own state that a
+   * sibling renders.
+   *
+   * The range applies to the sales and product reports only. **A cashier's
+   * shift report carries no selection at all** (FR-090a, §C.1.6) — and the
+   * scope check lives in Rust regardless, because the absence of a picker is
+   * not a control.
+   */
+  const [reportsTab, setReportsTab] = useState<'sales' | 'products' | 'shifts'>('sales');
+  const [range, setRange] = useState<DateRange>(() => todayRange());
+  const [pickingDay, setPickingDay] = useState(false);
+  /** Which shift's report is open, chosen from `ShiftPicker`. */
+  const [reportShiftId, setReportShiftId] = useState<string | null>(null);
+  const [printing, setPrinting] = useState<PrintSettings | null>(null);
+  const [settings, setSettings] = useState<Settings>({});
   const [restaurantName, setRestaurantName] = useState<string | null>(null);
   const [backupWarning, setBackupWarning] = useState<string | undefined>();
+  /**
+   * Step 6. `null` is a real answer — the till is unavailable (FR-040) — so it
+   * is distinguished from "not asked yet" by `phase`, not by a third value.
+   */
+  const [shift, setShift] = useState<Shift | null>(null);
 
   useEffect(() => {
     void start();
@@ -107,9 +154,19 @@ function Shell() {
       return;
     }
 
-    await getSettings();
+    // T221 — the shift report prints through the same renderer and transport as
+    // a receipt, so it needs the same two settings the till reads.
+    const loaded = await getSettings();
+    setSettings(loaded);
+    setPrinting(printSettings(loaded));
+    setShift(await getOpenShift());
     setPhase({ name: 'ready' });
   }
+
+  /** Refetch after a shift is opened or closed. */
+  const refreshShift = () => {
+    void (async () => setShift(await getOpenShift()))();
+  };
 
   if (phase.name === 'starting') {
     // Renders nothing rather than a spinner: nothing on this screen animates on
@@ -218,6 +275,9 @@ function Shell() {
             dispatch={dispatch}
             onNavigate={onNavigate}
             isAdmin={isAdmin}
+            shift={shift}
+            userId={session.userId}
+            onShiftChanged={refreshShift}
           />
         ) : (
           <AdminFrame
@@ -232,9 +292,99 @@ function Shell() {
                   <TabAction id="items" label="الأصناف" current={menuTab} onPick={setMenuTab} />
                   <TabAction id="banks" label="الحسابات البنكية" current={menuTab} onPick={setMenuTab} />
                 </div>
+              ) : resolved === 'reports' ? (
+                <div className="flex items-center" style={{ gap: 'var(--space-5)' }}>
+                  <div className="flex" style={{ gap: 'var(--space-3)' }}>
+                    <TabAction
+                      id="sales"
+                      label="المبيعات"
+                      current={reportsTab}
+                      onPick={(tab) => {
+                        setReportsTab(tab);
+                        setReportShiftId(null);
+                        setPickingDay(false);
+                      }}
+                    />
+                    <TabAction
+                      id="products"
+                      label="الأصناف"
+                      current={reportsTab}
+                      onPick={(tab) => {
+                        setReportsTab(tab);
+                        setReportShiftId(null);
+                        setPickingDay(false);
+                      }}
+                    />
+                    <TabAction
+                      id="shifts"
+                      label="الورديات"
+                      current={reportsTab}
+                      onPick={(tab) => {
+                        setReportsTab(tab);
+                        setReportShiftId(null);
+                        setPickingDay(false);
+                      }}
+                    />
+                  </div>
+                  {/*
+                    * §C.1.6 — `اليوم`, `أمس`, `اختر يومًا`, in the title track.
+                    * It applies to all three reports here because all three are
+                    * the administrator's; the cashier's shift report is reached
+                    * from the till and carries no selection at all (FR-090a).
+                    */}
+                  <DateRangeSelect
+                    range={range}
+                    onRange={(next) => {
+                      setRange(next);
+                      setPickingDay(false);
+                      setReportShiftId(null);
+                    }}
+                    picking={pickingDay}
+                    onPick={() => setPickingDay(true)}
+                  />
+                </div>
               ) : undefined
             }
           >
+            {/*
+              * The reports destination. The day picker replaces the report in
+              * the same region rather than floating over it — §B.1.8's
+              * sequential slabs, and there is no overlay layer in this
+              * application to put one on.
+              */}
+            {resolved === 'reports' && pickingDay ? (
+              <DayPicker
+                onPickDay={(iso) => {
+                  setRange(dayRange(iso));
+                  setPickingDay(false);
+                }}
+                onCancel={() => setPickingDay(false)}
+              />
+            ) : null}
+            {resolved === 'reports' && !pickingDay && reportsTab === 'sales' ? (
+              <DailySalesReportScreen range={range} userId={session.userId} />
+            ) : null}
+            {resolved === 'reports' && !pickingDay && reportsTab === 'products' ? (
+              <ProductReportScreen range={range} userId={session.userId} />
+            ) : null}
+            {resolved === 'reports' && !pickingDay && reportsTab === 'shifts' ? (
+              reportShiftId === null ? (
+                <ShiftPicker
+                  range={range}
+                  userId={session.userId}
+                  onPickShift={setReportShiftId}
+                />
+              ) : (
+                <ShiftReportScreen
+                  shiftId={reportShiftId}
+                  userId={session.userId}
+                  printing={printing}
+                  restaurantName={settings.restaurant_name ?? ''}
+                  onClose={() => setReportShiftId(null)}
+                />
+              )
+            ) : null}
+
             {resolved === 'settings' ? <SettingsScreen userId={session.userId} /> : null}
             {resolved === 'staff' ? <UsersScreen /> : null}
             {resolved === 'menu' && menuTab === 'categories' ? <CategoriesScreen /> : null}

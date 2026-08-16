@@ -45,6 +45,24 @@ const ROWS: CSSProperties = {
   alignItems: 'baseline',
 };
 
+/*
+ * T167 — the discount trigger is NOT here, and that is a correction.
+ *
+ * The first build made the `الخصم` label itself a button, on the reasoning
+ * that the row a cashier is already looking at is the natural affordance. It
+ * is, and it was still wrong: the footer holds three rows inside a fixed
+ * `--size-panel-footer-block`, so each row is about 30 tall and the button
+ * came out at less than half the 60 touch floor.
+ *
+ * `touch-targets.spec.ts` caught it — *"controls below the floor: الخصم"* —
+ * which is exactly the catch-all case that spec describes itself as
+ * existing for: a control added later without a size.
+ *
+ * The trigger moved to `OrderPanelTitle`, which is the order's own header and
+ * a track that can hold a real target. This file went back to being three
+ * figures and nothing else (FR-026).
+ */
+
 interface PanelFooterProps {
   state: OrderState;
 }

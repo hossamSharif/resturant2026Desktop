@@ -39,3 +39,6 @@ change takes effect without a restart (FR-070):
 Everything above the trait — rendering, thresholding, packing, the header, the
 drawer kick — is identical for both.
 */
+
+pub mod escpos;
+pub mod transport;

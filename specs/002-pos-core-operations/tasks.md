@@ -1,4 +1,4 @@
-# Tasks: POS Core Operations
+﻿# Tasks: POS Core Operations
 
 **Input**: Design documents from `/specs/002-pos-core-operations/`
 **Prerequisites**: plan.md, spec.md, research.md, data-model.md, contracts/commands.md, design-plan-002.md, quickstart.md
@@ -326,35 +326,35 @@ amount, and confirm the expected figure and the variance are calculated correctl
 
 ### Tests first — shift arithmetic (Constitution XIV, non-negotiable)
 
-- [ ] T124 [US4] Write `tests/unit/shiftMath.test.ts` for `expected = opening_float + cash_sales − cash_refunds − payouts` and `variance = counted − expected` against hand-calculated figures, and confirm it FAILS (FR-043, SC-011)
-- [ ] T125 [US4] Implement the arithmetic in `src/lib/shiftMath.ts` so T124 passes — presentation-side only; the authoritative figure is computed in Rust
+- [X] T124 [US4] Write `tests/unit/shiftMath.test.ts` for `expected = opening_float + cash_sales − cash_refunds − payouts` and `variance = counted − expected` against hand-calculated figures, and confirm it FAILS (FR-043, SC-011)
+- [X] T125 [US4] Implement the arithmetic in `src/lib/shiftMath.ts` so T124 passes — presentation-side only; the authoritative figure is computed in Rust
 
 ### Rust — shift commands
 
-- [ ] T126 [P] [US4] Implement `get_open_shift` in `src-tauri/src/domain/shifts.rs` returning `Option<Shift>` (FR-040)
-- [ ] T127 [US4] Implement `open_shift(opening_float_minor, user_id)` in `src-tauri/src/domain/shifts.rs`, letting the `one_open_shift` partial unique index produce the `Conflict` rather than a prior `SELECT` (FR-038, FR-039)
-- [ ] T128 [P] [US4] Implement `record_payout(shift_id, amount_minor, reason, user_id)` in `src-tauri/src/domain/shifts.rs` (FR-042, FR-037)
-- [ ] T129 [US4] Implement `close_shift` in `src-tauri/src/domain/shifts.rs` returning `ShiftClosure { expected_minor, counted_minor, variance_minor, bank_by_account, void_count }`, computing expected cash from `v_active_orders` and **never** reading a stored column (FR-044, FR-046, Principle VI)
-- [ ] T130 [US4] Add the FR-045 integrity guard to `close_shift` in `src-tauri/src/domain/shifts.rs`, returning `IntegrityFailure { order_numbers }` naming any order with no payment
-- [ ] T131 [US4] Call `run_backup(force: false)` from `close_shift` in `src-tauri/src/domain/shifts.rs` — the second FR-009a opportunity (FR-009a, SC-002a)
-- [ ] T132 [P] [US4] Add `cargo test` coverage in `src-tauri/src/domain/shifts.rs` for the expected-cash formula against hand-calculated figures, the second-open-shift `Conflict`, and bank payments contributing zero to the drawer figure (SC-011, SC-012)
-- [ ] T133 [US4] Add the Story 4 command functions and DTOs to `src/lib/ipc.ts`
-- [ ] T134 [US4] Add the Story 4 handlers to `tests/e2e/helpers/mockIpc.ts`
+- [X] T126 [P] [US4] Implement `get_open_shift` in `src-tauri/src/domain/shifts.rs` returning `Option<Shift>` (FR-040)
+- [X] T127 [US4] Implement `open_shift(opening_float_minor, user_id)` in `src-tauri/src/domain/shifts.rs`, letting the `one_open_shift` partial unique index produce the `Conflict` rather than a prior `SELECT` (FR-038, FR-039)
+- [X] T128 [P] [US4] Implement `record_payout(shift_id, amount_minor, reason, user_id)` in `src-tauri/src/domain/shifts.rs` (FR-042, FR-037)
+- [X] T129 [US4] Implement `close_shift` in `src-tauri/src/domain/shifts.rs` returning `ShiftClosure { expected_minor, counted_minor, variance_minor, bank_by_account, void_count }`, computing expected cash from `v_active_orders` and **never** reading a stored column (FR-044, FR-046, Principle VI)
+- [X] T130 [US4] Add the FR-045 integrity guard to `close_shift` in `src-tauri/src/domain/shifts.rs`, returning `IntegrityFailure { order_numbers }` naming any order with no payment
+- [X] T131 [US4] Call `run_backup(force: false)` from `close_shift` in `src-tauri/src/domain/shifts.rs` — the second FR-009a opportunity (FR-009a, SC-002a)
+- [X] T132 [P] [US4] Add `cargo test` coverage in `src-tauri/src/domain/shifts.rs` for the expected-cash formula against hand-calculated figures, the second-open-shift `Conflict`, and bank payments contributing zero to the drawer figure (SC-011, SC-012)
+- [X] T133 [US4] Add the Story 4 command functions and DTOs to `src/lib/ipc.ts`
+- [X] T134 [US4] Add the Story 4 handlers to `tests/e2e/helpers/mockIpc.ts`
 
 ### Frontend — the shift screens
 
-- [ ] T135 [US4] Build the shift-open screen in `src/screens/ShiftOpenScreen.tsx` to the approved Pass B pattern, with the money keypad for the counted float (FR-038, FR-093b)
-- [ ] T136 [US4] Build the payout screen in `src/screens/PayoutScreen.tsx` — amount and reason, both required (FR-042)
-- [ ] T137 [US4] Build the shift-close screen in `src/screens/ShiftCloseScreen.tsx` showing expected, counted, and variance, with cash and per-account bank as visibly separate figures never summed into one revenue number (FR-044, FR-047, SC-012)
-- [ ] T138 [US4] Implement the no-open-shift state in `src/screens/TillScreen.tsx` — the till unavailable, the only offered action being to open a shift (FR-040)
+- [X] T135 [US4] Build the shift-open screen in `src/screens/ShiftOpenScreen.tsx` to the approved Pass B pattern, with the money keypad for the counted float (FR-038, FR-093b)
+- [X] T136 [US4] Build the payout screen in `src/screens/PayoutScreen.tsx` — amount and reason, both required (FR-042)
+- [X] T137 [US4] Build the shift-close screen in `src/screens/ShiftCloseScreen.tsx` showing expected, counted, and variance, with cash and per-account bank as visibly separate figures never summed into one revenue number (FR-044, FR-047, SC-012)
+- [X] T138 [US4] Implement the no-open-shift state in `src/screens/TillScreen.tsx` — the till unavailable, the only offered action being to open a shift (FR-040)
 
 ### Tests for User Story 4
 
-- [ ] T139 [P] [US4] Layer 1 spec `tests/e2e/us4-shift-lifecycle.spec.ts` — open with a float, record a payout, close with a counted amount, and see the correct expected and variance (FR-038, FR-042, FR-044)
-- [ ] T140 [P] [US4] Layer 1 spec `tests/e2e/us4-till-unavailable.spec.ts` — no open shift means no till, and a second open is refused (FR-039, FR-040)
-- [ ] T141 [P] [US4] Layer 1 spec `tests/e2e/us4-cash-bank-separation.spec.ts` — bank amounts appear in zero drawer reconciliation figures (FR-046, SC-012)
-- [ ] T142 [US4] Screenshot critique of the three shift screens at both viewports, appended to `design-plan-002.md` §B.4
-- [ ] T143 [US4] Verify `pnpm build`, `pnpm test`, `pnpm test:e2e`, and `cargo build` all pass
+- [X] T139 [P] [US4] Layer 1 spec `tests/e2e/us4-shift-lifecycle.spec.ts` — open with a float, record a payout, close with a counted amount, and see the correct expected and variance (FR-038, FR-042, FR-044)
+- [X] T140 [P] [US4] Layer 1 spec `tests/e2e/us4-till-unavailable.spec.ts` — no open shift means no till, and a second open is refused (FR-039, FR-040)
+- [X] T141 [P] [US4] Layer 1 spec `tests/e2e/us4-cash-bank-separation.spec.ts` — bank amounts appear in zero drawer reconciliation figures (FR-046, SC-012)
+- [X] T142 [US4] Screenshot critique of the three shift screens at both viewports, appended to `design-plan-002.md` §B.4
+- [X] T143 [US4] Verify `pnpm build`, `pnpm test`, `pnpm test:e2e`, and `cargo build` all pass
 
 **Checkpoint**: A shift can be opened, run, and reconciled. Selling is now possible.
 
@@ -373,52 +373,52 @@ removes it from the shift's totals.
 
 **Order history is a Pass C screen. No order-history component code until T147 reads APPROVED.**
 
-- [ ] T144 [US5] Load the `frontend-design` skill, then write the Pass C plan into `design-plan-002.md` §C.1 — the report pattern, three distinct lines, cash/bank never merging, the zero state, the hourly breakdown, and order history showing voided orders marked
-- [ ] T145 [US5] Write the Pass C genericness critique into `design-plan-002.md` §C.2, including the §4 checklist and the analytics-dashboard risk
-- [ ] T146 [US5] Write the Pass C revision into `design-plan-002.md` §C.3
-- [ ] T147 [US5] ⛔ **STOP.** Obtain repository owner approval and flip the Pass C status line in the `design-plan-002.md` gate table to APPROVED with a date
+- [X] T144 [US5] Load the `frontend-design` skill, then write the Pass C plan into `design-plan-002.md` §C.1 — the report pattern, three distinct lines, cash/bank never merging, the zero state, the hourly breakdown, and order history showing voided orders marked
+- [X] T145 [US5] Write the Pass C genericness critique into `design-plan-002.md` §C.2, including the §4 checklist and the analytics-dashboard risk
+- [X] T146 [US5] Write the Pass C revision into `design-plan-002.md` §C.3
+- [X] T147 [US5] ⛔ **STOP.** Obtain repository owner approval and flip the Pass C status line in the `design-plan-002.md` gate table to APPROVED with a date
 
 ### Tests first — discount and order state (Constitution XIV, non-negotiable)
 
-- [ ] T148 [US5] Write `tests/unit/discount.test.ts` for percentage discounts rounding **half-up to the nearest whole pound** and for a discount refused when it would take the total below zero, and confirm it FAILS (FR-050, FR-053)
-- [ ] T149 [US5] Implement discount resolution in `src/lib/discount.ts` so T148 passes
-- [ ] T150 [US5] Extend `tests/unit/orderReducer.test.ts` for discount state, payment state, and the `categoryNameAtSale` snapshot, and confirm the new cases FAIL
-- [ ] T151 [US5] Extend `src/lib/orderReducer.ts` so T150 passes
+- [X] T148 [US5] Write `tests/unit/discount.test.ts` for percentage discounts rounding **half-up to the nearest whole pound** and for a discount refused when it would take the total below zero, and confirm it FAILS (FR-050, FR-053)
+- [X] T149 [US5] Implement discount resolution in `src/lib/discount.ts` so T148 passes
+- [X] T150 [US5] Extend `tests/unit/orderReducer.test.ts` for discount state, payment state, and the `categoryNameAtSale` snapshot, and confirm the new cases FAIL
+- [X] T151 [US5] Extend `src/lib/orderReducer.ts` so T150 passes
 
 ### Rust — the commit transaction
 
-- [ ] T152 [US5] Implement `commit_order` in `src-tauri/src/domain/orders.rs` as one transaction executing the seven steps of contracts/commands.md in order, taking line snapshots from the caller (FR-058, FR-060, Principle IV)
-- [ ] T153 [US5] Assign the order number inside the commit transaction in `src-tauri/src/domain/orders.rs` via `SELECT COALESCE(MAX(order_number), 0) + 1 … WHERE business_date = ?`, with no sequence outside it (FR-059, data-model.md decision 2)
-- [ ] T154 [US5] Re-check the discount threshold in `src-tauri/src/domain/orders.rs` rather than trusting the frontend, refusing when `authorized_by_user_id` is absent (FR-051, SC-016)
-- [ ] T155 [US5] Refuse a cash payment whose `received_minor` is below the total in `src-tauri/src/domain/orders.rs` (FR-057)
-- [ ] T156 [US5] Add a `cargo test` in `src-tauri/src/domain/orders.rs` proving an interrupted commit leaves **no partial order and consumes no order number** (SC-018)
-- [ ] T157 [US5] Add a `cargo test` in `src-tauri/src/domain/orders.rs` driving 100 consecutive sales across a simulated midnight, asserting uniqueness per day and a reset at the boundary (SC-014)
-- [ ] T158 [P] [US5] Implement `list_shift_orders(shift_id)` in `src-tauri/src/domain/orders.rs` returning `OrderSummary { order_number, total_minor, method, is_voided }`, reading `orders` joined to `voids` — one of only two readers of `orders` (FR-063)
-- [ ] T159 [P] [US5] Implement `get_order(order_id)` in `src-tauri/src/domain/orders.rs` returning `OrderDetail` from the snapshot columns, never joined to `items` for a name or a price (FR-061, FR-062, Principle IV)
-- [ ] T160 [US5] Implement `void_order` in `src-tauri/src/domain/orders.rs` inserting into `voids` and touching nothing else, with `UNIQUE(order_id)` producing `Conflict` on a second attempt (FR-064, FR-065, FR-066)
-- [ ] T161 [P] [US5] Add `cargo test` coverage in `src-tauri/src/domain/orders.rs` for a double void refused with the original standing, and for a voided order contributing zero to every figure while its rows remain present and unmodified (SC-017)
-- [ ] T162 [US5] Add the Story 5 command functions and DTOs to `src/lib/ipc.ts`
-- [ ] T163 [US5] Add the Story 5 handlers to `tests/e2e/helpers/mockIpc.ts`
+- [X] T152 [US5] Implement `commit_order` in `src-tauri/src/domain/orders.rs` as one transaction executing the seven steps of contracts/commands.md in order, taking line snapshots from the caller (FR-058, FR-060, Principle IV)
+- [X] T153 [US5] Assign the order number inside the commit transaction in `src-tauri/src/domain/orders.rs` via `SELECT COALESCE(MAX(order_number), 0) + 1 … WHERE business_date = ?`, with no sequence outside it (FR-059, data-model.md decision 2)
+- [X] T154 [US5] Re-check the discount threshold in `src-tauri/src/domain/orders.rs` rather than trusting the frontend, refusing when `authorized_by_user_id` is absent (FR-051, SC-016)
+- [X] T155 [US5] Refuse a cash payment whose `received_minor` is below the total in `src-tauri/src/domain/orders.rs` (FR-057)
+- [X] T156 [US5] Add a `cargo test` in `src-tauri/src/domain/orders.rs` proving an interrupted commit leaves **no partial order and consumes no order number** (SC-018)
+- [X] T157 [US5] Add a `cargo test` in `src-tauri/src/domain/orders.rs` driving 100 consecutive sales across a simulated midnight, asserting uniqueness per day and a reset at the boundary (SC-014)
+- [X] T158 [P] [US5] Implement `list_shift_orders(shift_id)` in `src-tauri/src/domain/orders.rs` returning `OrderSummary { order_number, total_minor, method, is_voided }`, reading `orders` joined to `voids` — one of only two readers of `orders` (FR-063)
+- [X] T159 [P] [US5] Implement `get_order(order_id)` in `src-tauri/src/domain/orders.rs` returning `OrderDetail` from the snapshot columns, never joined to `items` for a name or a price (FR-061, FR-062, Principle IV)
+- [X] T160 [US5] Implement `void_order` in `src-tauri/src/domain/orders.rs` inserting into `voids` and touching nothing else, with `UNIQUE(order_id)` producing `Conflict` on a second attempt (FR-064, FR-065, FR-066)
+- [X] T161 [P] [US5] Add `cargo test` coverage in `src-tauri/src/domain/orders.rs` for a double void refused with the original standing, and for a voided order contributing zero to every figure while its rows remain present and unmodified (SC-017)
+- [X] T162 [US5] Add the Story 5 command functions and DTOs to `src/lib/ipc.ts`
+- [X] T163 [US5] Add the Story 5 handlers to `tests/e2e/helpers/mockIpc.ts`
 
 ### Frontend — discount, payment, history, void
 
-- [ ] T164 [US5] Build discount entry in `src/components/DiscountEntry.tsx` — percentage or fixed amount, order level only, on the money keypad with no decimal key (FR-049, FR-093b)
-- [ ] T165 [US5] Wire an over-threshold discount to `src/components/AdminAuthPrompt.tsx` in `src/components/DiscountEntry.tsx`, applying nothing without authorization (FR-051, FR-052)
-- [ ] T166 [US5] Extend `src/components/PaymentArea.tsx` for the bank method — an active bank account and a reference number both required before the payment can be recorded (FR-054)
-- [ ] T167 [US5] Wire the commit flow in `src/screens/TillScreen.tsx` to a single `commit_order` call, with printing explicitly **not** part of it (FR-058, FR-075)
-- [ ] T168 [US5] Build the order history screen in `src/screens/OrderHistoryScreen.tsx` to the approved Pass C pattern, showing voided orders **marked as voided** rather than hidden (FR-063)
-- [ ] T169 [US5] Build the void flow in `src/components/VoidPrompt.tsx` — a required reason plus administrator authorization, refused for a cashier (FR-064, spec scenario 13)
+- [X] T164 [US5] Build discount entry in `src/components/DiscountEntry.tsx` — percentage or fixed amount, order level only, on the money keypad with no decimal key (FR-049, FR-093b)
+- [X] T165 [US5] Wire an over-threshold discount to `src/components/AdminAuthPrompt.tsx` in `src/components/DiscountEntry.tsx`, applying nothing without authorization (FR-051, FR-052)
+- [X] T166 [US5] Extend `src/components/PaymentArea.tsx` for the bank method — an active bank account and a reference number both required before the payment can be recorded (FR-054)
+- [X] T167 [US5] Wire the commit flow in `src/screens/TillScreen.tsx` to a single `commit_order` call, with printing explicitly **not** part of it (FR-058, FR-075)
+- [X] T168 [US5] Build the order history screen in `src/screens/OrderHistoryScreen.tsx` to the approved Pass C pattern, showing voided orders **marked as voided** rather than hidden (FR-063)
+- [X] T169 [US5] Build the void flow in `src/components/VoidPrompt.tsx` — a required reason plus administrator authorization, refused for a cashier (FR-064, spec scenario 13)
 
 ### Tests for User Story 5
 
-- [ ] T170 [P] [US5] Layer 1 spec `tests/e2e/us5-cash-sale.spec.ts` — first item tap to committed sale by touch alone in under 30 seconds, with change due shown (SC-013, FR-057)
-- [ ] T171 [P] [US5] Layer 1 spec `tests/e2e/us5-bank-sale.spec.ts` — account and reference both required (FR-054)
-- [ ] T172 [P] [US5] Layer 1 spec `tests/e2e/us5-discount-threshold.spec.ts` — an over-threshold discount is applied in zero cases without an administrator PIN (SC-016)
-- [ ] T173 [P] [US5] Layer 1 spec `tests/e2e/us5-order-history-void.spec.ts` — history for the current shift, a void with a reason, exclusion from totals, and a second void refused (FR-063, FR-066, SC-017)
-- [ ] T174 [P] [US5] Layer 1 spec `tests/e2e/us5-price-snapshot.spec.ts` — changing a menu price changes zero figures on a previously committed order (FR-062, SC-015)
-- [ ] T175 [P] [US5] Layer 2 spec `tests/e2e-app/commit-order.spec.ts` — a full sale committing to a real database (FR-058)
-- [ ] T176 [US5] Screenshot critique of the order history screen at both viewports, written into `design-plan-002.md` §C.4
-- [ ] T177 [US5] Verify `pnpm build`, `pnpm test`, `pnpm test:e2e`, and `cargo build` all pass
+- [X] T170 [P] [US5] Layer 1 spec `tests/e2e/us5-cash-sale.spec.ts` — first item tap to committed sale by touch alone in under 30 seconds, with change due shown (SC-013, FR-057)
+- [X] T171 [P] [US5] Layer 1 spec `tests/e2e/us5-bank-sale.spec.ts` — account and reference both required (FR-054)
+- [X] T172 [P] [US5] Layer 1 spec `tests/e2e/us5-discount-threshold.spec.ts` — an over-threshold discount is applied in zero cases without an administrator PIN (SC-016)
+- [X] T173 [P] [US5] Layer 1 spec `tests/e2e/us5-order-history-void.spec.ts` — history for the current shift, a void with a reason, exclusion from totals, and a second void refused (FR-063, FR-066, SC-017)
+- [X] T174 [P] [US5] Layer 1 spec `tests/e2e/us5-price-snapshot.spec.ts` — changing a menu price changes zero figures on a previously committed order (FR-062, SC-015)
+- [X] T175 [P] [US5] Layer 2 spec `tests/e2e-app/commit-order.spec.ts` — a full sale committing to a real database (FR-058)
+- [X] T176 [US5] Screenshot critique of the order history screen at both viewports, written into `design-plan-002.md` §C.4
+- [X] T177 [US5] Verify `pnpm build`, `pnpm test`, `pnpm test:e2e`, and `cargo build` all pass
 
 **Checkpoint**: The system sells. Everything after this describes what happens to a sale.
 
@@ -437,43 +437,43 @@ and a retry is offered.
 
 ### TypeScript — the single renderer
 
-- [ ] T178 [US6] Implement the offscreen canvas document renderer in `src/lib/receipt/render.ts` at the configured dot width (576 or 384 from settings), with Arabic shaped by the webview text engine and rendered as image (FR-067, FR-068, FR-069)
-- [ ] T179 [P] [US6] Implement one-bit thresholding in `src/lib/receipt/threshold.ts` (FR-068)
-- [ ] T180 [P] [US6] Implement ESC/POS raster packing in `src/lib/receipt/raster.ts` — MSB first, 8 horizontal pixels per byte, `ceil(width / 8)` bytes per row, 1 = black (contracts/commands.md *Where the pixels are made*)
-- [ ] T181 [P] [US6] Write `tests/unit/raster.test.ts` pinning the bit order and the `ceil(width / 8) * height` byte length
-- [ ] T182 [P] [US6] Implement the customer receipt layout in `src/lib/receipt/customerReceipt.ts` — restaurant name and logo, order number, lines, subtotal, discount, total, payment method, bank reference, received and change for cash (FR-072)
-- [ ] T183 [P] [US6] Implement the kitchen ticket layout in `src/lib/receipt/kitchenTicket.ts` — very large order number, item names and quantities only, no prices (FR-073)
+- [X] T178 [US6] Implement the offscreen canvas document renderer in `src/lib/receipt/render.ts` at the configured dot width (576 or 384 from settings), with Arabic shaped by the webview text engine and rendered as image (FR-067, FR-068, FR-069)
+- [X] T179 [P] [US6] Implement one-bit thresholding in `src/lib/receipt/threshold.ts` (FR-068)
+- [X] T180 [P] [US6] Implement ESC/POS raster packing in `src/lib/receipt/raster.ts` — MSB first, 8 horizontal pixels per byte, `ceil(width / 8)` bytes per row, 1 = black (contracts/commands.md *Where the pixels are made*)
+- [X] T181 [P] [US6] Write `tests/unit/raster.test.ts` pinning the bit order and the `ceil(width / 8) * height` byte length
+- [X] T182 [P] [US6] Implement the customer receipt layout in `src/lib/receipt/customerReceipt.ts` — restaurant name and logo, order number, lines, subtotal, discount, total, payment method, bank reference, received and change for cash (FR-072)
+- [X] T183 [P] [US6] Implement the kitchen ticket layout in `src/lib/receipt/kitchenTicket.ts` — very large order number, item names and quantities only, no prices (FR-073)
 
 ### Rust — encoding and transport
 
-- [ ] T184 [US6] Implement the `GS v 0` header and the `bytes.len() == ceil(width / 8) * height` validation in `src-tauri/src/print/escpos.rs`, returning `Validation` on a mismatch (FR-068)
-- [ ] T185 [P] [US6] Implement the drawer kick (`ESC p`, `0x1B 0x70 0x00 0x19 0xFA`) appended after the raster in `src-tauri/src/print/escpos.rs` (FR-074)
-- [ ] T186 [P] [US6] Add `cargo test` coverage in `src-tauri/src/print/escpos.rs` against a byte fixture for the header, the raster body, and the drawer kick
-- [ ] T187 [US6] Define the `PrinterTransport` trait in `src-tauri/src/print/transport/mod.rs`, selected from settings at send time so a change takes effect without a restart (FR-070)
-- [ ] T188 [P] [US6] Implement the network transport in `src-tauri/src/print/transport/network.rs` — `TcpStream` to the configured address on port 9100 with short connect and write timeouts (research.md §2)
-- [ ] T189 [US6] Implement the USB transport in `src-tauri/src/print/transport/usb.rs` — `OpenPrinterW` → `StartDocPrinterW` with `pDatatype = "RAW"` → `StartPagePrinter` → looped `WritePrinter` → `EndPagePrinter` → `EndDocPrinter` → `ClosePrinter`, every handle released on the failure path, behind `#[cfg(target_os = "windows")]` with an `UnsupportedTransport` stub otherwise (research.md §2)
-- [ ] T190 [P] [US6] Implement `enqueue_print_job(kind, order_id, shift_id)` in `src-tauri/src/domain/printing.rs` — the queue is a table so it survives a restart (FR-075, FR-077)
-- [ ] T191 [US6] Implement `send_print_job(job_id, raster, kick_drawer)` in `src-tauri/src/domain/printing.rs`, setting `failed` with `last_error` on `PrinterUnreachable` and changing nothing else (FR-076)
-- [ ] T192 [P] [US6] Implement `list_print_jobs(states)` and `discard_print_job(job_id)` in `src-tauri/src/domain/printing.rs` (FR-077)
-- [ ] T193 [P] [US6] Implement `test_printer()` in `src-tauri/src/domain/printing.rs` for the settings screen (FR-070)
-- [ ] T194 [US6] Add the Story 6 command functions and DTOs to `src/lib/ipc.ts`
-- [ ] T195 [US6] Add the Story 6 handlers to `tests/e2e/helpers/mockIpc.ts`
+- [X] T184 [US6] Implement the `GS v 0` header and the `bytes.len() == ceil(width / 8) * height` validation in `src-tauri/src/print/escpos.rs`, returning `Validation` on a mismatch (FR-068)
+- [X] T185 [P] [US6] Implement the drawer kick (`ESC p`, `0x1B 0x70 0x00 0x19 0xFA`) appended after the raster in `src-tauri/src/print/escpos.rs` (FR-074)
+- [X] T186 [P] [US6] Add `cargo test` coverage in `src-tauri/src/print/escpos.rs` against a byte fixture for the header, the raster body, and the drawer kick
+- [X] T187 [US6] Define the `PrinterTransport` trait in `src-tauri/src/print/transport/mod.rs`, selected from settings at send time so a change takes effect without a restart (FR-070)
+- [X] T188 [P] [US6] Implement the network transport in `src-tauri/src/print/transport/network.rs` — `TcpStream` to the configured address on port 9100 with short connect and write timeouts (research.md §2)
+- [X] T189 [US6] Implement the USB transport in `src-tauri/src/print/transport/usb.rs` — `OpenPrinterW` → `StartDocPrinterW` with `pDatatype = "RAW"` → `StartPagePrinter` → looped `WritePrinter` → `EndPagePrinter` → `EndDocPrinter` → `ClosePrinter`, every handle released on the failure path, behind `#[cfg(target_os = "windows")]` with an `UnsupportedTransport` stub otherwise (research.md §2)
+- [X] T190 [P] [US6] Implement `enqueue_print_job(kind, order_id, shift_id)` in `src-tauri/src/domain/printing.rs` — the queue is a table so it survives a restart (FR-075, FR-077)
+- [X] T191 [US6] Implement `send_print_job(job_id, raster, kick_drawer)` in `src-tauri/src/domain/printing.rs`, setting `failed` with `last_error` on `PrinterUnreachable` and changing nothing else (FR-076)
+- [X] T192 [P] [US6] Implement `list_print_jobs(states)` and `discard_print_job(job_id)` in `src-tauri/src/domain/printing.rs` (FR-077)
+- [X] T193 [P] [US6] Implement `test_printer()` in `src-tauri/src/domain/printing.rs` for the settings screen (FR-070)
+- [X] T194 [US6] Add the Story 6 command functions and DTOs to `src/lib/ipc.ts`
+- [X] T195 [US6] Add the Story 6 handlers to `tests/e2e/helpers/mockIpc.ts`
 
 ### Frontend — preview, orchestration, retry
 
-- [ ] T196 [US6] Build the preview component in `src/components/ReceiptPreview.tsx` displaying the **same canvas instance, scaled, before thresholding** (FR-067, SC-019)
-- [ ] T197 [US6] Orchestrate post-commit printing in `src/screens/TillScreen.tsx` — enqueue and send only after `commit_order` has returned, with the drawer kick set for a cash payment only (FR-071, FR-074, FR-075)
-- [ ] T198 [US6] Build the non-blocking print retry banner in `src/components/PrintRetryBanner.tsx` to the approved Pass B pattern — ignorable, never obstructing the till (FR-076, SC-021)
-- [ ] T199 [US6] Implement preview and reprint from `src/screens/OrderHistoryScreen.tsx`, re-rendering from the stored snapshots and creating no new financial record (FR-078, SC-022)
-- [ ] T200 [US6] Drive the dot width from the `paper_dot_width` setting through `src/lib/receipt/render.ts` with no other change to the document (FR-068, spec scenario 10)
+- [X] T196 [US6] Build the preview component in `src/components/ReceiptPreview.tsx` displaying the **same canvas instance, scaled, before thresholding** (FR-067, SC-019)
+- [X] T197 [US6] Orchestrate post-commit printing in `src/screens/TillScreen.tsx` — enqueue and send only after `commit_order` has returned, with the drawer kick set for a cash payment only (FR-071, FR-074, FR-075)
+- [X] T198 [US6] Build the non-blocking print retry banner in `src/components/PrintRetryBanner.tsx` to the approved Pass B pattern — ignorable, never obstructing the till (FR-076, SC-021)
+- [X] T199 [US6] Implement preview and reprint from `src/screens/OrderHistoryScreen.tsx`, re-rendering from the stored snapshots and creating no new financial record (FR-078, SC-022)
+- [X] T200 [US6] Drive the dot width from the `paper_dot_width` setting through `src/lib/receipt/render.ts` with no other change to the document (FR-068, spec scenario 10)
 
 ### Tests for User Story 6
 
-- [ ] T201 [P] [US6] Layer 1 spec `tests/e2e/us6-printer-unreachable.spec.ts` — the sale commits, the banner appears, the till stays fully usable, and a retry is offered (FR-076, SC-021)
-- [ ] T202 [P] [US6] Layer 1 spec `tests/e2e/us6-preview-reprint.spec.ts` — preview is never a required step in the payment flow, and a reprint creates zero financial records (FR-079, SC-022)
-- [ ] T203 [P] [US6] Layer 1 spec `tests/e2e/us6-long-receipt.spec.ts` — a long order's receipt renders in full without clipping (FR-080)
+- [X] T201 [P] [US6] Layer 1 spec `tests/e2e/us6-printer-unreachable.spec.ts` — the sale commits, the banner appears, the till stays fully usable, and a retry is offered (FR-076, SC-021)
+- [X] T202 [P] [US6] Layer 1 spec `tests/e2e/us6-preview-reprint.spec.ts` — preview is never a required step in the payment flow, and a reprint creates zero financial records (FR-079, SC-022)
+- [X] T203 [P] [US6] Layer 1 spec `tests/e2e/us6-long-receipt.spec.ts` — a long order's receipt renders in full without clipping (FR-080)
 - [ ] T204 [US6] Manual hardware verification against the client's printer in **both** connection modes: correctly shaped Arabic, the kitchen ticket's large order number, and the drawer kick — recorded in `specs/002-pos-core-operations/quickstart.md` (SC-019, SC-020, spec Dependencies)
-- [ ] T205 [US6] Verify `pnpm build`, `pnpm test`, `pnpm test:e2e`, and `cargo build` all pass
+- [X] T205 [US6] Verify `pnpm build`, `pnpm test`, `pnpm test:e2e`, and `cargo build` all pass
 
 **Checkpoint**: Sales produce paper. The till never waits on the printer.
 

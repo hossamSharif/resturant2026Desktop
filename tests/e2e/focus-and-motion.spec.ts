@@ -151,6 +151,20 @@ test.describe('reduced motion', () => {
       'true',
     );
 
+    /*
+     * T166 — back to cash before keying an amount.
+     *
+     * Under the bank method the received field is not there to key into: its
+     * slot holds the bank destination instead, because a transfer hands over
+     * nothing and `payments` refuses a `received_minor` on one. Feature 001
+     * could select bank and carry on using the pad, since selecting a method
+     * changed nothing; Story 5 made the two methods genuinely different
+     * payments.
+     *
+     * The test still covers both — the selection above, the cash entry below —
+     * which is what it was actually for.
+     */
+    await page.locator('[data-method="cash"]').click();
     await openKeypad(page);
     for (const key of ['9', '9', '9', '9', '9']) {
       await page.locator(`[data-key="${key}"]`).click();

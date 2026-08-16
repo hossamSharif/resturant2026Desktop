@@ -100,8 +100,29 @@ pub fn run() {
             domain::users::set_user_active,
             domain::users::sign_in,
             domain::users::authorize_admin,
-            // Story 4 — T133.  Story 5 — T162.
-            // Story 6 — T194.  Story 7 — T214.
+            // --- Story 4: shifts and the cash drawer ------------------------
+            domain::shifts::get_open_shift,
+            domain::shifts::open_shift,
+            domain::shifts::record_payout,
+            domain::shifts::close_shift,
+            // --- Story 5: selling -------------------------------------------
+            domain::orders::commit_order,
+            domain::orders::list_shift_orders,
+            domain::orders::get_order,
+            domain::orders::void_order,
+            // --- Story 6: printing ------------------------------------------
+            domain::printing::enqueue_print_job,
+            domain::printing::send_print_job,
+            domain::printing::list_print_jobs,
+            domain::printing::discard_print_job,
+            domain::printing::test_printer,
+            // --- Story 7: reports -------------------------------------------
+            // All four are read-only (FR-089), and all four enforce their own
+            // scope (FR-090a) — the interface's absent picker is not a control.
+            domain::reports::shift_report,
+            domain::reports::daily_sales_report,
+            domain::reports::product_report,
+            domain::reports::list_shifts,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

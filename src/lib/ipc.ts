@@ -754,10 +754,246 @@ export const signIn = (userId: string, pin: string) =>
  */
 export const authorizeAdmin = (adminUserId: string, pin: string) =>
   call<AuthorizedBy>('authorize_admin', { adminUserId, pin });
-// Story 4 — added by T133.
-// Story 5 — added by T162.
-// Story 6 — added by T194.
-// Story 7 — added by T214.
+
+/* --- Story 4: shifts and the cash drawer (T133) -------------------------- */
+
+/**
+ * Step 6 of the startup sequence. `null` means **the till is unavailable** and
+ * the only action on offer is to open a shift (FR-040) — not an error state
+ * and not an empty till, but a different screen.
+ */
+export const getOpenShift = () => call<Shift | null>('get_open_shift');
+
+/**
+ * Rejects with `Conflict` when a shift is already open (FR-039).
+ *
+ * The refusal comes from the `one_open_shift` partial unique index rather than
+ * from a prior read, so there is no window between checking and inserting
+ * (data-model.md decision 4). A screen that saw `getOpenShift() === null` a
+ * moment ago and still gets `Conflict` is seeing that guarantee work, not a bug.
+ */
+export const openShift = (openingFloatMinor: number, userId: string) =>
+  call<Shift>('open_shift', { openingFloatMinor, userId });
+
+/** FR-042. Both the amount and the reason are required, and Rust refuses either. */
+export const recordPayout = (
+  shiftId: string,
+  amountMinor: number,
+  reason: string,
+  userId: string,
+) => call<Payout>('record_payout', { shiftId, amountMinor, reason, userId });
+
+/**
+ * FR-044, FR-045, and the second of FR-009a's three backup opportunities —
+ * `close_shift` triggers `run_backup(false)` after its transaction commits.
+ *
+ * `expectedMinor` in the returned closure is **computed in Rust** from
+ * `v_active_orders`, not sent from here: `src/lib/shiftMath.ts` exists so the
+ * screen can show the variance updating as the cashier keys, and what comes
+ * back from this call is the figure of record (Principle VI).
+ *
+ * Rejects with `IntegrityFailure { order_numbers }` when any order on the
+ * shift has no payment (FR-045). That is a corruption guard, not a workflow —
+ * no path in the application can produce it.
+ */
+export const closeShift = (
+  shiftId: string,
+  countedCashMinor: number,
+  userId: string,
+) => call<ShiftClosure>('close_shift', { shiftId, countedCashMinor, userId });
+
+/* --- Story 5: selling (T162) --------------------------------------------- */
+
+/**
+ * The entire sale, as one call and one transaction (FR-058).
+ *
+ * **Printing is not part of this.** This resolves, and only then does the
+ * caller enqueue and send a print job (FR-075, Principle IX). A printer that
+ * is unreachable cannot affect a sale that has already been committed by a
+ * different command.
+ *
+ * Three refusals a screen must be ready for, all of them re-decided in Rust
+ * rather than trusted from here:
+ *
+ *   `Unauthorized` — the discount is over threshold and either carries no
+ *                    authorizer or names one who is not an active
+ *                    administrator (FR-051, SC-016). **The threshold check
+ *                    here in the frontend decides whether to SHOW the prompt;
+ *                    it is not the control** — a check on the side being
+ *                    authorized is not a control.
+ *   `Validation`   — a discount past zero (FR-053), a cash payment below the
+ *                    total (FR-057), or a bank payment missing its account or
+ *                    reference (FR-054).
+ *   `Conflict`     — the shift is not open (FR-041).
+ *
+ * On any failure **no partial order exists and no order number was consumed**
+ * (SC-018): the number is assigned inside the transaction and nothing reserves
+ * it outside.
+ */
+export const commitOrder = (order: OrderCommit, userId: string) =>
+  call<CommittedOrder>('commit_order', { order, userId });
+
+/**
+ * The current shift's orders, newest first (FR-063).
+ *
+ * Voided orders are **included and marked**, never hidden — this is one of
+ * only two readers of `orders` rather than `v_active_orders`, and that is the
+ * reason. A screen that filters `isVoided` here would undo the whole point.
+ */
+export const listShiftOrders = (shiftId: string) =>
+  call<OrderSummary[]>('list_shift_orders', { shiftId });
+
+/**
+ * One order, built entirely from its snapshot columns (FR-061, FR-078).
+ *
+ * Never joined to `items` for a name or a price, which is what makes a reprint
+ * a year later byte-identical to the original (Principle IV, SC-015, SC-022).
+ */
+export const getOrder = (orderId: string) =>
+  call<OrderDetail>('get_order', { orderId });
+
+/**
+ * FR-064, FR-065, FR-066.
+ *
+ * Inserts a row into `voids` and touches nothing else — the order, its lines
+ * and its payment are never modified (Principle III). A second void rejects
+ * with `Conflict` from `UNIQUE(order_id)`, and the original stands.
+ *
+ * `authorizedByUserId` comes from `AdminAuthPrompt`; `userId` is the cashier
+ * performing the void. They are separate arguments so the two are never
+ * conflated (contracts/commands.md rule 5), and Rust verifies the authorizer
+ * is an active administrator regardless of what was sent.
+ */
+export const voidOrder = (
+  orderId: string,
+  reason: string,
+  authorizedByUserId: string,
+  userId: string,
+) => call<VoidRecord>('void_order', { orderId, reason, authorizedByUserId, userId });
+
+/* --- Story 6: printing (T194) -------------------------------------------- */
+
+/**
+ * Put a document in the queue (FR-075, FR-077).
+ *
+ * **Called only after `commit_order` has returned.** Printing is decoupled
+ * from and after the sale (Principle IX); a job enqueued as part of settling
+ * would put a printer in the transaction's path.
+ *
+ * The queue is a table, so a job survives a restart — `enqueue` then `send` is
+ * two calls rather than one precisely so the record exists before anything is
+ * attempted.
+ */
+export const enqueuePrintJob = (
+  kind: JobKind,
+  orderId: string | null,
+  shiftId: string | null,
+) => call<PrintJob>('enqueue_print_job', { kind, orderId, shiftId });
+
+/**
+ * Encode and transmit (FR-068, FR-070, FR-074).
+ *
+ * **TypeScript made these pixels** — `src/lib/receipt/` renders, thresholds,
+ * and packs — and Rust prepends `GS v 0` and sends. Rust validates
+ * `bytes.length === ceil(widthDots / 8) * heightDots` and rejects a mismatch
+ * with `Validation`, because a wrong length prints garbage metres of paper.
+ *
+ * `kickDrawer` is set for a **cash payment only** (FR-074).
+ *
+ * Rejects with `PrinterUnreachable` when the transport fails. That sets the
+ * job to `failed` and **changes nothing else** (FR-076): the sale was
+ * committed by a different command that has already returned, so the caller
+ * shows a retry banner and the till stays fully usable (SC-021).
+ *
+ * `bytes` is sent as a plain array — a `Uint8Array` does not survive Tauri's
+ * JSON boundary, and Rust deserialises `Vec<u8>` from the array.
+ */
+export const sendPrintJob = (
+  jobId: string,
+  raster: PrintRaster,
+  kickDrawer: boolean,
+) =>
+  call<PrintJob>('send_print_job', {
+    jobId,
+    raster: {
+      bytes: Array.from(raster.bytes),
+      widthDots: raster.widthDots,
+      heightDots: raster.heightDots,
+    },
+    kickDrawer,
+  });
+
+/** FR-077. An empty `states` returns every job. */
+export const listPrintJobs = (states: JobState[]) =>
+  call<PrintJob[]>('list_print_jobs', { states });
+
+/**
+ * FR-077 — `تجاهل` on the retry banner.
+ *
+ * **Dismissing the banner is not this.** Dismissing hides a notice; this is
+ * the separate, deliberate act of saying the document will not be printed. It
+ * is still not a delete: the row moves to `discarded` and stays.
+ */
+export const discardPrintJob = (jobId: string) =>
+  call<PrintJob>('discard_print_job', { jobId });
+
+/**
+ * FR-070 — the settings screen's `اطبع صفحة تجربة`.
+ *
+ * The only way to know the printer works without selling something, and it
+ * goes through the configured transport rather than a simplified path.
+ */
+export const testPrinter = () => call<void>('test_printer');
+
+/* --- Story 7: reports (T214) --------------------------------------------- */
+
+/*
+ * All four are READ-ONLY (FR-089). None writes a row, none is permitted to,
+ * and `cargo test` asserts it against row counts rather than against
+ * inspection. A screen may call any of them as often as it likes.
+ *
+ * All four read `v_active_orders`, so a voided order contributes zero to every
+ * figure without any caller remembering to filter (FR-086, SC-024). The one
+ * exception is `ShiftReport.voidCount` and `voids`, which read `voids`
+ * directly — FR-086 requires the count to still be reported.
+ *
+ * **Scope is enforced in Rust, not here** (FR-090a, SC-009a). The interface
+ * offers a cashier no shift picker and no date selection, but the absence of a
+ * picker is not a control and the IPC surface is an alternative route.
+ */
+
+/**
+ * FR-081. A cashier may read **their own open shift, or the shift they just
+ * closed**, and nothing else; anything further rejects with `Unauthorized`.
+ * An administrator may read any.
+ *
+ * `countedCashMinor` and `varianceMinor` are `null` on an open shift: nothing
+ * has been counted, and a zero variance against an uncounted drawer would read
+ * as a till that balances.
+ */
+export const shiftReport = (shiftId: string, userId: string) =>
+  call<ShiftReport>('shift_report', { shiftId, userId });
+
+/**
+ * FR-083, FR-085. **Administrator only** — a cashier gets `Unauthorized`.
+ *
+ * `from` and `to` are inclusive `YYYY-MM-DD` business dates. An empty period
+ * returns zeroed figures and empty vectors rather than an error (FR-091): the
+ * zero state is a designed screen, not a failure.
+ */
+export const dailySalesReport = (from: string, to: string, userId: string) =>
+  call<DailySalesReport>('daily_sales_report', { from, to, userId });
+
+/** FR-084, FR-085. Administrator only. Its quantities are not money. */
+export const productReport = (from: string, to: string, userId: string) =>
+  call<ProductReport>('product_report', { from, to, userId });
+
+/**
+ * FR-085, FR-090a. Administrator only — this is the shift picker, and a
+ * cashier is offered none.
+ */
+export const listShifts = (from: string, to: string, userId: string) =>
+  call<ShiftSummary[]>('list_shifts', { from, to, userId });
 
 /*
  * `call` is deliberately **not exported**.

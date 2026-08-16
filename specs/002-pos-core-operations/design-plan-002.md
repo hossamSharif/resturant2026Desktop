@@ -23,7 +23,7 @@ be written until that pass's status line reads APPROVED.
 |---|---|---|---|
 | **A — Administrative list-and-form** | categories, items, users, bank accounts, **settings** | **Story 1** (settings), then Stories 2–3 | ✅ **APPROVED 2026-08-15** by the repository owner (§A.1–A.3) |
 | **B — Modal and interruption** | authorization prompt, shift open, shift close, payout, void reason, print retry banner, sign-in, **first-run wizard** | **Story 1** (wizard), then Stories 3–6 | ✅ **APPROVED 2026-08-15** by the repository owner (§B.1–B.3) |
-| **C — Report presentation** | shift report, daily sales report, product report, **order history** | **Story 5** (order history), then Story 7 | ⛔ **NOT STARTED** |
+| **C — Report presentation** | shift report, daily sales report, product report, **order history** | **Story 5** (order history), then Story 7 | ✅ **APPROVED 2026-08-16** by the repository owner (§C.1–C.3) |
 
 Three gates rather than one, so Story 2 is not blocked waiting on report design
 that Story 7 needs. Three rather than twelve, because screens that share a
@@ -1333,15 +1333,479 @@ it.
 
 ---
 
+### B.4 (continued) — the three shift screens (T142)
+
+*Written 2026-08-16 against `shift-open-*.png`, `payout-*.png`,
+`shift-close-count-*.png`, `shift-close-handover-*.png`.*
+
+#### Three defects the screenshots found, all fixed
+
+**1. The handover's four blocks were not blocks.** §B.1.4 and §B.3 Change 1
+are the pass's answer to its own worst genericness failure: the cash figures
+and the bank figures sit in separate blocks, separated by **counter rather
+than by a rule**, and the rule that was drawn in the B.1 wireframe was deleted
+for being a hairline.
+
+The build put four `--color-surface-raised` blocks **on a
+`--color-surface-raised` slab**. Identical values — so there was no counter
+between them to see, and `shift-close-handover-1366.png` showed one
+undifferentiated white field with lines of text on it. The separation
+mechanism the pass chose *over* a rule was doing nothing at all, which meant
+the screen was one careless edit away from someone reintroducing the rule to
+fix a problem the rule had already been removed from.
+
+Fixed: the handover's ground is `--color-surface` and the blocks are raised —
+which is not an exception to §B.1.1 rule 1 but the general case rule 1 is a
+special case of. §A.1.1's mechanism, unchanged: raised things read because
+bare counter is visible around them.
+
+> **This is the third instance of one root cause in this feature.** §A.4
+> finding 1 (invisible settings fields), §B.4's keyless keypad, and now this.
+> Every one is *two adjacent regions given the same value, so one of them
+> disappears*, and every one passed `check:tokens`, ESLint, `tsc`, and the
+> whole behavioural suite — because in all three the markup was right and only
+> the material was wrong.
+>
+> §B.4 already stated the rule as *"controls live on raised material"*. The
+> general form, which is what should have been written down then, is:
+> **before placing a region, name the value of the region it will sit on.**
+> Rule 1's phrasing — "`--color-surface-raised` where the grid was
+> `--color-surface`" — encodes an assumption about the neighbour that stops
+> being true the moment an interruption contains anything.
+
+**2. The shift-open screen reserved a track for data that was never coming.**
+`shift-open-1366.png` showed an unexplained empty grey strip across the top:
+the category band's `--size-rail-block` row, rendered empty.
+
+It arrived by reflex from §2's rule — *reserve the track, never let content
+size it, so nothing shifts as data loads*. That rule exists so a region does
+not **move** when its data arrives. On this screen there is no menu and no
+till; the data never arrives. Reserving space for it reserves space for
+nothing.
+
+Fixed: the no-shift frame declares two rows, not three. The rule is right; it
+was applied to a screen it does not describe.
+
+**3. Content was centred in the block axis, against §B.2.3.** The pass's own
+first residual says the grid region is 826×616 at 1366 and 1380×928 at 1920,
+that content centred in both *"will look composed at one and adrift at the
+other"*, and that **the pass pins content to the block-start with a fixed
+measure rather than centring it**.
+
+The build centred it. `shift-close-handover-1920.png` confirmed the prediction
+exactly — the figure column floating in the middle of a much taller region,
+with the confirming action stranded in space — and at 1366 the same centring
+pushed `تم` below the fold on the one screen whose last act is pressing it.
+
+Fixed: all four Story 4 surfaces are block-start aligned and scroll, and the
+handover's ground padding drops to `--space-5` so the action clears the fold
+at 1366. **Recorded as a build defect, not a plan defect**: §B.2.3 was right
+and was not followed.
+
+#### The §4 checklist, against what was actually built
+
+1. **Cream-and-terracotta?** No. Bone slabs and blocks on a cool green-cast
+   counter, unchanged. The only warm value anywhere in the captures is the
+   category band behind the interruption, which is feature 001's approved ramp.
+2. **Black-with-acid-accent?** No. Light ground throughout, and **the pass's
+   commitment to add no new use of `--color-accent` held**: `افتح الوردية`,
+   `سجّل الصرف`, `أقفل الوردية` and `تم` are all ink plates, and the only teal
+   in any capture is the focus edge on the payout reason field and the till's
+   own selected payment method visible in the panel behind.
+3. **Hairline broadsheet?** **Confirmed clean.** Zero borders, dividers, and
+   rules across all four screens — asserted rather than eyeballed, by
+   `us4-cash-bank-separation.spec.ts` reading the computed border widths on
+   both blocks. Defect 1 above is worth re-reading in this light: it is what
+   *makes* the ban expensive to hold, and it was fixed by making the
+   rule-free mechanism visible rather than by drawing the rule.
+4. **Stock SaaS dashboard?** No card, no shadow, no grey. The handover is the
+   nearest thing in the feature to a report, and it is a labelled column, not
+   a grid of figures. Density is well above web: 68px figure wells, 60px
+   actions, 62px keys.
+5. **Same product as the till?** Yes, and `payout-1366.png` is the strongest
+   evidence in the feature for §B.1.0's central claim: the order — two lines,
+   a subtotal, a discount, a total, and the change window in full alert red —
+   is **completely readable beside the payout slab, at full contrast, with no
+   backdrop and no dimming**. The pad on the slab is the same component in the
+   same mode as the pad on the till.
+
+#### What reads well
+
+- **The bank disclaimer in the heading.** *تحويلات بنكية — لا تدخل في حساب
+  الدرج* sits at the top of its own block, and with the counter-tone fix the
+  block is now visibly separate from the cash block above it. The most
+  expensive misreading available on this screen is now hard to make by
+  accident.
+- **The variance carries a word as well as a colour.** *النقد المعدود أقل من
+  المتوقع* under the figure. That was built for FR-082's one-bit printed form
+  (C.1.1), where the colour cannot survive — and it turns out to read better
+  on screen too, because the sentence says which direction rather than leaving
+  red to imply it.
+- **The `موقوف`-style fixed slots hold.** Nothing moves between the count step
+  and the handover except the content of the region itself.
+
+#### Two honest gaps
+
+**1. The nav rail has no edge on the shift-open screen.** The rail is
+`--color-surface-raised` and so is the shift-open slab beside it, so
+`shift-open-1366.png` reads as one continuous white sheet with the rail's
+words floating at its inline-start. It is the same root cause as defect 1 and
+it is *not* fixed, deliberately: the two remaining options are a rule (banned)
+or making the rail's neighbour counter-toned, which would mean the shift-open
+content stops being a slab and starts being bare controls on the counter —
+which is the §B.4 defect this feature has now made three times. The rail's
+words are legible, its active mark is present, and the screen has one action
+on it. Recorded rather than patched.
+
+**2. The header still offers menu search on a screen with no menu.** `ابحث عن
+صنف` is present and functional on the shift-open screen, where there is
+nothing to search. It is honest chrome rather than a fake control — the frame
+genuinely persists — but it is a control that can do nothing, which is what
+§B.1.2 argued against when it made sign-in a full takeover. The line between
+those two cases is thinner than the plan implies, and it is worth revisiting
+if a third such screen appears.
+
+---
+
+### B.4 (continued) — the authorization prompt, at last (T176)
+
+*Written 2026-08-16 against `admin-auth-1366.png`, `discount-1366.png`, and
+`till-mid-sale-1366.png`.*
+
+§B.4 recorded the administrator authorization prompt as **the one Pass B screen
+whose critique was genuinely outstanding**: it had no call site until Story 5
+wired it to the over-threshold discount, and capturing it through a synthetic
+harness would have photographed a component in a state the application never
+puts it in. It now has one, and it is captured in the state §B.1.0 makes its
+central claim about.
+
+#### §B.1.0's claim, verified
+
+**`admin-auth-1366.png` is the strongest evidence in the feature for track
+substitution.** The prompt fills the grid region, and beside it — at full
+contrast, with no backdrop, no dimming, and nothing overlapping — the order is
+completely readable: two named lines with their prices, the subtotal 4,200, the
+discount and total rows, and the change window in full alert red.
+
+That is the thing being decided about, visible while it is being decided. No
+overlay at any radius can do it, and it is what §B.2.2 meant by requiring a
+positive answer rather than an absence.
+
+**The prompt states what it is authorizing**, with both figures: *"الخصم 600
+ج.س يتجاوز الحد المسموح (500 ج.س)"*. §B.1.5's argument was that an
+administrator handed a bare PIN prompt will type it, and the capture confirms
+the sentence carries the figure and the rule rather than a generic request.
+
+**Only active administrators are listed.** One tile, `حسن`. The cashier who is
+signed in does not appear, which is correct and is what FR-064 means by "cannot
+self-authorize" at the interface layer.
+
+#### The §4 checklist
+
+1. **Cream-and-terracotta?** No.
+2. **Black-with-acid-accent?** No, and Pass B's commitment to **add no new use
+   of `--color-accent`** still holds at the end of the pass: the admin tile is
+   an ink plate, `أتمم البيع` is an ink plate, and the only teal on the screen
+   is the selected payment method in the panel — which is the role the token
+   file assigns it.
+3. **Hairline broadsheet?** Clean. No rule on the prompt, the discount slab, or
+   the panel.
+4. **Stock SaaS dashboard?** The prompt is a filled track, not a floating card,
+   so the "centred card on a dimmed backdrop" this pass was warned about is
+   structurally unavailable. Confirmed rather than asserted, now that there is
+   a picture of it.
+5. **Same product as the till?** Trivially — half the screen *is* the till.
+
+#### What the till captures settled
+
+**The commit action's third cell in the method row works.** `أتمم البيع` sits
+beside `كاش` and `بنك` at the same height, reads at a glance, and does not
+crowd them. It is an ink plate against the accent-filled selected method, so
+"which payment" and "go" stay visually distinct inside one row — which was the
+open question when the budget forced them together.
+
+**The discount trigger reads as secondary, correctly.** `خصم` is quiet text in
+the panel's title row beside the line count, not a plate. The panel has exactly
+one near-black block on it and that is the commit action.
+
+#### One gap, unchanged from §B.4
+
+The prompt sits on `--color-surface-raised` and so does the order panel beside
+it, so there is no material step between the two — the same edgeless boundary
+recorded for the payout screen. It reads acceptably here because both sides are
+dense with content and the eye separates them by structure rather than by tone,
+but it is the third screen in the feature where two raised regions meet, and
+the honest note is that the interruption pattern's "raised where the grid was
+counter" phrasing keeps assuming a neighbour it does not have.
+
+---
+
 ## §C — Pass C: Report presentation
 
 **Screens**: shift report, daily sales report, product report, order history
 **Gates**: Story 7 (and order history in Story 5)
 **Deliverable**: one report pattern the four instantiate
 
-### C.1 Pass plan — *to be produced behind the `frontend-design` skill*
+### C.1 Pass plan
 
-Must cover:
+*Produced 2026-08-16 behind the `frontend-design` skill, against
+`design-brief.md` including its 2026-08-15 amendment.*
+
+**No new tokens.** Everything below references the closed surface in
+`contracts/tokens.md`.
+
+#### C.1.0 The governing idea: the answer, then the working
+
+Pass A found *the entry, not the row*. Pass B found *the interruption takes a
+track, it does not float*. Pass C's idea comes from the brief's own sentence
+about who reads these screens:
+
+> *once a day, the owner, who wants one question answered: how much came in,
+> and does the cash in the drawer match.*
+
+A dashboard answers that question badly, and it does so structurally rather
+than stylistically: **a row of equal-weight figures makes the reader do the
+synthesis.** Four cards across the top, each with a number and a label, is a
+layout that has decided all four matter the same amount — which is exactly the
+decision a report is supposed to have made for you.
+
+So: **every report opens with one figure, larger than everything else on the
+screen, and a plain sentence saying what it answers. Everything below it is the
+working that produced it, in a single column, in the order the arithmetic
+runs.**
+
+| Screen | The one answer |
+|---|---|
+| Shift report | **الفرق** — does the cash in the drawer match? |
+| Daily sales report | **الصافي** — how much came in? |
+| Product report | **الأكثر مبيعًا** — what sold? (a name and a count, not money) |
+| Order history | *(none — it is a list, not a report; see C.1.5)* |
+
+The honest reference is not a database client and not an analytics tool. It is
+the **daily reckoning sheet**: figures written down a column, the arithmetic
+visible, the answer at the top where you look first. That is what the owner of
+a restaurant already does on paper, and the screen should be the same act done
+faster rather than a different act done in software.
+
+#### C.1.1 The printed form is the constraint that chose the layout
+
+FR-082 prints the shift report through the same renderer as a receipt: **576 or
+384 dots wide, one bit deep.** One bit means no colour, no grey, no tint, no
+shading — every pixel is black or white.
+
+§C.1 flagged this as *"that constraint should shape the on-screen layout, not
+be discovered afterwards"*, and taking it seriously is what settles the whole
+pass:
+
+- A single labelled column at ~460px **is already a receipt**. It survives the
+  reduction to one bit with nothing lost, because nothing in it was carrying
+  meaning in a colour or a fill.
+- A card grid does not. Cards separate by ground tone, and at one bit there is
+  no ground tone — a two-by-two of stat cards prints as four numbers floating
+  in white with no indication of what grouped them.
+
+So the on-screen report and the printed report are **the same document at two
+resolutions**, not two designs kept in sync. That is the strongest argument
+against the dashboard available in this feature, and it is a structural one
+rather than a matter of taste.
+
+The one thing the screen has that the paper does not is the variance's
+`--color-alert`. On paper it becomes the word `ناقص` beside the figure — which
+the screen also carries (§B.1.4's tone sentence, already built), so the colour
+is genuinely secondary in both.
+
+#### C.1.2 The report pattern, stated as rules
+
+```text
+1366×768 — the daily sales report, inside the admin frame
+
+┌──────┬─────────────────────────────────────────────────────────────────┐
+│      │  التقارير          [ اليوم ] [ أمس ] [ اختر يومًا ]              │  44 title track
+│ nav  ├─────────────────────────────────────────────────────────────────┤
+│ 80   │                                                                 │
+│      │   الصافي                                                        │  ← the answer
+│      │   47,300 ج.س                                              32px  │
+│      │   دخل يوم الأحد 16 أغسطس، بعد الخصومات.                          │
+│      │                                                                 │
+│      │   ── الحساب ────────────────────────  (heading, no box, no rule) │
+│      │   الإجمالي قبل الخصم                        48,700 ج.س          │
+│      │   الخصومات                                 − 1,400 ج.س          │
+│      │   الصافي                                    47,300 ج.س          │
+│      │                                                                 │
+│      │   ── من أين جاء ───────────────────────                          │
+│      │   نقدًا                                     30,800 ج.س          │
+│      │   بنك الخرطوم ····4471                      12,000 ج.س          │
+│      │   بنك أم درمان ····9903                      4,500 ج.س          │
+│      │                                                                 │
+│      │   ── الطلبات ──────────────────────────                         │
+│      │   عدد الطلبات                                        38          │
+│      │   متوسط الطلب                                1,245 ج.س          │
+└──────┴─────────────────────────────────────────────────────────────────┘
+```
+
+1. **One answer, at `--text-total` (32px), at the block-start.** It is the
+   largest thing on the screen and it is never in a box. §B.1.3's register
+   table is unchanged: `--text-change` (52px) stays the change window's alone,
+   and nothing in this pass approaches it.
+2. **One sentence under the answer**, naming the period and any qualification
+   — *"بعد الخصومات"*, *"لا تشمل الطلبات الملغاة"*. It is the instruction, not
+   a subtitle. This is also where the zero state does its work (C.1.4).
+3. **The working is one column**, at the panel's measure
+   (`--size-panel-inline`), label inline-start and figure inline-end, every
+   figure through `<Amount>` and therefore LTR in Western digits (FR-095).
+   **Never two columns of figures**, at either resolution: two columns is a
+   table, and a table wants rules.
+4. **Groups are a heading and space** — Pass A's §A.3 Change 3, reused
+   verbatim. `--text-footer-label` in `--color-ink`, `--space-7` above,
+   `--space-4` below. No box, no border, no rule.
+5. **Gross, discounts, net are three lines, always** (FR-087). Never two of
+   three, never a collapsed total. They are the first group on every report
+   that has money in it, because they are the arithmetic the rest qualifies.
+6. **Cash and each bank account are separate lines under one heading**
+   (FR-047, FR-088). The heading is *من أين جاء* — where it came from — and
+   there is **no line that sums them**. A reader who wants the total adds two
+   numbers, which is the correct amount of friction for a figure that has
+   caused the misreading FR-046 exists to prevent.
+7. **At 1920 the column does not widen.** It stays at the panel measure and the
+   counter takes the extra room. A figure column stretched to 1380px puts the
+   label and its number at opposite ends of the screen, which is the single
+   most common way a report becomes unreadable.
+
+#### C.1.3 The hourly breakdown is a tally, not a chart
+
+FR-084's hourly breakdown is the only thing in this feature that resembles a
+chart, and §C.2 correctly names it as where the dashboard ban is hardest.
+
+**The decision: each hour is a row carrying its own figure in numerals, with an
+ink bar whose length is that figure. The bar is a comparison aid. The number is
+the data, and the bar never replaces it.**
+
+```text
+── الساعات ──────────────────────────────────
+
+  12:00   ████████                    4,200 ج.س   6 طلبات
+  13:00   ██████████████████         11,900 ج.س  17 طلبات
+  14:00   ███████████████             9,800 ج.س  14 طلبًا
+  15:00   ███                         1,600 ج.س   3 طلبات
+  16:00                                   0 ج.س   0 طلبات
+  17:00   ██████                      3,100 ج.س   5 طلبات
+```
+
+- **No axis, no gridlines, no scale, no legend.** All four are broadsheet
+  furniture made of hairlines, and §0 bans hairlines outright. The row's own
+  figure is the scale.
+- **The bar is `--color-ink` on the raised entry.** Not the accent — teal stays
+  reserved for the selected payment method and the focus ring, and a screen of
+  teal bars would be *"a lone accent colour"* arriving in the one place this
+  pass is most at risk. Near-black on bone is also the highest-contrast pairing
+  available, which is what the brief's *legible at arm's length on a cheap
+  panel* bar asks for.
+- **An empty hour renders its row at zero length**, not omitted. A restaurant's
+  quiet hour is information — *"nobody came at four"* is a thing the owner
+  wants to see — and dropping the row would make the day look continuous when
+  it was not.
+- The vernacular this borrows is **hash marks on a page**, which is what the
+  bars literally are: a tally of the hour. That is a form the reader already
+  knows from outside software, which is the test §1 sets for everything here.
+
+At one bit, on paper, this survives unchanged: an ink bar is already black.
+
+#### C.1.4 The zero state is designed, and there are two of them
+
+SC-025 says *in 100% of cases*, and §C.2 is right that the zero state is the
+thing that gets skipped. Two cases, and they are different:
+
+**1. A period with no sales.** The layout is unchanged and every figure reads a
+real `0 ج.س`. What changes is the sentence under the answer:
+
+> **0 ج.س**
+> لم تُسجَّل مبيعات في هذه الفترة. جرّب فترة أخرى.
+
+Not an illustration, not a centred *"لا توجد بيانات"*, and **not a collapsed
+layout**. The groups stay, holding their headings and their zeros, because a
+report that shrinks when the number is zero teaches the reader that zero is a
+malfunction. It is a Sunday.
+
+**2. A shift where everything was voided.** The harder one, and the reason the
+sentence carries the load: every money figure is zero and **the void count is
+not**, so a screen showing only zeros would be actively wrong.
+
+> **0 ج.س**
+> لم تُسجَّل مبيعات في هذه الوردية. أُلغيت 4 طلبات — تفاصيلها في الأسفل.
+
+The sentence names the one non-zero fact and points at it. The voids group is
+then the only group on the screen with content in it, which is the honest
+shape of that shift.
+
+#### C.1.5 Order history is a list, and it reuses Pass A
+
+FR-063 is the one report-ish surface that reads `orders` rather than
+`v_active_orders`, because a voided order must be **shown as voided, not
+hidden**.
+
+That makes it a list, not a report — so it does **not** get an answer figure
+and it does **not** invent a pattern. It is Pass A's entry stack (§A.1.1),
+instantiated a fifth time:
+
+```text
+│  طلبات الوردية                                                  │  44
+├─────────────────────────────────────────────────────────────────┤
+│ ▌ 41                نقدًا                        3,800 ج.س      │  76
+│ ▌ 42                بنك الخرطوم                  1,200 ج.س      │  76
+│ ▌ 43     ملغي       نقدًا                          950 ج.س      │  76  ← voided
+│ ▌ 44                نقدًا                        2,400 ج.س      │  76
+```
+
+- **A voided entry takes the deactivated treatment, unchanged**: it drops to
+  the counter tone, its edge goes to `--color-ink-muted`, and it carries the
+  word **`ملغي`** in the same fixed slot `موقوف` occupies elsewhere. One state,
+  one treatment, two meanings — which is correct, because both mean *this is
+  still here and it no longer counts*.
+- **The slot exists in every entry**, occupied or not, so voiding one does not
+  move the figures beside it.
+- **The amount is still shown, and it is not struck through.** FR-063 wants the
+  order shown as voided, not erased, and a strikethrough is a rule drawn
+  through text — §0's ban on hairlines applies to the ones drawn over content
+  too.
+- Order numbers run LTR in Western digits, like every other numeral (FR-095).
+
+Order history is reached from the shift interruption, not from the rail. It is
+scoped to the current shift (FR-063) and a cashier needs it to void, so it
+belongs beside *سجّل صرفًا* and *أقفل الوردية* rather than behind the
+administrator-only `التقارير` destination.
+
+#### C.1.6 Date selection is a list of days, not a calendar
+
+FR-085 gives the daily sales and product reports today / yesterday / a custom
+range. **A cashier's shift report carries no selection at all** (FR-090a) — the
+control is simply absent, and the scope check lives in Rust regardless, because
+the absence of a picker is not a control.
+
+`اليوم` and `أمس` are two text actions in the title track, in Pass A's action
+grammar. `اختر يومًا` opens **a list of the last thirty days as entries** —
+the same 76px entry, tappable, one date each.
+
+Not a calendar widget, for the reason §A.2.2 finding 2 gave about the native
+select: a date picker is an OS-drawn or library-drawn surface this design
+system does not control, it will arrive with rounded corners and a shadow, and
+its affordance is a glyph. A list of days is touch-native, needs no keypad, and
+is built from material the pass already has.
+
+#### C.1.7 What this pass does NOT add
+
+- **No signature element.** §1 is explicit that the signature is spent on the
+  change window and that scattering signatures is what the brief warns against.
+  "The answer, then the working" is a structural decision, not a signature.
+- **No new colour, size, spacing, or motion token.**
+- **No motion.** A report does not animate in. Figures appearing one after
+  another is the single most dashboard-flavoured motion available.
+- **No export.** FR-092, satisfied by absence — there is no command for it and
+  no control for it.
+
+---
+
+*The original §C.1 brief, retained so the plan above can be checked against
+what it was asked to cover:*
 
 - **The reader is the owner, not the cashier.** The brief: *once a day, the
   owner, who wants one question answered: how much came in, and does the cash in
@@ -1368,21 +1832,283 @@ Must cover:
   hidden — the one report-ish surface that reads `orders` rather than
   `v_active_orders`.
 
-### C.2 Genericness critique — *to be written*
+### C.2 Genericness critique
 
-Must explicitly address:
+*Written against `design-brief.md`, per §5 and the §4 checklist.*
 
-- The three AI-default looks.
-- **The specific risk of this pass**: *"analytics dashboard"* is the single
-  strongest pull in the whole feature — stat cards in a row, a sparkline, a
-  muted grey table, one accent colour. The brief bans every part of that, and a
-  report screen is where it comes back.
-- Whether the zero state was designed or defaulted. SC-025 says *in 100% of
-  cases*, and a zero state is the thing that gets skipped.
+#### C.2.1 The §4 checklist
 
-### C.3 Revision — *to be written.*
+1. **Cream-and-terracotta?** No. The ground is `--color-surface` #f1f4f2 — L*
+   95.9, cool, green-cast — and the report column sits on
+   `--color-surface-raised`. **How the separation is held in this pass
+   specifically**: Pass C introduces no ground of its own and no new large-area
+   value. The one new *shape* it introduces, the tally bar, is `--color-ink`,
+   which is the furthest thing in the surface from a warm neutral. There is
+   nowhere a cream could enter.
 
-### C.4 Screenshot critique — *after build.*
+2. **Black-with-acid-accent?** No — light ground throughout. **But this pass is
+   the first to put a large amount of ink on screen**, in the tally, so the
+   check is worth doing properly rather than by reflex. Two things hold it:
+   the bars are confined to one group on one of four screens, and they are
+   *shapes on a light ground*, not a dark ground with figures on it. The
+   inversion that would make this AI-default #2 — a near-black field — appears
+   nowhere. And **the pass adds no new use of `--color-accent` at all**: the
+   answer figure is ink, the group headings are ink, the bars are ink, and teal
+   remains the selected payment method and the focus ring. Pass B made the same
+   commitment and kept it; this pass makes it again in the place where an
+   accent is most tempting, on a figure the owner is meant to notice.
+
+3. **Hairline broadsheet?** **This is the hardest instance of this check in the
+   whole feature, and it is worth saying why rather than just answering no.**
+   A report *is* a table. Three of these four screens are tables. Zero radius
+   and a light ground are already two of the three markers, and every printed
+   report the owner has ever seen — including the one this feature will print —
+   has rules on it. The reflex here is not a stylistic slip; it is the correct
+   answer to a different question.
+
+   **The pass introduces none.** Specifically:
+   - No rule under a group heading. Groups separate by `--space-7` of counter.
+   - No rule above a total. §B.3 Change 1 already deleted exactly this rule
+     from the shift-close screen, and the same reasoning binds here.
+   - No row separators in the working column, the hourly tally, or order
+     history. Separation is the `--space-2` gap of bare counter between raised
+     entries — Pass A's mechanism, unchanged.
+   - No axis line, gridline, tick, or baseline in the tally.
+   - No strikethrough on a voided order, which is a rule drawn through text.
+
+   **I confirm this pass adds no border, no divider, no rule, and no
+   `border-*` on any figure line, group, tally row, or history entry.** The
+   only `border-*` in the pass is Pass A's existing 4px `--size-cat-edge` on a
+   history entry, which is a colour mark of the weight the till already uses.
+
+4. **Stock SaaS dashboard?** The named risk of this pass, marker by marker:
+   - *Card grids with soft shadows* — **the pass initially failed here. See
+     C.3, Change 1.**
+   - *Muted greys* — there is no grey in the token surface;
+     `--color-ink-muted` is a desaturated sage drawn from the surface hue. The
+     tally is ink, not grey, precisely so it does not read as chart furniture.
+   - *A lone accent colour on primary buttons* — no accent on any control in
+     this pass. `اليوم` / `أمس` / `اختر يومًا` are Pass A's action grammar:
+     the selected one is an ink plate, the others are text.
+   - *Web density* — figure lines are `--size-line-block` (76px) and entries
+     are the same. A web report table row is 32–40px. The screens hold far
+     fewer lines per viewport than a webpage would, deliberately.
+   - *A sparkline* — **the pass initially failed here too. See C.3, Change 2.**
+
+5. **Does it read as the same product as the till?** Yes, and by construction
+   rather than by resemblance. Every figure goes through `<Amount>`, which is
+   the same component the change window uses. The working column is at
+   `--size-panel-inline`, which is the order panel's measure. History entries
+   are `--size-line-block`, which is the order line's track. The date list is
+   the same entry as the categories list. A cashier who knows the till has met
+   every dimension on these screens.
+
+#### C.2.2 The specific risk, answered positively rather than by absence
+
+§C.2 sets the same bar Pass B was set: *the pass must find a positive answer,
+not just an absence.* "A dashboard, but without the cards" is an absence.
+
+The positive answer is **C.1.0's inversion — one answer, then the working —
+and the test of whether it is genuine is that it produces consequences a mere
+absence would not**:
+
+- It **decides what matters**, per screen, in writing, and puts that decision
+  in the layout. A card row explicitly declines to decide.
+- It makes the printed report and the screen report **the same document**
+  (C.1.1), rather than two artifacts that have to be kept agreeing. A card grid
+  cannot survive one bit; a labelled column already is one.
+- It gives the zero state somewhere to live: the sentence under the answer is a
+  real slot in the pattern, so the all-voided shift (C.1.4 case 2) is
+  *expressible* rather than something bolted on.
+- It gives the tally a reason to carry its own numerals (C.1.3): if the working
+  is the point, a bar that replaces a number is removing the working.
+
+None of those follow from "we did not use cards".
+
+#### C.2.3 Was the zero state designed, or defaulted?
+
+Asked because §C.2 asks it, and because the honest answer is *nearly
+defaulted*. The first draft of C.1.4 had one zero state — an empty period —
+and treated the all-voided shift as the same thing with different data. It is
+not: every money figure is zero **and the void count is not**, so the shared
+treatment would have produced a screen that was factually wrong by omission,
+in the one case FR-091 and SC-025 name explicitly.
+
+The two cases are now designed separately, and the difference between them
+lives in the one sentence under the answer. That is the pattern earning its
+keep rather than absorbing an edge case.
+
+#### C.2.4 Where the plan was generic, before revision
+
+Three findings.
+
+**Finding 1 — the daily sales report opened with gross, discounts and net as
+three equal figures across the block-start.** That is a KPI strip. It is *"card
+grids"* with the boxes taken off, which is not the same as not having built
+one: three numbers of equal size in a row, above the fold, is the single most
+recognisable dashboard gesture there is, and removing the borders leaves the
+gesture intact. It also contradicted the brief directly — the owner has **one**
+question, and a row of three answers is a refusal to answer it.
+
+**Finding 2 — the hourly breakdown was a bar chart with an axis and no
+numerals.** Two failures at once. The axis is hairline furniture, and it would
+have been the only ruled thing in the feature. Worse, a bar *without* its
+figure is a sparkline: it conveys shape and withholds the data, on a screen
+whose entire job is figures. It would also have printed as a shape with no
+number on a receipt the owner keeps.
+
+**Finding 3 — custom date selection was a calendar picker.** The identical
+failure to §A.2.2's finding 2 about the native `▾` select, arriving in a
+different costume: an OS- or library-drawn surface this system cannot style
+(rounded, shadowed), whose affordance is a glyph (FR-098), and which no other
+part of this application resembles. That it took a second pass to catch the
+same mistake in a new place is itself worth recording.
+
+#### C.2.5 Honest residual risk
+
+**The product report is the screen this pass is least confident about.** It is
+a list of items with quantities and revenue — genuinely a table's worth of
+data, with the weakest "one answer" of the four (the best-selling item is a
+true answer but a thin one, and an owner reading it probably wants the whole
+list). The mitigations are the same ones Pass A applied to the items screen —
+76px lines, one line each, no columns beyond label-and-figure — and §A.4
+recorded that on the items screen **those mitigations only partly held**.
+
+Predicted, in advance, so the C.4 critique can check it rather than discover
+it: the product report at 1920 with 40+ items will read as a table. The tally
+above it is what breaks the stack up, which is a weaker version of the same
+"bands of colour" argument that failed on the items screen. If it fails again,
+the correct response is to change the pattern with a pass, not to patch one
+screen — which is what §A.4 decided and should stay decided.
+
+---
+
+### C.3 Revision
+
+Three changes, one per finding.
+
+**Change 1 — the report opens with one answer, not three figures.**
+`الصافي` alone, at `--text-total`, with its sentence. Gross and discounts move
+down into the first group of the working column, where they are two of the
+three lines FR-087 requires — so the requirement is satisfied *better* than by
+the strip, because the three now sit together in the order the arithmetic runs
+rather than side by side as peers.
+
+*Why*: it removes the KPI-strip gesture entirely rather than de-styling it, and
+it makes the screen answer the brief's one question in one figure. It is also
+what makes C.1.1 work — three figures across the top do not survive 576 dots
+and one bit, and a single column does.
+
+**Change 2 — the tally carries its numerals, and loses its axis.**
+Every hour row shows its own amount and order count in figures. The bar is a
+comparison aid beside them, with no axis, no gridline, no scale label, and no
+legend. An empty hour renders at zero length rather than being dropped.
+
+*Why*: a bar without its number is a sparkline, and the brief bans the
+vocabulary. This inverts the relationship — the numbers are the report and the
+bar is the annotation, which is the correct way round for a document whose
+whole purpose is figures, and the only version that prints.
+
+**Change 3 — the custom range is a list of the last thirty days, as entries.**
+The same 76px entry the categories list uses, one date per row, tapped.
+
+*Why*: it deletes an OS-drawn surface this system cannot style and an icon-only
+affordance (FR-098), and it reuses material the pass already has. It is also
+better under the actual constraint: this is a touch instrument with no
+keyboard, and picking a day off a list is one tap where a calendar is a
+navigation.
+
+**What did not change**: the answer-then-working inversion, the single column
+at the panel measure and its refusal to widen at 1920, groups as headings and
+space, cash and bank as separate lines with no summing line, the two designed
+zero states, order history reusing Pass A's entry and its deactivated
+treatment for `ملغي`, and the printed-form argument in C.1.1. Those are the
+pass.
+
+### C.4 Screenshot critique — order history (T176)
+
+*Written 2026-08-16 against `order-history-1366.png` and
+`order-history-1920.png`. The three report screens are critiqued in Story 7
+and appended here (T227).*
+
+Order history is the only Pass C surface built in Story 5, and it is the one
+that instantiates §C.1.5 rather than the report pattern — so this critique is
+narrower than §C.4 will eventually be, and deliberately does not claim to have
+tested the answer-then-working inversion, which has no screen yet.
+
+#### The defect the screenshots found
+
+**The stack widened to the screen, and at 1920 that made it unreadable.**
+`order-history-1920.png` showed each entry filling the full 1380 of the grid
+region: the order number hard against one edge, its amount most of a screen
+away, and the payment method adrift in the middle with nothing near it. The
+same layout at 1366 reads perfectly well, which is exactly what makes this
+worth catching in a screenshot — nothing about the code looks wrong, and one
+of the two binding resolutions is fine.
+
+§C.1.2 rule 7 already forbids this, in writing, for the report column: *"At
+1920 the column does not widen… A figure column stretched to 1380px puts the
+label and its number at opposite ends of the screen, which is the single most
+common way a report becomes unreadable."* The rule was written about reports
+and the same failure arrived on the list.
+
+Fixed: the entry stack is capped at twice the order panel's measure — derived
+from `--size-panel-inline` rather than adding a token, and wide enough that
+the cap does nothing at 1366, where the region is already narrower.
+
+**Worth noting what this did *not* need.** Pass A's list pattern is full-width
+by design and four admin screens use it that way; §A.4 looked at
+`items-1920.png` and accepted it. The difference here is content density — an
+admin entry carries a long Arabic name that fills the row, and an order entry
+carries a number, a word, and a figure. The cap is applied to this screen
+rather than to the pattern, and Pass A is untouched.
+
+#### The §4 checklist, against what was actually built
+
+1. **Cream-and-terracotta?** No. Bone entries on the cool green-cast counter,
+   unchanged. Pass C introduced no ground of its own, as promised.
+2. **Black-with-acid-accent?** No. The live entry's edge is `--color-accent`
+   at 4px — a mark, not a fill — and it is the only saturated colour on the
+   screen apart from the category band behind.
+3. **Hairline broadsheet?** **Confirmed clean, and this was the pass's hardest
+   claim.** A list of orders with a number, a status, a method and an amount is
+   a table in everything but presentation, and the screenshots show zero
+   borders, zero dividers, and zero rules. Separation is the `--space-2` gap of
+   bare counter, doing the work visibly. **The voided entry is not struck
+   through**, which §C.1.2's rule 3 named specifically as the rule-drawn-through-
+   text case.
+4. **Stock SaaS dashboard?** No card, no shadow, no grey, no accent-filled
+   button. The one action per row is quiet text; the title track's `إلغاء` is
+   quiet text. Entries are `--size-line-block`, well above a web table row.
+5. **Same product as the till?** Yes, and visibly: the entry is the order
+   line's own track, the edge is the till's edge grammar, and the panel beside
+   it is the real order panel, undimmed.
+
+#### What reads well
+
+- **The voided entry is unmistakable and undramatic.** It drops to the counter
+  tone, its edge goes to `--color-ink-muted`, and it carries `ملغي` in the
+  fixed slot. Beside two live entries it recedes without disappearing — which
+  is the whole of §A.1.1's argument for a material change over an opacity drop,
+  confirmed on a screen where the two states are adjacent.
+- **The amount survives the void.** `3,800 ج.س` is still there on the voided
+  row. FR-063 wants the order shown as voided, not erased, and the screenshot
+  is the check on that.
+- **The action is gone rather than disabled** on the voided row, with its width
+  reserved so the amount beside it did not move. Nothing in the row shifted.
+
+#### One honest gap
+
+**The zero state has no screenshot.** `us5-order-history-void.spec.ts` asserts
+it and it is a designed sentence rather than a blank, but the capture here
+seeds three orders because the void treatment is what §C.1.5 is mostly about.
+The two Pass C zero states that matter more — an empty period and the
+all-voided shift (§C.1.4) — belong to the report screens and are outstanding
+for T227.
+
+---
+
+### C.4 (continued) — the report screens — *after build (T227).*
 
 ---
 
@@ -1439,4 +2165,5 @@ A pass is complete when all of these hold:
 |---|---|
 | 2026-08-15 | Scaffold created by `/speckit-plan`. Three passes defined, gates set to NOT STARTED, settled constraints and shared components recorded. No palette, wireframe, or pattern decided — those are produced behind the `frontend-design` skill as the first task of each pass. |
 | 2026-08-15 | **Pass A written** (T030–T032). `frontend-design` skill loaded first. §A.1 plan — the entry-not-row list, gap-as-rule separation, the 76px/68px tracks, reorder by text buttons, the image slot showing the real plate, and the category-colour question **decided** (designed neutral fallback plus a live plate preview; no picker, no new token, no schema column). §A.2 critique — three findings, including a lone accent colour on primary buttons. §A.3 revision — ink plates instead of accent buttons, a plate row instead of a `▾` select, headings-with-space instead of boxed groups. **Zero new tokens. Gate T033 not flipped — awaiting repository owner approval.** |
+| 2026-08-16 | **Pass C written** (T144–T146). `frontend-design` skill loaded first. §C.1 plan — **the answer, then the working**: one figure at the block-start answering the owner's one question, with the arithmetic beneath it in a single column at the panel measure; the printed 576-dot one-bit form named as the constraint that *chose* the layout rather than a translation done afterwards; the hourly breakdown as an **ink tally carrying its own numerals**, no axis and no scale; two separately designed zero states, including the all-voided shift where the void count is the only non-zero fact; order history reusing Pass A's entry with `ملغي` in the `موقوف` slot; date selection as a list of days. §C.2 critique — three findings, including a KPI strip and a sparkline, plus the recorded near-miss on the zero state and a predicted residual on the product report. §C.3 revision — one answer instead of three figures, numerals on the tally with the axis deleted, a day list instead of a calendar picker. **Zero new tokens. Gate T147 not flipped — awaiting repository owner approval.** |
 | 2026-08-15 | **Pass B written** (T034–T036). `frontend-design` skill loaded first. §B.1 plan — the interruption **takes the grid track rather than floating**, so the frame never moves and the interrupted order stays visible and undimmed; two principled full takeovers (sign-in, first run); the register table pinning every money figure below `--text-change`; shift close with cash and bank in two blocks and the disclaimer in the heading; the keypad extracted with `00`'s slot reused for `تم`; the print banner as an edge-marked docked strip, never a fill. §B.2 critique — one hairline rule found in the shift-close wireframe. §B.3 revision — rule deleted, payout reason states its consequence up front, live lockout countdown offering the way out first, and one proposed token withdrawn. **Zero new tokens. Gate T037 not flipped — awaiting repository owner approval.** |

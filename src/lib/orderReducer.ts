@@ -1,4 +1,6 @@
 import type { CategoryId, Item } from '../fixtures/types';
+import { resolveDiscountMinor } from './discount';
+import type { Discount } from './discount';
 
 /*
  * The whole of order and payment state (data-model.md).
@@ -30,15 +32,6 @@ import type { CategoryId, Item } from '../fixtures/types';
  * tests/e2e/large-order-limits.spec.ts asserts both, in real pixels.
  */
 const MAX_ENTRY_DIGITS = 6;
-
-/**
- * The order-level discount. A **display-only fixture value** until Story 5
- * replaces it with real entry, resolution, and authorization (FR-049 … FR-053).
- *
- * T014 — 200 whole pounds. Under feature 001 this read `20_000`, meaning the
- * same 200 SDG in piastres; one minor unit is now one whole pound (FR-093a).
- */
-const FIXTURE_DISCOUNT_MINOR = 200;
 
 export type PaymentMethod = 'cash' | 'bank';
 
@@ -82,15 +75,46 @@ export interface OrderLine {
 export interface OrderState {
   /** Insertion-ordered. Order is stable across quantity edits (FR-015). */
   lines: OrderLine[];
-  discountMinor: number;
+  /**
+   * T151 — the discount **as entered**, not as resolved (FR-049, FR-050).
+   *
+   * `orders` carries `discount_value` *and* `discount_amount_minor` as two
+   * columns for exactly this reason: a receipt has to be able to say "10%"
+   * rather than only the pounds it came to, and the resolved figure alone
+   * cannot be turned back into the entry — 420 off could have been 10% or a
+   * flat 420.
+   *
+   * Keeping the entry also means a percentage **re-resolves against the
+   * current subtotal**: adding an item after discounting changes what the
+   * discount comes to, and a frozen figure would leave a receipt whose own
+   * three lines do not reconcile.
+   *
+   * Feature 001 held a display-only `discountMinor: 200` here. That was
+   * correct while nothing was persisted and there was no entry, no
+   * calculation, and no authorization; applied to a real order it would be a
+   * financial defect.
+   */
+  discount: Discount | null;
+  /**
+   * FR-052 — who authorized an over-threshold discount. `null` when none was
+   * needed. **Cleared whenever the discount changes**, so an order cannot
+   * carry an authorization for a discount that no longer exists.
+   */
+  discountAuthorizedByUserId: string | null;
   method: PaymentMethod;
   /**
    * The keypad entry, as the digits the cashier actually pressed, in whole
    * pounds. Held as a string rather than a number because `⌫` removes a
    * *digit*, and because the five-digit cap is a property of the entry rather
    * than of its value. `receivedMinor` derives the amount from it.
+   *
+   * **Cash only.** `received_minor` is what the cashier was handed, and a
+   * transfer hands over nothing — so switching to bank clears it.
    */
   receivedEntry: string;
+  /** FR-054 — bank only. Both this and `referenceNo` are required to commit. */
+  bankAccountId: string | null;
+  referenceNo: string;
 }
 
 export type OrderAction =
@@ -104,13 +128,28 @@ export type OrderAction =
   | { type: 'INCREMENT'; itemId: string }
   | { type: 'DECREMENT'; itemId: string }
   | { type: 'SELECT_METHOD'; method: PaymentMethod }
-  | { type: 'KEYPAD'; key: string };
+  | { type: 'KEYPAD'; key: string }
+  /* T151 — Story 5. */
+  | {
+      type: 'SET_DISCOUNT';
+      discount: Discount;
+      /** FR-052. `null` when the discount is at or below the threshold. */
+      authorizedByUserId: string | null;
+    }
+  | { type: 'CLEAR_DISCOUNT' }
+  | { type: 'SELECT_BANK_ACCOUNT'; bankAccountId: string }
+  | { type: 'SET_REFERENCE'; referenceNo: string }
+  /** After `commit_order` returns. The till must be ready for the next customer. */
+  | { type: 'RESET' };
 
 export const initialOrderState: OrderState = {
   lines: [],
-  discountMinor: FIXTURE_DISCOUNT_MINOR,
+  discount: null,
+  discountAuthorizedByUserId: null,
   method: 'cash',
   receivedEntry: '',
+  bankAccountId: null,
+  referenceNo: '',
 };
 
 /* ---------------------------------------------------------------------------
@@ -126,13 +165,26 @@ export const subtotalMinor = (state: OrderState): number =>
   state.lines.reduce((sum, line) => sum + lineTotalMinor(line), 0);
 
 /**
- * The part of the discount the order can actually absorb. A discount larger
- * than the subtotal is only ever applied down to zero, so the three figures the
- * footer shows always reconcile: subtotal − applied discount = total. Showing
- * the full `discountMinor` instead let the empty order read `0 − 200 = 0`.
+ * The part of the discount the order can actually absorb.
+ *
+ * A discount larger than the subtotal is only ever applied down to zero, so
+ * the three figures the footer shows always reconcile: subtotal − applied
+ * discount = total. Showing the entered figure instead let the empty order
+ * read `0 − 200 = 0`.
+ *
+ * The clamp here is **presentation**, not permission: `discountRefusal` in
+ * `discount.ts` refuses an over-subtotal discount outright (FR-053), and
+ * `commit_order` refuses it again in Rust. This exists so that a state which
+ * somehow holds one still renders three figures that add up.
  */
 export const appliedDiscountMinor = (state: OrderState): number =>
-  Math.min(state.discountMinor, subtotalMinor(state));
+  state.discount === null
+    ? 0
+    : Math.min(
+        // Re-resolved on every read, so a percentage follows the subtotal.
+        resolveDiscountMinor(subtotalMinor(state), state.discount),
+        subtotalMinor(state),
+      );
 
 /** Subtotal minus the discount the order can absorb. Never negative. */
 export const totalMinor = (state: OrderState): number =>
@@ -166,7 +218,20 @@ export const changeDueMinor = (state: OrderState): number =>
  * Keypad entry semantics (data-model.md, asserted by tests/unit/orderReducer)
  * ------------------------------------------------------------------------ */
 
-function applyKey(entry: string, key: string): string {
+/**
+ * Apply a money-mode keypad key to an entry.
+ *
+ * **Exported for the Story 4 money slabs** — the opening float, the payout
+ * amount, and the counted cash all key an amount on the same pad under the
+ * same rules (design-plan-002.md §B.1.3). Three private copies of the
+ * six-digit cap and the leading-zero rule would be three places for them to
+ * drift, and `tests/unit/orderReducer.test.ts` already pins the semantics.
+ *
+ * Deliberately **not** shared with `applyPinKey` in `PinEntry.tsx`: a PIN's
+ * leading zero is significant (`0421` is not `421`) where an amount's is not,
+ * so they are two rules that happen to look alike.
+ */
+export function applyMoneyKey(entry: string, key: string): string {
   if (key === 'back') return entry.slice(0, -1);
 
   const appended =
@@ -241,13 +306,61 @@ export function orderReducer(state: OrderState, action: OrderAction): OrderState
       return { ...state, lines };
     }
 
-    case 'SELECT_METHOD':
-      // Changes the selection and nothing else. Nothing is processed, nothing
-      // is recorded (Constitution Principle V, spec Assumptions).
-      return { ...state, method: action.method };
+    case 'SELECT_METHOD': {
+      /*
+       * Nothing is processed and nothing is recorded here (Principle V) —
+       * `commit_order` is the only thing that records a payment.
+       *
+       * T151 — switching method now CLEARS the other method's fields, and
+       * that is not tidiness. The schema has two `CHECK`s enforcing FR-054's
+       * shape: a bank payment names both an account and a reference, and a
+       * cash payment names neither. Carrying stale fields across a method
+       * change would build a payload SQLite is guaranteed to reject, at the
+       * last possible moment — after the cashier has taken the money.
+       */
+      if (action.method === state.method) return state;
+      return action.method === 'bank'
+        ? { ...state, method: 'bank', receivedEntry: '' }
+        : { ...state, method: 'cash', bankAccountId: null, referenceNo: '' };
+    }
 
     case 'KEYPAD':
-      return { ...state, receivedEntry: applyKey(state.receivedEntry, action.key) };
+      return { ...state, receivedEntry: applyMoneyKey(state.receivedEntry, action.key) };
+
+    case 'SET_DISCOUNT':
+      /*
+       * The authorizer is replaced wholesale, never merged. A cashier who
+       * authorizes a large discount, cancels it, and enters a small one must
+       * not leave the order carrying an authorization for a discount that no
+       * longer exists — that is a record which is false rather than stale, and
+       * FR-052 says the column names who authorized *this* discount.
+       */
+      return {
+        ...state,
+        discount: action.discount,
+        discountAuthorizedByUserId: action.authorizedByUserId,
+      };
+
+    case 'CLEAR_DISCOUNT':
+      return { ...state, discount: null, discountAuthorizedByUserId: null };
+
+    case 'SELECT_BANK_ACCOUNT':
+      return { ...state, bankAccountId: action.bankAccountId };
+
+    case 'SET_REFERENCE':
+      return { ...state, referenceNo: action.referenceNo };
+
+    case 'RESET':
+      /*
+       * The till is ready for the next customer the instant `commit_order`
+       * returns. Anything surviving here — a line, a discount, an
+       * authorization, a bank reference — is silently carried into somebody
+       * else's order, which is the worst class of defect this screen can have.
+       *
+       * Returning the shared constant rather than spreading it means a field
+       * added to `OrderState` later cannot be forgotten here.
+       */
+      return initialOrderState;
 
     default:
       return state;
