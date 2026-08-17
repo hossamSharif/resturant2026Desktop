@@ -89,6 +89,35 @@ Existing conventions carry over unchanged: `data-*` attribute selectors, test
 names ending in the requirement id they pin, and the helpers in
 `tests/e2e/helpers/seed.ts`.
 
+#### The cross-cutting specs and the screen registry (T229–T234)
+
+FR-093 … FR-100 are requirements about **every** screen, not about one. Written
+per-screen they would be seven assertions repeated thirty times, and the
+thirty-first screen would be added to four of the seven. So the screens are
+enumerated once, in **`tests/e2e/helpers/screens.ts`**, and six specs iterate that
+one list:
+
+| Spec | Pins |
+|------|------|
+| `viewport-fit-002.spec.ts` | No horizontal scroll, nothing crossing the inline edge, nothing scrollable sideways (FR-097, SC-027) |
+| `touch-targets-002.spec.ts` | The three touch floors read from their tokens, and **no numeric input outside the keypad** (FR-096, SC-028) |
+| `text-labels.spec.ts` | Zero icon-only controls — `aria-label` alone does not count, because FR-098 is about the panel (FR-098, SC-029) |
+| `western-digits-002.spec.ts` | Western digits, LTR figures, and **zero decimal separators** in any figure or on any pad (FR-095, FR-093b, SC-012a) |
+| `focus-and-motion-002.spec.ts` | A ring on everything reached by Tab, nothing animating at rest or under `reduce`, and no layout shift after a screen is ready (FR-099) |
+| `rtl-logical.spec.ts` | The rendered counterpart to the `no-physical-direction` lint rule — nothing runs LTR but the figures, no physical inset in an inline style, and the frame's start edge is the RTL start edge (Principle X, FR-011) |
+
+**Adding a screen means adding one entry to `screens.ts`.** All six specs pick it
+up, and the count guard at the foot of `viewport-fit-002.spec.ts` fails if an
+entry is ever dropped — otherwise a broken navigation step would make all six
+specs quietly assert nothing.
+
+Each entry drives the real controls to reach its screen, for the same reason
+`helpers/seed.ts` taps real cards: a registry that mounted a component directly
+would let a screen pass all six checks in a state the application never puts it
+in. That matters most for the interruption screens — `payout`, `admin-auth`,
+`commit-refused`, `shift-close-handover` — where the surrounding frame is the
+thing under test.
+
 ### Layer 2 — narrow by design
 
 ```powershell
@@ -148,6 +177,47 @@ Three success criteria are easy to skip and each needs a real dataset:
 
 Build the fixture day **once** and drive all three from it. It doubles as the
 demonstration dataset for the client.
+
+#### Where it lives (T212)
+
+It exists twice, because the two test layers cannot share a fixture — layer 1
+runs in a browser against the mocked command surface and layer 2 runs against a
+real SQLite file. What they share is the **arithmetic**, written out as a table
+in both:
+
+| Layer | File | Entry points |
+|---|---|---|
+| 1 (Playwright) | `tests/fixtures/seedDay.ts` | `seedDay()`, `closeFixtureShift()`, `seedAllVoided()`, `FIXTURE_FIGURES` |
+| 2 (`cargo test`) | `src-tauri/src/domain/reports.rs` | `seeded_day()` in the test module |
+
+The day: six orders on one shift with a 2,000 float — three cash, two bank
+across two accounts, one of them discounted 10% and another by a flat 2,000 —
+plus a 1,500 payout and **one voided cash order worth 5,000 that contributes to
+nothing**. It reconciles to:
+
+```text
+cash sales      25,400      gross          37,000
+payout           1,500      discounts       2,600
+expected cash   25,900      net            34,400
+bank الخرطوم     8,000      active orders        5
+bank أم درمان    1,000      average ticket   6,880
+                            voids                1
+```
+
+**Every figure above is hand-calculated**, and both files quote it rather than
+deriving it. That is the whole point of SC-023: a spec that computes its
+expectation with the same arithmetic the application uses passes whatever the
+application does.
+
+Two properties worth knowing before editing either copy:
+
+- **`FIXTURE_DAY` is today's local date, computed — not a constant.** The reports
+  default to `اليوم`, so a hardcoded date would make the layer 1 figures correct
+  on one day and wrong on every day after it. The Rust copy pins a date because
+  it passes its range explicitly.
+- **`seedAllVoided()` is the harder zero state** (SC-025): every money figure
+  reads zero and the void count does not, which is the case a screen showing
+  only zeros would report wrongly.
 
 ## The check scripts
 
@@ -285,6 +355,121 @@ Procedure:
 **Record the result by replacing the status line above with the date, the
 printer model, and the two connection modes tested.** An unticked box is an
 open item, not an assumption.
+
+## Offline verification — T237, FR-100, SC-030
+
+FR-100: every capability works with **no network at all**, the printer's network
+transport on the local network excepted. Not "degrades gracefully" — works. There
+is no cloud in this product, no telemetry, no licence check, and no font CDN, and
+the machine this runs on sits in a restaurant in Khartoum where the connection is
+not a given.
+
+This splits into a static half, which is verified, and a physical half, which is
+not.
+
+### The static half — VERIFIED 2026-08-17
+
+An audit of the whole source tree for anything that can open a socket or fetch a
+remote asset. Re-run these four commands after any change that adds a dependency:
+
+```powershell
+# 1. Rust: every network API in the tree.
+rg "TcpStream|UdpSocket|TcpListener|to_socket_addrs|reqwest|hyper|ureq" src-tauri/src/
+
+# 2. Frontend: every network API in the tree.
+rg "fetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon" src/
+
+# 3. Any absolute URL that is not the dev server.
+rg "https?://" src/ --glob '!*.png' | rg -v "localhost|127\.0\.0\.1"
+
+# 4. Any remotely-hosted stylesheet, font, or script.
+rg "@import url|fonts\.googleapis|cdn\." src/ index.html
+```
+
+Results at the time of writing:
+
+| # | What | Result |
+|---|------|--------|
+| 1 | Rust network APIs | **One site only** — `src-tauri/src/print/transport/network.rs`, `TcpStream` to the configured printer on port 9100. This *is* FR-100's documented exception, and it is on the local network |
+| 2 | Frontend network APIs | **None.** The frontend reaches the outside world only through `src/lib/ipc.ts`, which is Tauri IPC to the same process |
+| 3 | Absolute URLs | **None** outside the dev server |
+| 4 | Remote assets | **None.** Both font families are `.woff2` files under `src/assets/fonts/`, referenced by relative `url()`. `index.html` inlines its favicon as `data:` specifically so the document requests nothing |
+
+So there is no code path that *can* reach the internet. That is a stronger
+statement than "it worked when we tried it offline", and it is the half that a
+future change can regress — which is why the commands are written down rather
+than the conclusion alone.
+
+### The physical half — NOT YET VERIFIED
+
+**Status: NOT YET VERIFIED.** The static audit above proves no code requests the
+network. It cannot prove the absence of an OS-level or WebView2-level stall — a
+DNS lookup on a `file://` origin, a certificate revocation check, a Windows
+connectivity probe blocking a first paint. Those are only observable on the
+machine, disconnected.
+
+Procedure. Disable **every** adapter — Wi-Fi, Ethernet, and any tethered phone —
+then confirm `ping 8.8.8.8` fails before starting. Then run the seven stories in
+order and tick each row.
+
+| # | Capability | Story | Pass condition | ☐ |
+|---|-----------|-------|----------------|---|
+| 1 | Cold start | US1 | The application launches and reaches sign-in in **under ten seconds** (SC-001). No stall on a first paint |
+| 2 | First run | US1 | The wizard completes and the database is created |
+| 3 | Backup | US1 | `run_backup` writes today's file to the configured path, and the settings screen lists it |
+| 4 | Menu administration | US2 | A category, an item with an image, and a bank account can each be created and edited |
+| 5 | Sign in and roles | US3 | Both roles sign in; a cashier cannot reach an administrative destination |
+| 6 | Shift and drawer | US4 | A shift opens with a float, a payout records, and the shift closes with a counted variance |
+| 7 | Selling, both methods | US5 | A cash sale with change and a bank sale against an account both commit; a void records |
+| 8 | Printing | US6 | A receipt and a kitchen ticket print over **USB**, with no network present at all |
+| 9 | Printing, network transport | US6 | With the printer on a **local switch and no gateway or internet**, the same two documents print. This is the exception FR-100 allows, and it must work in isolation from the internet, not merely alongside it |
+| 10 | Reports | US7 | All three reports render correct figures for the day just traded |
+| 11 | Restore | FR-012 | The procedure above completes, using a backup written while offline |
+
+**Record the result by replacing the status line above with the date and the
+machine tested.** An unticked box is an open item, not an assumption.
+
+## Restore rehearsal sign-off — T239, SC-003, Principle XV
+
+**Status: NOT YET REHEARSED against a real backup.**
+
+Principle XV is explicit that a restore procedure which has never been run is not
+a procedure, and SC-003 makes the rehearsal a condition of handover rather than a
+nice-to-have. What exists today is the written procedure above and its automated
+foundation:
+
+- `backup.rs` `cargo test` — the online backup API produces a complete,
+  self-contained file with the WAL resolved into it; retention drops files older
+  than thirty days and touches nothing that is not a backup; a blocked path is
+  reported as `Unavailable` and never fails a startup.
+- `tests/e2e/us1-settings.spec.ts` — the backup path is configurable and the
+  banner appears when it is unwritable.
+
+Neither of those is a restore. The rehearsal is the one below, and it must be run
+by a person, on the client's machine, before handover:
+
+1. Trade a full day on the machine — open a shift, sell across both payment
+   methods, take a payout, void one order, close the shift. Print and **keep** the
+   shift report; it is the document the restore is checked against.
+2. Let the next start write the backup, or force one from settings. Confirm the
+   file exists and note its size.
+3. Trade **more** sales after the backup, and note the last order number. These
+   are the sales the restore is expected to lose — up to one day, as documented.
+4. Follow *The restore procedure* above, step by step, from the written text
+   rather than from memory. Where the text is wrong or a step is missing, **fix
+   the text** and start the rehearsal again from step 1.
+5. Verify against the printed report from step 1: the shift report for that shift
+   matches it figure for figure, and the order numbers from step 3 are absent.
+6. Confirm the till trades again — open a shift and commit one sale.
+
+| Field | Value |
+|-------|-------|
+| Rehearsed on (date) | |
+| Machine / OS | |
+| Backup file restored | |
+| Sales knowingly lost (order numbers) | |
+| Corrections made to the written procedure | |
+| Signed off by | |
 
 ## Four rules that are easy to break by accident
 

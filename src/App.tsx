@@ -331,17 +331,27 @@ function Shell() {
                     * It applies to all three reports here because all three are
                     * the administrator's; the cashier's shift report is reached
                     * from the till and carries no selection at all (FR-090a).
+                    *
+                    * T227 finding 3 — it is ABSENT while one shift's report is
+                    * open. The period selects which shifts the picker offers,
+                    * and once a shift has been chosen the report is that
+                    * shift's regardless of the dates: leaving the control up
+                    * would put three prominent actions on screen that change
+                    * nothing the reader can see, which is the failure the brief
+                    * names when it says a control must say what it does.
                     */}
-                  <DateRangeSelect
-                    range={range}
-                    onRange={(next) => {
-                      setRange(next);
-                      setPickingDay(false);
-                      setReportShiftId(null);
-                    }}
-                    picking={pickingDay}
-                    onPick={() => setPickingDay(true)}
-                  />
+                  {reportsTab === 'shifts' && reportShiftId !== null ? null : (
+                    <DateRangeSelect
+                      range={range}
+                      onRange={(next) => {
+                        setRange(next);
+                        setPickingDay(false);
+                        setReportShiftId(null);
+                      }}
+                      picking={pickingDay}
+                      onPick={() => setPickingDay(true)}
+                    />
+                  )}
                 </div>
               ) : undefined
             }

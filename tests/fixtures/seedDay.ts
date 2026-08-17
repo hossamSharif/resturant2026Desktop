@@ -45,8 +45,27 @@ import type { MockSeed } from '../e2e/helpers/mockIpc';
  * report anyway (FR-086, SC-024).
  */
 
-/** The business date every order on the fixture day is filed under. */
-export const FIXTURE_DAY = '2026-08-16';
+/*
+ * The business date every order on the fixture day is filed under.
+ *
+ * **Today's local date, computed — not a constant.** The reports default to
+ * `اليوم`, which is whatever day the suite happens to run on, and a hardcoded
+ * date makes every figure in this file correct on exactly one day and zero after
+ * it. Local arithmetic rather than `toISOString()`, for the same reason
+ * `DateRangeSelect` uses local arithmetic: `orders.business_date` is a local
+ * date stored explicitly (data-model.md decisions 1 and 5), and going through
+ * UTC would file a late-evening day under tomorrow.
+ *
+ * Duplicated here as three lines rather than imported from
+ * `src/components/DateRangeSelect.tsx`, so a Playwright fixture does not pull a
+ * React module into the test process to get a date.
+ */
+export const FIXTURE_DAY = ((): string => {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+})();
 
 /** The shift the fixture day's orders belong to. */
 export const FIXTURE_SHIFT = 'shift-open';
@@ -160,6 +179,13 @@ function order(
  */
 export function seedDay(): MockSeed {
   const seed = defaultSeed();
+
+  // The default seed's shift opens on a fixed date, which `list_shifts` filters
+  // on. It has to sit inside the fixture day or the administrator's shift
+  // picker would be empty on the very day the orders were filed under.
+  const shift = seed.shifts.find((s) => s.id === FIXTURE_SHIFT);
+  if (!shift) throw new Error(`the fixture shift ${FIXTURE_SHIFT} is not in this seed`);
+  shift.openedAt = `${FIXTURE_DAY}T08:00:00`;
 
   seed.orders = [
     order(1, '12:05', [GRILL(2)], { method: 'cash' }),

@@ -16,14 +16,26 @@ Supporting artifacts for the active feature:
   interruption; report presentation). No component code for a pass may be
   written until that pass's status line reads APPROVED
 - `specs/002-pos-core-operations/quickstart.md` — dev, both test layers, the
-  check scripts, and the documented restore procedure
+  check scripts, the documented restore procedure, and the two verification
+  sessions still outstanding before handover (printer hardware; offline operation
+  and the restore rehearsal)
 
-Three rules that are easy to break and are enforced mechanically:
+Four rules that are easy to break and are enforced mechanically:
 
 - Money goes through `formatSDG` / `<Amount>` only. One minor unit is one whole
-  pound (FR-093a) — corrected from feature 001's piastre in Story 1.
-- Logical directional properties only; ESLint fails the build on a physical one.
+  pound (FR-093a) — corrected from feature 001's piastre in Story 1. The comma is
+  a thousands separator; there is no decimal separator anywhere (FR-093b).
+- Logical directional properties only; ESLint fails the build on a physical one,
+  and `tests/e2e/rtl-logical.spec.ts` asserts the same thing on the rendered page.
 - `@tauri-apps/api` is imported by `src/lib/ipc.ts` and nothing else.
+- A numeral runs LTR inside a `<bdi>` and nowhere else. `rtl-logical.spec.ts`
+  fails on any other LTR element in the tree.
+
+**Adding a screen means adding one entry to `tests/e2e/helpers/screens.ts`.** That
+file is the single enumeration of every screen this feature added, and the six
+cross-cutting specs (viewport fit, touch targets, text labels, Western digits,
+focus and motion, RTL) all iterate it. A screen not in the registry is a screen
+none of FR-093 … FR-100 is checked against.
 
 Feature 001 (`specs/001-design-system-till-shell/`) is complete. Its
 `contracts/tokens.md` remains the binding token surface, and its

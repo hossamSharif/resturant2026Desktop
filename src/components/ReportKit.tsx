@@ -217,8 +217,19 @@ export function ReportLine({
       <span className="font-body text-line text-ink">
         {label}
         {note ? (
+          /*
+           * T227 finding 2 — the note is separated by a MIDDLE DOT, not by a
+           * space.
+           *
+           * The §C.4 capture showed `دجاج مشويات` reading as one phrase: an
+           * item name and its category, both Arabic, differing only in size and
+           * tone, ran together into what looked like a two-word dish. The dot
+           * is a character rather than a rule, so it costs §0 nothing, and it
+           * survives the reduction to one bit on paper — where the same pairing
+           * appears on the discount lines of the printed shift report.
+           */
           <span className="text-footer-label" style={{ color: 'var(--color-ink-muted)' }}>
-            {' '}
+            {' · '}
             {note}
           </span>
         ) : null}

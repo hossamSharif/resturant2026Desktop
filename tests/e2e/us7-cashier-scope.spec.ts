@@ -2,7 +2,12 @@ import { expect, test } from '@playwright/test';
 
 import { installMockIpc } from './helpers/mockIpc';
 import { figure, openTill, poundsFrom } from './helpers/seed';
-import { FIXTURE_FIGURES, FIXTURE_SHIFT, seedDay } from '../fixtures/seedDay';
+import {
+  FIXTURE_DAY,
+  FIXTURE_FIGURES,
+  FIXTURE_SHIFT,
+  seedDay,
+} from '../fixtures/seedDay';
 
 /*
  * T225 — a cashier reaches zero shift reports other than their own, by any
@@ -70,23 +75,19 @@ test('the three period reports refuse a cashier at the command (SC-009a)', async
    * FR-035 has in mind. A hidden rail entry does not stop this; the command
    * does, and that is the whole point of the requirement.
    */
-  const refusals = await page.evaluate(async () => {
+  const refusals = await page.evaluate(async (day) => {
     const table = window.__POS_IPC__!;
     const results: string[] = [];
     for (const command of ['daily_sales_report', 'product_report', 'list_shifts']) {
       try {
-        await table[command]!({
-          from: '2026-08-16',
-          to: '2026-08-16',
-          userId: 'u-cashier',
-        });
+        await table[command]!({ from: day, to: day, userId: 'u-cashier' });
         results.push('ALLOWED');
       } catch (error) {
         results.push((error as { kind: string }).kind);
       }
     }
     return results;
-  });
+  }, FIXTURE_DAY);
 
   expect(refusals).toEqual(['Unauthorized', 'Unauthorized', 'Unauthorized']);
 });

@@ -491,35 +491,35 @@ three reports show correct figures with voided orders excluded.
 
 ### Rust — the four read-only commands
 
-- [ ] T206 [US7] Implement `shift_report(shift_id, user_id)` in `src-tauri/src/domain/reports.rs` returning the full `ShiftReport` shape from contracts/commands.md, reading `v_active_orders` for every figure and `voids` only for `void_count` (FR-081, FR-086, FR-087)
-- [ ] T207 [P] [US7] Implement `daily_sales_report(from, to, user_id)` in `src-tauri/src/domain/reports.rs` — income split between cash and each bank account, plus gross, discounts, net, order count, and average ticket (FR-083, FR-087, FR-088)
-- [ ] T208 [P] [US7] Implement `product_report(from, to, user_id)` in `src-tauri/src/domain/reports.rs` grouping by `item_id` and `category_name_at_sale`, with the hourly breakdown keyed on the **local** hour of `orders.created_at` (FR-084, data-model.md decision 5)
-- [ ] T209 [P] [US7] Implement `list_shifts(from, to, user_id)` in `src-tauri/src/domain/reports.rs`, administrator only (FR-085, FR-090a)
-- [ ] T210 [US7] Enforce cashier scope in `src-tauri/src/domain/reports.rs`: `shift_report` returns `Unauthorized` unless the shift is the caller's open or just-closed shift; `list_shifts`, `daily_sales_report`, and `product_report` return `Unauthorized` to a cashier outright (FR-090a, SC-009a)
-- [ ] T211 [P] [US7] Add `cargo test` coverage in `src-tauri/src/domain/reports.rs` proving all four commands write zero rows and read `v_active_orders`, so voided orders contribute zero (FR-089, SC-024)
-- [ ] T212 [US7] Build the seeded fixture day in `tests/fixtures/seedDay.ts` and its Rust counterpart — cash sales, bank sales across two accounts, discounts, payouts, and at least one void — used once by SC-011, SC-014, and SC-023 (quickstart.md *The seeded fixture day*)
-- [ ] T213 [US7] Reconcile all three reports against hand-calculated figures for the seeded fixture day in `src-tauri/src/domain/reports.rs` tests (SC-023)
-- [ ] T214 [US7] Add the Story 7 command functions and DTOs to `src/lib/ipc.ts`
-- [ ] T215 [US7] Add the Story 7 handlers to `tests/e2e/helpers/mockIpc.ts`
+- [X] T206 [US7] Implement `shift_report(shift_id, user_id)` in `src-tauri/src/domain/reports.rs` returning the full `ShiftReport` shape from contracts/commands.md, reading `v_active_orders` for every figure and `voids` only for `void_count` (FR-081, FR-086, FR-087)
+- [X] T207 [P] [US7] Implement `daily_sales_report(from, to, user_id)` in `src-tauri/src/domain/reports.rs` — income split between cash and each bank account, plus gross, discounts, net, order count, and average ticket (FR-083, FR-087, FR-088)
+- [X] T208 [P] [US7] Implement `product_report(from, to, user_id)` in `src-tauri/src/domain/reports.rs` grouping by `item_id` and `category_name_at_sale`, with the hourly breakdown keyed on the **local** hour of `orders.created_at` (FR-084, data-model.md decision 5)
+- [X] T209 [P] [US7] Implement `list_shifts(from, to, user_id)` in `src-tauri/src/domain/reports.rs`, administrator only (FR-085, FR-090a)
+- [X] T210 [US7] Enforce cashier scope in `src-tauri/src/domain/reports.rs`: `shift_report` returns `Unauthorized` unless the shift is the caller's open or just-closed shift; `list_shifts`, `daily_sales_report`, and `product_report` return `Unauthorized` to a cashier outright (FR-090a, SC-009a)
+- [X] T211 [P] [US7] Add `cargo test` coverage in `src-tauri/src/domain/reports.rs` proving all four commands write zero rows and read `v_active_orders`, so voided orders contribute zero (FR-089, SC-024)
+- [X] T212 [US7] Build the seeded fixture day in `tests/fixtures/seedDay.ts` and its Rust counterpart — cash sales, bank sales across two accounts, discounts, payouts, and at least one void — used once by SC-011, SC-014, and SC-023 (quickstart.md *The seeded fixture day*)
+- [X] T213 [US7] Reconcile all three reports against hand-calculated figures for the seeded fixture day in `src-tauri/src/domain/reports.rs` tests (SC-023)
+- [X] T214 [US7] Add the Story 7 command functions and DTOs to `src/lib/ipc.ts`
+- [X] T215 [US7] Add the Story 7 handlers to `tests/e2e/helpers/mockIpc.ts`
 
 ### Frontend — the three report screens
 
-- [ ] T216 [US7] Build the shift report screen in `src/screens/ShiftReportScreen.tsx` to the approved Pass C pattern — expected, counted, variance, bank broken out per account, discounts and voids (FR-081, FR-047)
-- [ ] T217 [US7] Build the daily sales report screen in `src/screens/DailySalesReportScreen.tsx` with gross, discounts, and net as three distinct lines (FR-083, FR-087)
-- [ ] T218 [US7] Build the product report screen in `src/screens/ProductReportScreen.tsx` including the hourly breakdown, without dashboard vocabulary (FR-084, design-plan-002.md §C.2)
-- [ ] T219 [US7] Implement today / yesterday / custom-range selection in `src/components/DateRangeSelect.tsx` for the daily sales and product reports only — a cashier's shift report carries no selection (FR-085, FR-090a)
-- [ ] T220 [US7] Implement the designed zero state across all three report screens, including the all-voided shift where every figure reads zero and the void count does not (FR-091, SC-025)
-- [ ] T221 [US7] Implement shift report printing in `src/lib/receipt/shiftReport.ts` through the same renderer and transport as a receipt (FR-082)
+- [X] T216 [US7] Build the shift report screen in `src/screens/ShiftReportScreen.tsx` to the approved Pass C pattern — expected, counted, variance, bank broken out per account, discounts and voids (FR-081, FR-047)
+- [X] T217 [US7] Build the daily sales report screen in `src/screens/DailySalesReportScreen.tsx` with gross, discounts, and net as three distinct lines (FR-083, FR-087)
+- [X] T218 [US7] Build the product report screen in `src/screens/ProductReportScreen.tsx` including the hourly breakdown, without dashboard vocabulary (FR-084, design-plan-002.md §C.2)
+- [X] T219 [US7] Implement today / yesterday / custom-range selection in `src/components/DateRangeSelect.tsx` for the daily sales and product reports only — a cashier's shift report carries no selection (FR-085, FR-090a)
+- [X] T220 [US7] Implement the designed zero state across all three report screens, including the all-voided shift where every figure reads zero and the void count does not (FR-091, SC-025)
+- [X] T221 [US7] Implement shift report printing in `src/lib/receipt/shiftReport.ts` through the same renderer and transport as a receipt (FR-082)
 
 ### Tests for User Story 7
 
-- [ ] T222 [P] [US7] Layer 1 spec `tests/e2e/us7-shift-report.spec.ts` — figures against the seeded fixture day, cash and bank never merged (SC-012, SC-023)
-- [ ] T223 [P] [US7] Layer 1 spec `tests/e2e/us7-daily-and-product.spec.ts` — three distinct lines, per-account breakout, date selection recalculating (FR-085, FR-087)
-- [ ] T224 [P] [US7] Layer 1 spec `tests/e2e/us7-zero-state.spec.ts` — a period with no sales and a shift where everything was voided both render designed zero states (SC-025)
-- [ ] T225 [P] [US7] Layer 1 spec `tests/e2e/us7-cashier-scope.spec.ts` — a cashier reaches zero shift reports other than their current or just-closed shift, by any route, with no picker offered (SC-009a)
-- [ ] T226 [P] [US7] Layer 1 spec `tests/e2e/us7-read-only.spec.ts` — no report action modifies any stored record (FR-089)
-- [ ] T227 [US7] Screenshot critique of all three report screens at both viewports, appended to `design-plan-002.md` §C.4
-- [ ] T228 [US7] Verify `pnpm build`, `pnpm test`, `pnpm test:e2e`, and `cargo build` all pass
+- [X] T222 [P] [US7] Layer 1 spec `tests/e2e/us7-shift-report.spec.ts` — figures against the seeded fixture day, cash and bank never merged (SC-012, SC-023)
+- [X] T223 [P] [US7] Layer 1 spec `tests/e2e/us7-daily-and-product.spec.ts` — three distinct lines, per-account breakout, date selection recalculating (FR-085, FR-087)
+- [X] T224 [P] [US7] Layer 1 spec `tests/e2e/us7-zero-state.spec.ts` — a period with no sales and a shift where everything was voided both render designed zero states (SC-025)
+- [X] T225 [P] [US7] Layer 1 spec `tests/e2e/us7-cashier-scope.spec.ts` — a cashier reaches zero shift reports other than their current or just-closed shift, by any route, with no picker offered (SC-009a)
+- [X] T226 [P] [US7] Layer 1 spec `tests/e2e/us7-read-only.spec.ts` — no report action modifies any stored record (FR-089)
+- [X] T227 [US7] Screenshot critique of all three report screens at both viewports, appended to `design-plan-002.md` §C.4
+- [X] T228 [US7] Verify `pnpm build`, `pnpm test`, `pnpm test:e2e`, and `cargo build` all pass
 
 **Checkpoint**: All seven stories complete.
 
@@ -530,18 +530,34 @@ three reports show correct figures with voided orders excluded.
 **Purpose**: The cross-cutting requirements FR-093 … FR-100 verified across every screen the
 feature added, as tests rather than by inspection (design-plan-002.md §2).
 
-- [ ] T229 [P] Extend `tests/e2e/viewport-fit.spec.ts` to every new screen — no clipping or horizontal scroll at 1366×768 and 1920×1080 (FR-097, SC-027)
-- [ ] T230 [P] Extend `tests/e2e/touch-targets.spec.ts` to every new screen — cards ≥ 90px, primary buttons ≥ 60px, a keypad on every numeric input (FR-096, SC-028)
-- [ ] T231 [P] Add `tests/e2e/text-labels.spec.ts` asserting zero icon-only controls across every screen the feature added (FR-098, SC-029)
-- [ ] T232 [P] Extend `tests/e2e/western-digits.spec.ts` to every new screen — amounts, times, and reference numbers LTR in Western digits, and **zero decimal separators in any monetary input or display** (FR-095, FR-093b, SC-012a)
-- [ ] T233 [P] Extend `tests/e2e/focus-and-motion.spec.ts` and `tests/e2e/no-load-motion.spec.ts` to every new screen — visible keyboard focus, `prefers-reduced-motion` respected, and no layout shift as data loads (FR-099)
-- [ ] T234 [P] Add an RTL and logical-property audit spec over every screen the feature added, backing the ESLint `no-physical-direction` rule with a rendered check (Constitution X)
-- [ ] T235 Confirm `pnpm check:tokens` reports zero hardcoded colour, font size, or spacing values across every new screen, with an empty allowlist (FR-094, SC-026)
-- [ ] T236 Confirm `pnpm check:no-delete` reports zero `DELETE FROM` under `src-tauri/`, with backup retention using `std::fs` only (FR-025, SC-006)
-- [ ] T237 Verify every capability with the machine disconnected from all networks, the network printer transport on the local network excepted, and record the result in `specs/002-pos-core-operations/quickstart.md` (FR-100, SC-030)
-- [ ] T238 Update `CLAUDE.md` and `specs/002-pos-core-operations/quickstart.md` for anything that moved during implementation
-- [ ] T239 Final restore rehearsal against a real backup, signed off before handover (FR-012, SC-003, Principle XV)
+**The screen registry.** T229–T234 are six checks that each have to run across every screen.
+Written per-spec that would be six lists, and the next screen added would join four of them. So
+the screens are enumerated **once**, in `tests/e2e/helpers/screens.ts` (29 entries), and the six
+specs iterate it. Each entry drives the real controls to reach its screen — a registry that
+mounted components directly would let a screen pass all six checks in a state the application
+never puts it in, which matters most for the interruption screens where the surrounding frame is
+the thing under test. The count guard at the foot of `viewport-fit-002.spec.ts` fails if an entry
+is ever dropped, so a broken navigation step cannot make all six specs quietly assert nothing.
+
+- [X] T229 [P] Extend `tests/e2e/viewport-fit.spec.ts` to every new screen — no clipping or horizontal scroll at 1366×768 and 1920×1080 (FR-097, SC-027) — added as `viewport-fit-002.spec.ts`. Asserted structurally rather than against a per-screen region list: no horizontal document scroll, no rendered element crossing the inline edge, and nothing scrollable on the inline axis
+- [X] T230 [P] Extend `tests/e2e/touch-targets.spec.ts` to every new screen — cards ≥ 90px, primary buttons ≥ 60px, a keypad on every numeric input (FR-096, SC-028) — added as `touch-targets-002.spec.ts`. Three floors read from their tokens, never written as numbers. **Correction to the task's wording**: the shift and day lists are list *entries* at `--size-line-block` (76px), not cards at `--size-touch-card` (90px) — that token sits deliberately between the action and card floors, so they are held to their own token. The keypad half is asserted structurally: zero `type="number"` / `inputmode` / `pattern` inputs anywhere, because a numeric field is a way to enter money that bypasses the pad, and the pad is where FR-093b is enforced
+- [X] T231 [P] Add `tests/e2e/text-labels.spec.ts` asserting zero icon-only controls across every screen the feature added (FR-098, SC-029) — an `aria-label` alone does not count as a label, because FR-098 is about what the cashier can see. Includes a self-test of the symbol/word predicate, since an over-broad regex would make every screen pass silently
+- [X] T232 [P] Extend `tests/e2e/western-digits.spec.ts` to every new screen — amounts, times, and reference numbers LTR in Western digits, and **zero decimal separators in any monetary input or display** (FR-095, FR-093b, SC-012a) — added as `western-digits-002.spec.ts`. The banned characters are `.` and `٫` only: `formatSDG` groups thousands with `,` by hand (deliberately, to avoid `toLocaleString`'s Arabic-Indic digits), so `12,500 ج.س` is a correct whole-pound figure. Also asserts no separator key on any pad, and that every figure's numeral is an isolated LTR `<bdi>` run
+- [X] T233 [P] Extend `tests/e2e/focus-and-motion.spec.ts` and `tests/e2e/no-load-motion.spec.ts` to every new screen — visible keyboard focus, `prefers-reduced-motion` respected, and no layout shift as data loads (FR-099) — added as `focus-and-motion-002.spec.ts`. Focus is asserted by TABBING, not `.focus()`, because `:focus-visible` is exactly the rule that distinguishes them. The layout-shift half snapshots every landmark's geometry twice a second apart and requires them identical
+- [X] T234 [P] Add an RTL and logical-property audit spec over every screen the feature added, backing the ESLint `no-physical-direction` rule with a rendered check (Constitution X) — added as `rtl-logical.spec.ts`. Three things the lint rule reads text and cannot see: **(1)** the only element that may run LTR is a `<bdi>` — the codebase's single sanctioned isolation mechanism, which makes this stronger than allowing anything tagged as a figure; **(2)** no physical direction in an inline `style` attribute, which catches a value assembled at runtime that the rule never saw as a literal; **(3)** the frame's start edge measured geometrically, which is the one mirror-image bug every other assertion here would pass
+- [X] T235 Confirm `pnpm check:tokens` reports zero hardcoded colour, font size, or spacing values across every new screen, with an empty allowlist (FR-094, SC-026) — **69 files scanned, 0 hardcoded values, `ALLOWLIST = []`**
+- [X] T236 Confirm `pnpm check:no-delete` reports zero `DELETE FROM` under `src-tauri/`, with backup retention using `std::fs` only (FR-025, SC-006) — **26 files scanned, 0 destructive statements.** Retention unlinks files via `std::fs::remove_file` and touches no rows
+- [ ] T237 Verify every capability with the machine disconnected from all networks, the network printer transport on the local network excepted, and record the result in `specs/002-pos-core-operations/quickstart.md` (FR-100, SC-030) — **static half VERIFIED, physical half OUTSTANDING.** The source audit is recorded in quickstart.md *Offline verification*: the only network API in the tree is `print/transport/network.rs` (`TcpStream`, port 9100), which is FR-100's documented exception; zero network APIs in the frontend, zero absolute URLs, zero remote assets — both font families are bundled `.woff2` and `index.html` inlines its favicon as `data:`. So no code path *can* reach the internet. What remains needs the machine with every adapter disabled, because an OS- or WebView2-level stall is not observable from source; the eleven-row procedure is in quickstart.md
+- [X] T238 Update `CLAUDE.md` and `specs/002-pos-core-operations/quickstart.md` for anything that moved during implementation — quickstart gained *The cross-cutting specs and the screen registry*, *Offline verification*, and *Restore rehearsal sign-off*; `CLAUDE.md` gained the registry rule, the `<bdi>` rule, and the thousands-vs-decimal separator distinction
+- [ ] T239 Final restore rehearsal against a real backup, signed off before handover (FR-012, SC-003, Principle XV) — **OUTSTANDING, and it must be.** Principle XV is explicit that a procedure never run is not a procedure, so this cannot be discharged from a test suite. The six-step rehearsal and its sign-off table are in quickstart.md; `backup.rs`'s `cargo test` coverage of the backup, retention, and unavailable-path behaviour is the foundation, not the rehearsal
 - [ ] T240 Final gate: `pnpm build`, `pnpm test`, `pnpm test:e2e`, `pnpm test:e2e:app`, and `cargo test --manifest-path src-tauri/Cargo.toml` all pass
+
+**Checkpoint**: T229–T236 and T238 complete. Three tasks remain open, all of them requiring
+hardware or a human signature rather than code: **T204** (printer, both connection modes),
+**T237** (the disconnected machine), and **T239** (the restore rehearsal). T240's `test:e2e:app`
+leg needs a release build on that same machine. None of the four can honestly be closed from
+this environment, and quickstart.md carries an executable procedure and a sign-off table for
+each.
 
 ---
 
