@@ -709,35 +709,108 @@ function darkenToClear(hex, ground, floor = AA) {
   throw new Error(`${hex} cannot be darkened to ${floor}:1 against ${ground}`);
 }
 
-/* --- 1. The AA-corrected muted ink ---------------------------------------- */
+/* --- 1. The AA-corrected palette entries ----------------------------------
+ *
+ * Three of the reference's colours do not clear WCAG AA in the role the
+ * reference itself puts them in. That is not a criticism of the reference — it
+ * is a marketing mockup, read close up on a good monitor. This runs on a cheap
+ * panel, at arm's length, under fluorescent light, in a working kitchen, and
+ * design-plan-003.md §1.2 is explicit that every ink pairing clears AA and that
+ * "the reference's low-contrast look is precisely where that check earns its
+ * keep".
+ *
+ * Each is darkened along its own OKLCH lightness axis, hue and chroma held, by
+ * the least amount that clears the floor. The sampled value is kept beside it,
+ * so the correction can be checked against what was actually on the reference
+ * rather than merely asserted, and each is flagged `divergence: contrast` for
+ * the gate 1 critique.
+ * ------------------------------------------------------------------------ */
 {
-  const sampled = out['color-ink-muted'].value;
-  const ground = out['color-surface'].value;
-  const before = contrast(sampled, ground);
-  const { value, steps, ratio } = darkenToClear(sampled, ground);
+  /*
+   * `--color-ink-muted` is measured against the DARKER of the two surfaces.
+   * Clearing AA on white and failing on the near-white card would be a rule
+   * that holds everywhere except on the item grid, which is where most of the
+   * quiet text in this application actually is.
+   */
+  const surfaces = [out['color-surface'].value, out['color-surface-raised'].value];
+  const darkerSurface = surfaces.sort(
+    (a, b) => relativeLuminance(a) - relativeLuminance(b),
+  )[0];
 
-  // The raw sample is kept under its own name so the correction can be checked
-  // against what was actually on the reference, not only asserted.
-  out['reference-ink-muted-sampled'] = { ...out['color-ink-muted'] };
-  out['color-ink-muted'] = {
-    value,
-    source: out['reference-ink-muted-sampled'].source,
-    at: out['reference-ink-muted-sampled'].at,
-    method:
-      `derived from the sampled ${sampled}, which clears only ` +
-      `${before.toFixed(2)}:1 against ${ground} and so fails WCAG AA at body ` +
-      `size. Darkened along its own OKLCH lightness axis in 0.005 steps, hue ` +
-      `and chroma held, until it cleared ${AA}:1 — ${steps} step(s), ` +
-      `${ratio.toFixed(2)}:1.`,
-    note:
-      'A DECLARED DIVERGENCE from the reference, for gate 1. The reference is ' +
-      'a marketing mockup read on a good monitor; this runs on a cheap panel ' +
-      'at arm’s length under fluorescent light. design-plan-003.md §1.2 ' +
-      'says every ink-on-surface pairing clears AA and that the reference’s ' +
-      'low-contrast look is exactly where that check earns its keep. The ' +
-      'sampled value is kept at reference-ink-muted-sampled.',
-    divergence: 'contrast',
-  };
+  const corrections = [
+    {
+      token: 'color-ink-muted',
+      against: [darkerSurface],
+      role: `as text on the darker of the two surfaces (${darkerSurface})`,
+    },
+    {
+      token: 'color-accent',
+      // TWO pairings, and the correction has to satisfy both. The reference
+      // sets its Place Order and Add New Dishes buttons in white on this teal,
+      // AND uses the same teal as text on the surfaces. Correcting for one and
+      // not the other produces a colour that is legible as a button and not as
+      // a label, which is worse than either failure alone because it looks
+      // fixed.
+      against: [out['color-surface'].value, out['color-surface-raised'].value],
+      inverse: true,
+      role: 'as a fill carrying white text, and as text on both surfaces',
+    },
+    {
+      token: 'color-alert',
+      against: [out['color-surface'].value, out['color-surface-raised'].value],
+      inverse: true,
+      role:
+        'as a fill carrying white text (the reference\'s Wait List pill) and ' +
+        'as text on both surfaces. It is the variance and void colour, where ' +
+        'being read wrongly costs money rather than looks',
+    },
+  ];
+
+  for (const { token, against, role, inverse } of corrections) {
+    const sampled = out[token].value;
+    // Every ground this colour has to hold against. `inverse` adds the case
+    // where the colour is the FILL and white is the text on it, which is a
+    // pairing the surface list cannot express.
+    const grounds = [...(Array.isArray(against) ? against : [against])];
+    if (inverse) grounds.push('#FFFFFF');
+
+    const before = Math.min(...grounds.map((g) => contrast(sampled, g)));
+
+    out[`reference-${token.replace(/^color-/, '')}-sampled`] = { ...out[token] };
+
+    if (before >= AA) {
+      out[token] = {
+        ...out[token],
+        method:
+          `${out[token].method} Clears ${before.toFixed(2)}:1 at its worst ` +
+          `${role}; no correction needed.`,
+      };
+      continue;
+    }
+
+    // The darkest answer any single pairing demands — satisfying the worst one
+    // satisfies all of them, and stopping at the first is how a colour ends up
+    // correct in one place and short in another.
+    const answers = grounds.map((g) => darkenToClear(sampled, g));
+    const { value, steps } = answers.sort((a, b) => b.steps - a.steps)[0];
+    const ratio = Math.min(...grounds.map((g) => contrast(value, g)));
+    out[token] = {
+      value,
+      source: out[`reference-${token.replace(/^color-/, '')}-sampled`].source,
+      at: out[`reference-${token.replace(/^color-/, '')}-sampled`].at,
+      method:
+        `derived from the sampled ${sampled}, which clears only ` +
+        `${before.toFixed(2)}:1 at its worst ${role}, and so fails WCAG AA at ` +
+        `body size. Darkened along its own OKLCH lightness axis in 0.005 ` +
+        `steps, hue and chroma held, by the ${steps} step(s) the most ` +
+        `demanding of those pairings needed — clearing ${ratio.toFixed(2)}:1 ` +
+        `at its worst afterwards.`,
+      note:
+        'A DECLARED DIVERGENCE from the reference, for gate 1. The sampled ' +
+        `value is kept at reference-${token.replace(/^color-/, '')}-sampled.`,
+      divergence: 'contrast',
+    };
+  }
 }
 
 /* --- 2. The category tint family ------------------------------------------
@@ -925,6 +998,311 @@ function darkenToClear(hex, ground, floor = AA) {
       `into. Ordered by hue. Changing this order re-assigns every category's ` +
       `tint, so it is part of the contract rather than a formatting choice.`,
   };
+}
+
+/* --- 3. Elevation ---------------------------------------------------------
+ *
+ * The reference's shadow cannot be measured. At a 2× downscale a very soft,
+ * low-opacity shadow is entirely absorbed into the antialiasing — the scans
+ * behind `color-hairline` found no rule darker than #F2F2F2 anywhere on either
+ * image, which says the reference separates its planes by the fill step and a
+ * hairline rather than by a shadow the eye can find.
+ *
+ * So it is SPECIFIED rather than sampled, and the specification is stated in
+ * terms of values that were sampled: the ink colour at low alpha, offset and
+ * blurred by steps of the spacing scale. `--shadow-soft-lg` is the same shadow
+ * at a larger size and explicitly NOT a second elevation level (contract §1.4).
+ * ------------------------------------------------------------------------ */
+{
+  const ink = out['color-ink'].value;
+  const rgb = [1, 3, 5].map((i) => Number.parseInt(ink.slice(i, i + 2), 16)).join(' ');
+  const shared =
+    `the ink colour ${ink} at low alpha, so the shadow is the surface's own ` +
+    `shade rather than a neutral grey laid over it. Offset and blur are steps ` +
+    `of the spacing scale. NOT sampled: at a 2× downscale a shadow this soft ` +
+    `is entirely inside the antialiasing, and the darkest rule found anywhere ` +
+    `on either reference is ${out['color-hairline'].value} — which is the ` +
+    `hairline, not a shadow.`;
+
+  out['shadow-soft'] = {
+    value: `0 1px 2px rgb(${rgb} / 0.04), 0 2px 8px rgb(${rgb} / 0.04)`,
+    source: null,
+    at: null,
+    method: `specified from ${shared}`,
+    confidence: 'specified — the reference has no measurable shadow',
+  };
+  out['shadow-soft-lg'] = {
+    value: `0 2px 4px rgb(${rgb} / 0.05), 0 8px 24px rgb(${rgb} / 0.06)`,
+    source: null,
+    at: null,
+    method:
+      `the SAME shadow at a larger size — ${shared} A larger size, not a ` +
+      `higher level: the colour and the alpha barely move, only the offset ` +
+      `and the blur, which is what keeps the elevation vocabulary at one ` +
+      `shadow (contract §1.4, Story 4 scenario 4).`,
+    confidence: 'specified — the reference has no measurable shadow',
+  };
+}
+
+/* --- 4. The two register scales -------------------------------------------
+ *
+ * The admin figures come from the reference directly (FR-016, Constitution
+ * XI-b: "the reference's density, applied directly"). The till figures do not,
+ * and cannot: Constitution XI-a says in as many words that *"the reference's
+ * density is explicitly NOT applied here"*. A touch floor is a REQUIREMENT,
+ * and recording a requirement as an observation would be a lie about where the
+ * number came from.
+ *
+ * So each entry below says which it is.
+ * ------------------------------------------------------------------------ */
+{
+  const px = (value) => `${value}px`;
+  const shorterSide = (entry) =>
+    Math.min(...entry.value.replace('px', '').split('×').map(Number));
+
+  const cardShort = shorterSide(out['reference-item-card']);
+  const buttonShort = shorterSide(out['reference-primary-button']);
+  const gutter = Number(out['reference-gutter'].value.replace('px', ''));
+
+  const scales = {
+    'register-admin-card-min': {
+      value: px(cardShort),
+      method:
+        `the shorter side of the reference's item card, ${cardShort}px — the ` +
+        `reference's density applied directly (FR-016, Constitution XI-b).`,
+    },
+    'register-admin-button-block': {
+      value: px(40),
+      method:
+        `the reference's primary button measures ${buttonShort}px on its ` +
+        `block axis. Constitution XI-b sets the administrative register at ` +
+        `~40px, so the measured figure is raised to it. A floor is a ` +
+        `requirement, not an observation.`,
+    },
+    'register-admin-gutter': {
+      value: px(gutter),
+      method: `the reference's measured item-grid gutter, applied directly.`,
+    },
+    'register-admin-control-pad': {
+      value: px(12),
+      method:
+        `a quarter of the admin button block (40 ÷ 4 = 10), rounded up to the ` +
+        `nearest step of the spacing scale.`,
+    },
+    'register-till-card-min': {
+      value: px(90),
+      method:
+        `NOT extracted. Constitution XI-a and FR-013 set a hard floor of 90px ` +
+        `on a till card's shorter side. The reference's ${cardShort}px is a ` +
+        `screen read sitting down with a mouse; this one is touched standing ` +
+        `up, one-handed, at speed.`,
+    },
+    'register-till-button-block': {
+      value: px(60),
+      method:
+        `NOT extracted. Constitution XI-a and FR-013 set a hard floor of 60px ` +
+        `on a till primary action, against the reference's ${buttonShort}px.`,
+    },
+    'register-till-gutter': {
+      value: px(Math.round((gutter * 60) / 40)),
+      method:
+        `the reference's ${gutter}px gutter scaled by the ratio between the ` +
+        `two registers' button floors (60 ÷ 40), so the till's density ` +
+        `relaxes by the same factor its controls grow. Constitution XI-a: ` +
+        `"the reference's density is explicitly NOT applied here."`,
+    },
+    'register-till-control-pad': {
+      value: px(16),
+      method:
+        `a quarter of the till button block (60 ÷ 4 = 15), rounded up to the ` +
+        `nearest step of the spacing scale.`,
+    },
+    'register-till-text-step': {
+      value: '1',
+      method:
+        `NOT extracted — a ratio, not a measurement. The till register is the ` +
+        `type scale at its written size; the scale was drawn for this screen ` +
+        `at these two viewports.`,
+    },
+    'register-admin-text-step': {
+      value: '0.875',
+      method:
+        `NOT extracted — a ratio, not a measurement. One step down (−12.5%), ` +
+        `which is the reference's denser administrative type without ` +
+        `dropping any role below the body size the contrast test asserts AA ` +
+        `at.`,
+    },
+  };
+
+  for (const [token, entry] of Object.entries(scales)) {
+    out[token] = { ...entry, source: 'oreder.png', at: null };
+  }
+}
+
+/* --- 5. Scales retained from feature 001 ----------------------------------
+ *
+ * The spacing scale, the type steps, the frame tracks, the motion duration and
+ * the focus ring are NOT visual-language values the reference can settle. A
+ * screenshot cannot be asked what a focus ring should be, and the frame tracks
+ * are arithmetic against two fixed viewports rather than a look.
+ *
+ * They are recorded here anyway, each with the reason it was retained, because
+ * `tests/unit/tokens.test.ts` asserts that EVERY value in `theme.css` has an
+ * entry in this file. A token surface where some values are evidenced and
+ * others are simply present is a token surface where nobody can tell which is
+ * which — and "retained from feature 001, for this reason" is a provenance a
+ * reviewer can check, whereas silence is not.
+ * ------------------------------------------------------------------------ */
+{
+  const retained = (value, why) => ({
+    value,
+    source: 'specs/001-design-system-till-shell/design-plan.md revision 2',
+    at: null,
+    method: `retained from feature 001, not extracted. ${why}`,
+    confidence: 'retained',
+  });
+
+  const SPACING = { 1: '4px', 2: '6px', 3: '8px', 4: '12px', 5: '16px', 6: '20px', 7: '28px', 8: '40px' };
+  for (const [step, value] of Object.entries(SPACING)) {
+    out[`space-${step}`] = retained(
+      value,
+      'The spacing scale is a rhythm, not a colour; the reference cannot be ' +
+        'sampled for one, and this scale already resolves both viewports.',
+    );
+  }
+
+  const TYPE = {
+    tab: ['20px', '1.2'],
+    'tab-count': ['14px', '1'],
+    'card-name': ['21px', '1.3'],
+    'card-price': ['19px', '1.2'],
+    line: ['18px', '1.45'],
+    'line-amount': ['19px', '1.2'],
+    'footer-label': ['15px', '1.4'],
+    'footer-amount': ['21px', '1.2'],
+    total: ['32px', '1.15'],
+    received: ['28px', '1.2'],
+    nav: ['14px', '1.2'],
+    brand: ['20px', '1.2'],
+    change: ['52px', '1.05'],
+    key: ['28px', '1'],
+  };
+  for (const [role, [size, leading]] of Object.entries(TYPE)) {
+    out[`text-${role}`] = retained(
+      size,
+      'Type sizes cannot be measured from a 2× downscale to the precision a ' +
+        'scale needs, and this scale is already load-bearing: viewport-fit, ' +
+        'touch-targets and the FR-028 change-due ratio are all asserted ' +
+        'against it. Retuning it would re-open three settled requirements to ' +
+        'chase a number the reference cannot supply.',
+    );
+    out[`text-${role}--line-height`] = retained(
+      leading,
+      'Arabic needs more leading than Latin at the same size; the pairing was ' +
+        'set with the size and travels with it.',
+    );
+  }
+
+  const SIZES = {
+    'touch-card': '90px',
+    'touch-action': '60px',
+    'touch-key': '62px',
+    'header-block': '64px',
+    'nav-inline': '80px',
+    'rail-block': '88px',
+    'panel-inline': '460px',
+    'panel-footer-block': '108px',
+    'payment-block': '272px',
+    'change-window-block': '100px',
+    'received-block': '68px',
+    'method-block': '64px',
+    'panel-title-block': '60px',
+    'card-block': '236px',
+    'keypad-inline': '288px',
+    'key-inline': '67px',
+    'keypad-float-inline': '320px',
+    'keypad-float-block': '232px',
+    'line-block': '76px',
+    'cat-edge': '4px',
+  };
+  for (const [name, value] of Object.entries(SIZES)) {
+    out[`size-${name}`] = retained(
+      value,
+      'A frame track, declared in the grid template and never derived from ' +
+        'content. These are arithmetic against 1366×768 and 1920×1080 — the ' +
+        'thing that makes position stability structural — not a look the ' +
+        'reference could settle.',
+    );
+  }
+
+  /*
+   * The three families. Rubik is the brief's, and research R1's open question
+   * — whether the shipped woff2 actually covers Arabic, since the published
+   * subset list does not name it — was settled by inspecting the file: it
+   * does, at ~17KB per weight over U+0600–06FF, U+0750–077F, U+0870–08FF,
+   * U+FB50–FDFF and U+FE70–FEFC. R1's contingency is therefore not taken.
+   */
+  const family = (value, why) => ({
+    value,
+    source: 'design-brief.md line 104',
+    at: null,
+    method: `named by the brief rather than extracted. ${why}`,
+    confidence: 'specified',
+  });
+
+  out['font-display'] = family(
+    '"Rubik", sans-serif',
+    'A typeface cannot be identified from a 2× downscale, and it does not ' +
+      'need to be: the brief names one. Arabic coverage verified in the ' +
+      'shipped woff2 (research R1).',
+  );
+  out['font-body'] = family(
+    '"Rubik", sans-serif',
+    'The same family. The reference sets its display and body text in one ' +
+      'face at different weights.',
+  );
+  out['font-numeric'] = {
+    value: '"Vazirmatn", sans-serif',
+    source: 'specs/001-design-system-till-shell/design-plan.md revision 2',
+    at: null,
+    method:
+      'retained from feature 001, and a DECLARED DIVERGENCE from the brief ' +
+      'for gate 1: the brief names one family and this keeps a second for ' +
+      'digits alone. Not a legibility rescue — Rubik’s digits are good. A ' +
+      'refusal to re-open a settled requirement for no gain: FR-005’s ' +
+      'unambiguous-digit clause was solved with Vazirmatn and is verified by ' +
+      'western-digits and the FR-028 change-due ratio, and swapping the ' +
+      'numeric face changes the width of every figure on every screen — which ' +
+      'is precisely what layout-shift.spec.ts and viewport-fit.spec.ts assert ' +
+      'the absence of.',
+    divergence: 'type family',
+    confidence: 'retained',
+  };
+
+  out['motion-confirm'] = retained(
+    '140ms',
+    'One kind of motion is permitted: confirming an action. A duration is not ' +
+      'visible in a still image.',
+  );
+  out['focus-ring-width'] = retained(
+    '3px',
+    'FR-022 requires a visible keyboard focus indicator on every interactive ' +
+      'control. The reference is a mouse-and-monitor mockup and shows none.',
+  );
+  out['focus-ring-offset'] = retained(
+    '3px',
+    'The offset is what keeps the ring on the ground rather than on the ' +
+      'tint, which is what makes its contrast predictable.',
+  );
+  out['print-paper'] = retained(
+    '#ffffff',
+    'FR-025 and Constitution IX: the receipt renders to thermal paper, not to ' +
+      'the screen token surface, and this feature leaves it untouched.',
+  );
+  out['print-ink'] = retained(
+    '#000000',
+    'The two physical states of a thermal dot. Unchanged by this feature.',
+  );
 }
 
 /* ===========================================================================

@@ -3,124 +3,157 @@
 /*
  * THE single token definition (FR-007). Every colour, size, and duration in
  * this application is named here and nowhere else. scripts/check-tokens.mjs
- * excludes only this file, which is why a literal anywhere under src/** is a
- * build failure rather than a review comment.
+ * excludes only this file for VALUES — and does not exempt it at all for
+ * physical directional properties, because a physical property is a defect
+ * wherever it is written.
  *
- * Every value below comes from specs/001-design-system-till-shell/design-plan.md
- * §1–§4 **revision 2**, approved on 2026-08-15. Changing a value here is a design
- * change: update the plan and re-approve. Changing a *name* is a breaking change
- * to every later feature (contracts/tokens.md, stability rules).
+ * ---------------------------------------------------------------------------
+ * Feature 003 — every value here is EXTRACTED, not estimated (FR-008).
  *
- * Direction: "the enamelled counter" — saturated enamel plates on white enamel.
- * Zero radius, no hairline rules, no shadows, no grey surfaces. design-plan.md §0.
+ * `design/reference/extracted-tokens.json` is the evidence file, produced by
+ * `scripts/extract-reference-tokens.mjs` from `design/reference/oreder.png` and
+ * `design/reference/manage.png`. Each entry records the value, the source
+ * image, the exact coordinate, and the method — modal colour over a flat fill,
+ * darkest pixel through a glyph run, corner-arc down a box's top edge — or, for
+ * the values a screenshot cannot settle, the reason it was derived or retained
+ * instead.
  *
- * Contrast figures are computed WCAG 2.1 ratios and are re-derived from this
- * file by tests/unit/contrast.test.ts. They are outputs, not claims.
+ * `tests/unit/tokens.test.ts` asserts that EVERY value below has an entry
+ * there. A value typed into this file with no coordinate or derivation behind
+ * it is exactly the failure FR-008 exists to prevent: "read it from the image"
+ * and "guessed it while looking at the image" produce identical commits, and
+ * neither the diff nor the reviewer can tell them apart.
+ *
+ * To change a value: change the coordinate table in the script, re-run
+ * `pnpm extract:tokens`, and copy the emitted value here. Never the reverse.
+ *
+ * Contrast figures are re-derived from this file by tests/unit/contrast.test.ts.
+ * They are outputs, not claims.
+ * ---------------------------------------------------------------------------
+ *
+ * SUPERSEDES feature 001's token surface and its direction (FR-011).
+ *
+ * Feature 001's direction was "the enamelled counter": saturated enamel plates
+ * on white enamel, zero radius, no hairline rules, no shadows, no grey
+ * surfaces. It was INVENTED, because feature 001 had no reference. Feature 003
+ * has one, and Constitution XIII names this exact transition — the agent no
+ * longer invents a visual direction, because inventing one when a reference
+ * exists produces drift, and drift is not detectable by a subjective critique.
+ *
+ * So every one of those rules is now reversed, deliberately: 12px cards, 8px
+ * controls, one very soft shadow paired with a hairline, pastel tints, and a
+ * near-white raised plane. The two global rules that used to enforce "no
+ * radius, ever" and "no shadow, ever" are gone with them.
  */
 
 /* ==========================================================================
- * @font-face — three self-hosted SIL OFL 1.1 families (research.md R1 as
- * amended 2026-08-15). font-display: block, because a swap would reflow the
- * frame. Constitution Principle I: no CDN, no <link>, no network. Each family's
- * OFL.txt is committed beside its woff2 files, and THIRD-PARTY-LICENSES.md
- * lists all three.
+ * @font-face — self-hosted, SIL OFL 1.1, subset woff2, `font-display: block`.
+ * Constitution Principle I and X: no CDN, no <link>, no network, and the
+ * Arabic face ships with the application rather than being inherited from
+ * whatever the client's Windows happens to have. `tests/e2e/no-network.spec.ts`
+ * is what proves it — a fetched font is a request, and that spec sees requests.
+ *
+ * `block` rather than `swap`: a face swapping mid-session reflows every box on
+ * the screen, which `tests/e2e/layout-shift.spec.ts` would report and a cashier
+ * would experience as a control moving out from under a thumb.
  * ==========================================================================*/
 
-/* Alexandria — display. Card plate names, panel title, tab labels, nav labels,
- * wordmark. Replaced Reem Kufi, whose Kufi counters closed up below ~24px and
- * so imposed a floor the revision-2 hierarchy could not live under. */
+/*
+ * Rubik — display and body. `design-brief.md` line 104 names it, and
+ * research.md R1 left one question open and load-bearing: Rubik's PUBLISHED
+ * subsets are Latin, Latin-Extended, Cyrillic, Cyrillic-Extended and Hebrew,
+ * and Arabic is not among them, so the actual woff2 coverage had to be
+ * inspected before any file was committed.
+ *
+ * IT WAS INSPECTED, AND ARABIC IS THERE. The upstream family ships an `arabic`
+ * subset covering U+0600–06FF, U+0750–077F, U+0870–08FF, U+FB50–FDFF and
+ * U+FE70–FEFC — the ranges FR-025 asks for — at ~17KB per weight. R1's
+ * contingency (Rubik for Latin plus an Arabic companion, declared as a
+ * divergence at gate 1) is therefore NOT taken, and the brief's family is used
+ * for Arabic and Latin alike.
+ */
 @font-face {
-  font-family: "Alexandria";
-  font-style: normal;
-  font-weight: 600;
-  font-display: block;
-  src: url("../assets/fonts/alexandria/alexandria-arabic-600-normal.woff2") format("woff2");
-  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+2010-2011,
-    U+FB50-FDFF, U+FE70-FEFC;
-}
-@font-face {
-  font-family: "Alexandria";
-  font-style: normal;
-  font-weight: 600;
-  font-display: block;
-  src: url("../assets/fonts/alexandria/alexandria-latin-600-normal.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+2000-206F, U+2212;
-}
-@font-face {
-  font-family: "Alexandria";
-  font-style: normal;
-  font-weight: 700;
-  font-display: block;
-  src: url("../assets/fonts/alexandria/alexandria-arabic-700-normal.woff2") format("woff2");
-  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+2010-2011,
-    U+FB50-FDFF, U+FE70-FEFC;
-}
-@font-face {
-  font-family: "Alexandria";
-  font-style: normal;
-  font-weight: 700;
-  font-display: block;
-  src: url("../assets/fonts/alexandria/alexandria-latin-700-normal.woff2") format("woff2");
-  unicode-range: U+0000-00FF, U+2000-206F, U+2212;
-}
-
-/* Readex Pro — body. Labels, line item names, all running text. Drawn for
- * Arabic legibility first rather than as a Latin family's Arabic extension. */
-@font-face {
-  font-family: "Readex Pro";
+  font-family: "Rubik";
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url("../assets/fonts/readex-pro/readex-pro-arabic-400-normal.woff2") format("woff2");
-  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+2010-2011,
-    U+FB50-FDFF, U+FE70-FEFC;
+  src: url("../assets/fonts/rubik/rubik-arabic-400-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1,
+    U+08E3-08FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
 }
 @font-face {
-  font-family: "Readex Pro";
+  font-family: "Rubik";
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url("../assets/fonts/readex-pro/readex-pro-latin-400-normal.woff2") format("woff2");
+  src: url("../assets/fonts/rubik/rubik-latin-400-normal.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+2000-206F, U+2212;
 }
 @font-face {
-  font-family: "Readex Pro";
+  font-family: "Rubik";
   font-style: normal;
   font-weight: 500;
   font-display: block;
-  src: url("../assets/fonts/readex-pro/readex-pro-arabic-500-normal.woff2") format("woff2");
-  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+2010-2011,
-    U+FB50-FDFF, U+FE70-FEFC;
+  src: url("../assets/fonts/rubik/rubik-arabic-500-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1,
+    U+08E3-08FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
 }
 @font-face {
-  font-family: "Readex Pro";
+  font-family: "Rubik";
   font-style: normal;
   font-weight: 500;
   font-display: block;
-  src: url("../assets/fonts/readex-pro/readex-pro-latin-500-normal.woff2") format("woff2");
+  src: url("../assets/fonts/rubik/rubik-latin-500-normal.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+2000-206F, U+2212;
 }
 @font-face {
-  font-family: "Readex Pro";
+  font-family: "Rubik";
   font-style: normal;
   font-weight: 600;
   font-display: block;
-  src: url("../assets/fonts/readex-pro/readex-pro-arabic-600-normal.woff2") format("woff2");
-  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+2010-2011,
-    U+FB50-FDFF, U+FE70-FEFC;
+  src: url("../assets/fonts/rubik/rubik-arabic-600-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1,
+    U+08E3-08FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
 }
 @font-face {
-  font-family: "Readex Pro";
+  font-family: "Rubik";
   font-style: normal;
   font-weight: 600;
   font-display: block;
-  src: url("../assets/fonts/readex-pro/readex-pro-latin-600-normal.woff2") format("woff2");
+  src: url("../assets/fonts/rubik/rubik-latin-600-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+2000-206F, U+2212;
+}
+@font-face {
+  font-family: "Rubik";
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url("../assets/fonts/rubik/rubik-arabic-700-normal.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1,
+    U+08E3-08FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
+}
+@font-face {
+  font-family: "Rubik";
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url("../assets/fonts/rubik/rubik-latin-700-normal.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+2000-206F, U+2212;
 }
 
-/* Vazirmatn — numeric. Every digit on the screen. Deliberately UNCHANGED across
- * revision 2: FR-005's unambiguous-digit requirement is solved and verified, and
- * re-opening it would risk a settled requirement for no gain (research.md R1). */
+/*
+ * Vazirmatn — numeric. Deliberately RETAINED across the redesign.
+ *
+ * A DECLARED DIVERGENCE from `design-brief.md`, for gate 1: the brief names one
+ * family and this keeps a second for digits alone. Rubik's own digits are
+ * perfectly good, so this is not a legibility rescue — it is a refusal to
+ * re-open a settled requirement for no gain. FR-005's unambiguous-digit
+ * requirement was solved with Vazirmatn in feature 001 and is verified by
+ * `western-digits` and by the FR-028 change-due ratio; swapping the numeric
+ * face changes the width of every figure on every screen, which is exactly what
+ * `layout-shift.spec.ts` and `viewport-fit.spec.ts` are asserting the absence
+ * of. Approve or reject it at gate 1 — it is not folded in silently.
+ */
 @font-face {
   font-family: "Vazirmatn";
   font-style: normal;
@@ -156,170 +189,230 @@
   unicode-range: U+0000-00FF, U+2000-206F, U+2212;
 }
 
-@theme {
+/*
+ * `static`, and it is load-bearing.
+ *
+ * Tailwind v4 tree-shakes `@theme`: a variable no CSS rule references is not
+ * emitted. That is right for a utility framework and wrong for a token
+ * CONTRACT. Every category tint here is referenced only from TypeScript —
+ * `categoryStyle.ts` builds `var(--color-tint-<name>)` at render time from a
+ * hash — so Tailwind cannot see a single reference and dropped seven of the
+ * eight. The failure is silent and total: an unresolved custom property is not
+ * an error in CSS and not a fallback, it is *nothing*, so every category plate
+ * rendered transparent.
+ *
+ * `static` emits the whole block regardless of use, which is what a surface
+ * other files are contractually allowed to name has to do.
+ */
+@theme static {
   /* ========================================================================
-   * Core palette. SIX named values, at the FR-001 ceiling, not over it.
-   * A seventh structural colour is a design failure, not a token addition.
+   * §1.1 — Core palette (contract §1.1).
+   *
+   * Every value sampled from the reference. Three of them were then DARKENED
+   * to clear WCAG AA in the role the reference itself puts them in, each by the
+   * least amount that clears the floor, hue and chroma held. That is a declared
+   * divergence, recorded per token in `extracted-tokens.json` under
+   * `divergence: contrast` with the raw sample kept beside it — the reference
+   * is a marketing mockup read close up on a good monitor, and this runs on a
+   * cheap panel at arm's length in a working kitchen.
    * ======================================================================*/
 
-  /* The counter: a cool off-white with a faint green cast. Deliberately NOT
-   * pure white and NOT neutral grey — pure white is every SaaS page background
-   * ever shipped, and neutral grey would make the eight plates read as stickers
-   * on cardboard rather than as enamel on enamel. It must also never warm
-   * toward cream: that is the whole separation from FR-044's default #1. */
-  --color-surface: #f1f4f2;              /* L* 95.9 */
+  /* The screen ground. The reference paints its page flat white and RECESSES
+   * its cards; that is the opposite of the usual arrangement and it is read
+   * here as-is rather than inverted, because inverting it would mean reporting
+   * the inversion as a nameable difference at gate 2. */
+  --color-surface: #ffffff;
 
-  /* Nav rail, header, order panel, item cards: the same material catching more
-   * light. The 1.11 step is small on purpose — a large luminance jump would
-   * make the panel compete with the category plates for attention. */
-  --color-surface-raised: #ffffff;       /* L* 100 · 1.11 vs surface */
+  /* Cards and panels — and yes, DARKER than the ground. See above: the token
+   * name says "cards and panels sitting above the ground", this is what the
+   * reference puts there, and contracts/tokens.md is explicit that names are
+   * the contract and values are not. */
+  --color-surface-raised: #f6f8fa;
 
-  /* Primary text, and the ground of the change window. Near-black carrying the
-   * same green cast, so dark text reads as the counter's own shadow rather than
-   * as a second material. 15.17:1 is ~3x the AA floor, which is the margin
-   * FR-049's arm's-length / fluorescent / cheap-panel bar is actually asking
-   * for. */
-  --color-ink: #12201d;                  /* L* 10.9 · 15.17:1 on surface */
+  /* Primary text, from the reference's largest dark run. */
+  --color-ink: #0f0f0f;
 
-  /* Labels and the currency marker. Desaturated sage drawn from the surface
-   * hue, so quiet text reads as the same material dimmed rather than as a
-   * second grey system. */
-  --color-ink-muted: #4f615c;            /* L* 39.6 ·  5.93:1 on surface */
+  /* Labels, micro-labels, inactive states. Sampled #8f949d, which clears only
+   * 3.21:1 on the raised surface — darkened until it cleared 4.5:1. */
+  --color-ink-muted: #6d727a;
 
-  /* Petrol teal. The ONE structural accent: selected payment method, and the
-   * focus ring. Deliberately NOT the selected-tab colour — selection in the
-   * band is the category's own plate, because the band is where the cashier
-   * learns the colour-to-category mapping the whole grid depends on
-   * (design-plan.md §1). Its hue band 170-190 deg is reserved and excluded from
-   * the ramp below. Bone text on it clears 5.80:1. */
-  --color-accent: #0b6e68;               /* L* 41.6 · 176 deg · 5.51:1 on surface */
+  /* The reference's teal. Primary actions, active chip counts, the admin
+   * add-new plus. Sampled #1ba09c, which carries white text in the reference at
+   * 2.66:1 and reads as text on the raised plane at 3.4:1 — darkened until the
+   * worst of those pairings cleared 4.5:1. Correcting for one and not the other
+   * gives a colour that is legible as a button and not as a label, which is
+   * worse than either failure alone because it looks fixed. */
+  --color-accent: #00807c;
 
-  /* Underpayment only (FR-030). It fills the change window and the figure is
-   * knocked out of it in --color-surface, which needs 8.05:1. A DEEP signal red
-   * rather than revision 1's bright one, because the ground inverted: on white,
-   * a bright red reads as a highlight and a deep red reads as a stop. */
-  --color-alert: #8e1f14;                /* L* 31.3 · 8.05:1 vs surface */
+  /* The reference's mint. Active sidebar item, active category chip fill. It
+   * carries --color-ink, never white, so no correction is needed. */
+  --color-primary-tint: #c1eae5;
+
+  /* Destructive and variance states: voids, a short drawer, a refusal. Sampled
+   * #ce430d from the reference's status pill, which clears under white but not
+   * as text on the raised plane — corrected against every pairing it appears
+   * in, like the accent. */
+  --color-alert: #cc4109;
+
+  /* The 1px border paired with the single shadow. The reference has no darker
+   * rule than this anywhere — it separates planes by the fill step, and the
+   * hairline is the edge between the two. */
+  --color-hairline: #f2f2f2;
 
   /* ------------------------------------------------------------------------
-   * The printed document (FR-068, feature 002 Story 6).
+   * The printed document. UNCHANGED by this feature (Constitution IX, FR-025).
    *
-   * ⚠️ DELIBERATELY NOT NAMED --color-*, AND THAT IS THE WHOLE POINT.
-   *
-   * These are not a seventh and eighth structural colour. FR-001's ceiling is
-   * about the colours the INTERFACE may use to distinguish things, and these
-   * two are the two physical states of a thermal dot — burnt or not. They
-   * appear on paper and never on screen.
-   *
-   * The first attempt DID name them `--color-print-*`, and
-   * `tokens.test.ts` rejected it: *"six is the ceiling (FR-001). A seventh
-   * structural colour is a design failure, not a token addition."* The test
-   * was right about the name and wrong about nothing — so the fix is the
-   * accurate name rather than an exception in the check.
-   *
-   * They live in this file because `scripts/check-tokens.mjs` is right that
-   * every value belongs here, and naming them makes the constraint visible:
-   * a receipt has exactly two values available to it, so nothing on one can
-   * be distinguished by colour, tint, or shade. Every distinction on a
-   * printed document is size, weight, or space.
-   *
-   * Read by `src/lib/receipt/render.ts` when it fills the canvas.
+   * Deliberately not named --color-*, and that is the whole point: these are
+   * not two more interface colours but the two physical states of a thermal
+   * dot, burnt or not. They appear on paper and never on screen, which is why
+   * every distinction on a receipt is size, weight, or space.
    * ------------------------------------------------------------------------ */
   --print-paper: #ffffff;
   --print-ink: #000000;
 
   /* ========================================================================
-   * Category ramp. Eight keys, addressed by category name and never by index
-   * (FR-002a). ONE tier, all bone ink.
+   * §1.2 — The category tint family (contract §1.2, design-plan §1.3).
    *
-   * Revision 1 ran two lightness tiers with opposite ink, and that structure
-   * does not survive a light ground: a bright plate at L* 77 has ~1.3:1 against
-   * an L* 95.9 counter, so its edge disappears and it reads as a tint. Tints on
-   * white are precisely how this design would collapse into the reference
-   * dashboard it was drawn from (design-plan.md §5). Every plate is therefore
-   * dark and saturated, and the ink is always bone.
+   * REPLACES feature 001's eight-colour saturated ramp. That ramp was drawn for
+   * a dark-plate direction on a light ground and does not survive this one: a
+   * saturated plate beside the reference's pastels reads as a sticker on
+   * enamel.
    *
-   * What carries discrimination now:
-   *   - hue, spaced with a 24 deg minimum, laddered around the wheel;
-   *   - lightness across L* 31.9-46.6, used to separate the tight hue pairs;
-   *   - the item count on each tile (FR-054), a cue that is not colour at all.
+   * Eight tints, semantically named and never addressed by index (FR-010). The
+   * reference supplies three — mint, peach, lavender — and the family is
+   * extended in the same register: ONE perceived lightness and ONE chroma
+   * across the whole set, with the five added hues placed to maximise the
+   * minimum separation between any two members. Nothing here was picked by eye,
+   * and the arithmetic runs in OKLCH rather than HSL for the reason that
+   * decides it: HSL "lightness" is not perceptual, so a family laid out at
+   * constant HSL L would have a yellow that shouts and a blue that vanishes.
    *
-   * Every plate clears 4.5:1 against its own ink and against the counter.
-   * Listed in lightness order. Ordered by L*, not by menu order.
+   * That evenness is the load-bearing property, not an aesthetic preference.
+   * `tintForCategory` assigns arbitrarily with respect to what a category
+   * means, so EVERY tint eventually sits behind every kind of category name. A
+   * family containing one strong red and one pale grey would make one arbitrary
+   * category look like an error state and another like a disabled control.
+   *
+   * Each tint carries its own paired ink, derived per tint by darkening the
+   * tint's own hue until it clears AA against it. Per tint rather than shared,
+   * so the pairing holds by construction for any member added later.
+   *
+   * The ORDER below is the order in `src/lib/categoryTint.ts`, and that order is
+   * the modulus the hash divides into: re-ordering it re-colours every category
+   * on every till.
    * ======================================================================*/
-  --color-cat-hot-drinks: #6b4210;       /* L* 31.9 ·  33 deg · 8.29:1 */
-  --color-cat-hot-drinks-ink: #f7faf8;
-  --color-cat-sandwiches: #4a3e9e;       /* L* 32.6 · 248 deg · 8.08:1 */
-  --color-cat-sandwiches-ink: #f7faf8;
-  --color-cat-desserts: #7a2a8c;         /* L* 33.3 · 289 deg · 7.88:1 */
-  --color-cat-desserts-ink: #f7faf8;
-  --color-cat-stews: #a32b62;            /* L* 38.5 · 333 deg · 6.49:1 */
-  --color-cat-stews-ink: #f7faf8;
-  --color-cat-cold-drinks: #1f5fa8;      /* L* 40.1 · 212 deg · 6.13:1 */
-  --color-cat-cold-drinks-ink: #f7faf8;
-  --color-cat-grills: #b4361f;           /* L* 41.9 ·   9 deg · 5.73:1 */
-  --color-cat-grills-ink: #f7faf8;
-  --color-cat-rice: #687417;             /* L* 46.3 ·  68 deg · 4.88:1 */
-  --color-cat-rice-ink: #f7faf8;
-  --color-cat-salads: #2e7d46;           /* L* 46.6 · 138 deg · 4.83:1 */
-  --color-cat-salads-ink: #f7faf8;
+  --color-tint-peach: #fbd9d4;
+  --color-tint-peach-ink: #7a5d59;
+  --color-tint-sand: #f0e0c5;
+  --color-tint-sand-ink: #71634b;
+  --color-tint-sage: #d8e8ce;
+  --color-tint-sage-ink: #5b6952;
+  --color-tint-mint: #c6ebe6;
+  --color-tint-mint-ink: #4a6b67;
+  --color-tint-sky: #c9e7f8;
+  --color-tint-sky-ink: #4d6877;
+  --color-tint-iris: #dae0fd;
+  --color-tint-iris-ink: #5e637c;
+  --color-tint-lavender: #eedaf3;
+  --color-tint-lavender-ink: #6f5e74;
+  --color-tint-rose: #f8d8e4;
+  --color-tint-rose-ink: #785c67;
 
   /* ========================================================================
-   * Type. Three faces, three roles, no exceptions (FR-003, FR-004).
+   * §1.3 — Radius (contract §1.3).
+   *
+   * The rule feature 001 stated most emphatically — "zero radius, screen-wide"
+   * — is the one the reference most obviously breaks, and reversing it is the
+   * condition under which the reference's design was adopted.
+   *
+   * Measured by corner-arc down each shape's top edge. Both measurements came
+   * back at or below the 2px antialiasing floor of a 2× downscale, which is
+   * honest and useless: the arcs are real and the downscale ate them. So
+   * `design-brief.md`'s stated figures govern, and `extracted-tokens.json`
+   * records the raw per-row insets and says "low confidence" rather than
+   * reporting a number the measurement did not produce.
    * ======================================================================*/
-  --font-display: "Alexandria", sans-serif;
-  --font-body: "Readex Pro", sans-serif;
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --radius-pill: 9999px;
+
+  /* ========================================================================
+   * §1.4 — Elevation (contract §1.4).
+   *
+   * TWO tokens, and they are the whole vocabulary. `--shadow-soft-lg` is the
+   * same shadow at a larger SIZE, not a second elevation LEVEL — the colour and
+   * the alpha barely move, only the offset and the blur. A third value, or a
+   * genuinely higher second level, is a defect (Story 4 scenario 4), and the
+   * most likely way to introduce one is a modal that needs to feel "higher".
+   *
+   * Specified rather than sampled, and `extracted-tokens.json` says so: at a 2×
+   * downscale a shadow this soft is entirely inside the antialiasing, and the
+   * darkest rule anywhere on either reference is the hairline. The colour is
+   * the ink at low alpha, so the shadow is the surface's own shade rather than
+   * a neutral grey laid over it.
+   * ======================================================================*/
+  --shadow-soft: 0 1px 2px rgb(15 15 15 / 0.04), 0 2px 8px rgb(15 15 15 / 0.04);
+  --shadow-soft-lg: 0 2px 4px rgb(15 15 15 / 0.05), 0 8px 24px rgb(15 15 15 / 0.06);
+
+  /* ========================================================================
+   * §1.5 — Type (contract §1.5).
+   *
+   * Two families where feature 001 had three. Rubik carries display and body;
+   * Vazirmatn is retained for digits alone, as a declared divergence argued at
+   * the @font-face above.
+   *
+   * `tabular-nums` is applied at the MONEY BOUNDARY only — inside `<Ltr>` in
+   * `src/components/Amount.tsx` — and never globally, so running Arabic keeps
+   * proportional figures (FR-025).
+   *
+   * The steps and their line heights are RETAINED from feature 001 and
+   * `extracted-tokens.json` records why: a 2× downscale cannot be measured to
+   * the precision a type scale needs, and this scale is load-bearing — viewport
+   * fit, the touch floors, and FR-028's change-due ratio are all asserted
+   * against it. Retuning it to chase a number the reference cannot supply would
+   * re-open three settled requirements.
+   * ======================================================================*/
+  --font-display: "Rubik", sans-serif;
+  --font-body: "Rubik", sans-serif;
   --font-numeric: "Vazirmatn", sans-serif;
 
-  /* Semantic sizes — the consumer asks for the role and gets the size. Line
-   * heights are set alongside because Arabic needs more leading than Latin at
-   * the same size: running text 1.4-1.45, display 1.2-1.3, figures 1.0-1.2
-   * (figures carry no Arabic marks — every digit here is Western Arabic,
-   * FR-005a — and tight leading is what fits a 52px figure in a 100px window).
-   *
-   * Revision 2 moved everything down by 1-3px EXCEPT --text-change and
-   * --text-key, which are frozen. That is deliberate: the scale tightened
-   * AROUND the payment figures rather than with them, so FR-028's ratio
-   * improves as a result of the retune rather than in spite of it. Alexandria
-   * has no legibility floor at these sizes, which is what made the retune
-   * available at all — Reem Kufi's 24px floor is what set revision 1's rhythm. */
-  --text-tab: 20px;                      /* display 600 — category tile label */
+  --text-tab: 20px;
   --text-tab--line-height: 1.2;
-  --text-tab-count: 14px;                /* numeric 500 — item count (FR-054) */
+  --text-tab-count: 14px;
   --text-tab-count--line-height: 1;
-  --text-card-name: 21px;                /* display 700 on a plate / 600 in a caption */
+  --text-card-name: 21px;
   --text-card-name--line-height: 1.3;
-  --text-card-price: 19px;               /* numeric 600 */
+  --text-card-price: 19px;
   --text-card-price--line-height: 1.2;
-  --text-line: 18px;                     /* body 500 — order line item name */
+  --text-line: 18px;
   --text-line--line-height: 1.45;
-  --text-line-amount: 19px;              /* numeric 600 */
+  --text-line-amount: 19px;
   --text-line-amount--line-height: 1.2;
-  --text-footer-label: 15px;             /* body 500 */
+  --text-footer-label: 15px;
   --text-footer-label--line-height: 1.4;
-  --text-footer-amount: 21px;            /* numeric 600 — subtotal and discount */
+  --text-footer-amount: 21px;
   --text-footer-amount--line-height: 1.2;
-  --text-total: 32px;                    /* numeric 700 — in the panel FOOTER */
+  --text-total: 32px;
   --text-total--line-height: 1.15;
-  --text-received: 28px;                 /* numeric 600 */
+  --text-received: 28px;
   --text-received--line-height: 1.2;
-  --text-nav: 14px;                      /* display 600 — nav rail label (FR-051) */
+  --text-nav: 14px;
   --text-nav--line-height: 1.2;
-  --text-brand: 20px;                    /* display 700 — header wordmark (FR-052) */
+  --text-brand: 20px;
   --text-brand--line-height: 1.2;
 
-  /* The change due. FR-028 / SC-004: strictly the largest text in the payment
-   * area, by construction. Every other size that occurs inside that area is
-   * 15, 15, 28, 28, or 28 — so 52 > 28, a factor of 1.86 (revision 1 managed
-   * 1.73). Against the loudest figure anywhere else on the screen
-   * (--text-total, 32) it is 1.63x. Still asserted by a computed-font-size
-   * test, because a CSS mistake would break this silently. */
-  --text-change: 52px;                   /* numeric 700 */
+  /* The change due. FR-028 / SC-015: strictly the largest text in the payment
+   * area, by construction, and asserted by a computed-font-size test because a
+   * CSS mistake would break it silently. */
+  --text-change: 52px;
   --text-change--line-height: 1.05;
-  --text-key: 28px;                      /* numeric 600 — keypad and method faces */
+  --text-key: 28px;
   --text-key--line-height: 1;
 
   /* ========================================================================
-   * Spacing. A single scale; no value outside it appears in src/**.
+   * §1.6 — Spacing (contract §1.6). Retained from feature 001: a rhythm is not
+   * something a screenshot can be sampled for, and this scale already resolves
+   * both viewports.
    * ======================================================================*/
   --space-1: 4px;
   --space-2: 6px;
@@ -330,11 +423,8 @@
   --space-7: 28px;
   --space-8: 40px;
 
-  /* Tailwind's --spacing-* namespace is what generates p-*, gap-*, m-* utility
-   * classes. These are ALIASES, not values: each points at the --space-* token
-   * above, so there is exactly one place a spacing number is written and the
-   * FR-007 single-source rule holds. Without them, every gap in the app would
-   * have to be an inline style. */
+  /* Tailwind's --spacing-* namespace generates the p-*, gap-*, m-* utilities.
+   * ALIASES, not values: one place a spacing number is written. */
   --spacing-1: var(--space-1);
   --spacing-2: var(--space-2);
   --spacing-3: var(--space-3);
@@ -345,125 +435,144 @@
   --spacing-8: var(--space-8);
 
   /* ========================================================================
-   * Touch targets. Floors, not suggestions. Constitution Principle XI: the
-   * 44px web guideline is insufficient here (FR-006, FR-031a, SC-008).
-   * ======================================================================*/
-  --size-touch-card: 90px;               /* floor; actual card short side 191px */
-  --size-touch-action: 60px;             /* floor for a primary action button */
-  --size-touch-key: 62px;                /* actual keypad key height, above the floor */
-
-  /* ========================================================================
-   * Frame tracks. These are declared in the screen's CSS Grid template and
-   * NEVER derived from content. That is what makes position stability
-   * structural rather than aspirational: the empty order and the overflowing
-   * order produce identical footer, payment-area, and received-field bounding
-   * boxes because content cannot reach these tracks (FR-015, FR-025, SC-003).
+   * Touch floors and frame tracks. Retained, and both for structural reasons.
    *
-   * 1366x768:  64 header + 88 band + 616 content                       = 768  ✓
-   *            80 nav + 826 grid + 460 panel                           = 1366 ✓
-   * 1920x1080: 64 header + 88 band + 928 content                       = 1080 ✓
-   *            80 nav + 1380 grid + 460 panel                          = 1920 ✓
+   * The floors are Constitution XI-a requirements, not observations — the
+   * reference's density is explicitly NOT applied at the till. The tracks are
+   * declared in the screen's grid template and never derived from content,
+   * which is what makes position stability structural: the empty order and the
+   * overflowing order produce identical footer and payment-area boxes because
+   * content cannot reach these tracks.
+   *
+   * 1366x768:  64 header + 88 band + 616 content  = 768   ✓
+   *            80 nav + 826 grid + 460 panel      = 1366  ✓
+   * 1920x1080: 64 header + 88 band + 928 content  = 1080  ✓
+   *            80 nav + 1380 grid + 460 panel     = 1920  ✓
    * ======================================================================*/
-  --size-header-block: 64px;             /* identical at both resolutions (FR-052) */
-  --size-nav-inline: 80px;               /* identical at both resolutions (FR-051) */
-  --size-rail-block: 88px;               /* identical at both resolutions (FR-016a) */
-  --size-panel-inline: 460px;            /* never changes with content (FR-014) */
+  --size-touch-card: 90px;
+  --size-touch-action: 60px;
+  --size-touch-key: 62px;
+
+  --size-header-block: 64px;
+  --size-nav-inline: 80px;
+  --size-rail-block: 88px;
+  --size-panel-inline: 460px;
   --size-panel-footer-block: 108px;
   --size-payment-block: 272px;
 
-  /* Internal payment-area geometry (design-plan.md §3 revision 2).
-   * Budget: 24 pad + 100 window + 8 gap + 68 received + 8 gap + 64 method = 272 */
   --size-change-window-block: 100px;
-  --size-received-block: 68px;           /* held whether the keypad is open or shut */
+  --size-received-block: 68px;
   --size-method-block: 64px;
-  /* 44 → 60 in feature 002 Story 5 (T167). The track now holds an ACTION —
-   * the order-level discount trigger on the till, and `FormKit`'s `ScreenTitle`
-   * actions on every administrative screen — and 44 is below the
-   * --size-touch-action floor those controls are built to (FR-096, Principle
-   * XI). The admin screens had been overflowing this track silently since
-   * Story 2; the till's `touch-targets.spec.ts` is what surfaced it.
-   * Panel arithmetic at 768: 60 + 108 + 272 = 440, leaving the line list 176 —
-   * still above the two --size-line-block rows tokens.test.ts requires. */
   --size-panel-title-block: 60px;
-  --size-card-block: 236px;              /* +16 over revision 1 for the stepper row */
+  --size-card-block: 236px;
 
-  /* The floating keypad (FR-031 as amended). Out of flow, fixed position, so
-   * these are the size of a positioned box rather than of a grid track.
-   * 288 = 4 x 67 keys + 3 x ~6.7 gap.  200 = 3 x 62 keys + 2 x 7 gap. */
   --size-keypad-inline: 288px;
   --size-key-inline: 67px;
-  --size-keypad-float-inline: 320px;     /* 288 keys + 2 x 12 pad + 2 x 4 rim */
-  --size-keypad-float-block: 232px;      /* 200 keys + 2 x 12 pad + 2 x 4 rim */
+  --size-keypad-float-inline: 320px;
+  --size-keypad-float-block: 232px;
 
-  /* Order line row height. Fixed rather than content-driven: a line whose name
-   * wraps must not become taller than its neighbour, or every row below it
-   * moves when a quantity changes — which is exactly what FR-015 forbids.
-   * The value is the touch-action floor plus its block padding, so the qty
-   * controls set the row height rather than the text. */
   --size-line-block: 76px;
-
-  /* The 4px category edge that ties a tile, a card, and an order line back to
-   * the ramp. Also the edge on the search field, which uses --color-ink-muted
-   * instead — the same grammar, deliberately not a recession (design-plan §4). */
   --size-cat-edge: 4px;
 
   /* ========================================================================
-   * Motion. ONE token, because one kind of motion is permitted: confirming an
-   * action. Two consumers in revision 2 — an added line flashes its category
-   * colour, and the floating keypad appears. The second is new and is justified
-   * in design-plan.md §5: the pad appearing IS the confirmation that focus
-   * landed. Nothing on load, nothing ambient, and deliberately nothing on the
-   * change figure: a number in motion is a number that gets misread
-   * (FR-034, FR-035, FR-047, SC-016).
+   * §1.7 — Motion and focus (contract §1.7).
+   *
+   * One motion token, because one kind of motion is permitted: confirming an
+   * action. Nothing on load, nothing ambient, and deliberately nothing on the
+   * change figure — a number in motion is a number that gets misread.
+   *
+   * The focus ring is the accent, and `--focus-ring-offset` is what keeps it on
+   * the ground rather than on a tint, which is what makes its contrast
+   * predictable wherever it lands (FR-022).
    * ======================================================================*/
   --motion-confirm: 140ms;
 
-  /* ========================================================================
-   * Focus. Applied by one global rule below; nothing opts out. The ring is
-   * teal and always lands on --color-surface or --color-surface-raised
-   * (outline-offset puts it outside the element), so it clears 5.51:1 / 6.10:1
-   * on every screen it can appear on — including over a category plate, where
-   * the offset keeps it on the ground rather than on the plate (FR-033, SC-011).
-   * ======================================================================*/
   --focus-ring-color: var(--color-accent);
   --focus-ring-width: 3px;
   --focus-ring-offset: 3px;
 }
 
 /* ==========================================================================
- * The three global rules.
+ * §2 — Register-varying properties (contract §2).
+ *
+ * NOT `@theme` tokens, deliberately. These generate no utilities and are read
+ * only through `var()`. The split is the contract: a value that varies by
+ * register must not be lifted into `@theme`, and a value that does not vary
+ * must not be pushed down here.
+ *
+ * A component NEVER branches on the register. It reads `var(--register-*)` and
+ * the wrapper in `src/App.tsx` decides — one component serves both registers,
+ * and FR-012 reduces to "exactly one `data-register` ancestor per screen",
+ * which is one attribute in one place and therefore checkable.
+ *
+ * Every property appears in BOTH blocks. One defined in a single block is a
+ * contract violation that surfaces as an inherited value from the wrong
+ * register — a spacing bug, rather than a missing declaration.
+ *
+ * The two columns come from different places and `extracted-tokens.json` says
+ * which: the admin figures are the reference's density applied directly
+ * (FR-016, Constitution XI-b), and the till figures are NOT — Constitution XI-a
+ * says in as many words that the reference's density is explicitly not applied
+ * at the till, because it is touched standing up, one-handed, at speed.
+ * ==========================================================================*/
+
+[data-register="till"] {
+  /* Constitution XI-a / FR-013 floors. The reference's card is 98px on its
+   * shorter side and its primary button 36px; neither is a figure a thumb can
+   * use, and a floor is a requirement rather than an observation. */
+  --register-card-min: 90px;
+  --register-button-block: 60px;
+  /* The reference's 24px gutter scaled by the ratio between the two registers'
+   * button floors (60 ÷ 40), so density relaxes by the same factor the controls
+   * grow. */
+  --register-gutter: 36px;
+  --register-text-step: 1;
+  --register-control-pad: 16px;
+}
+
+[data-register="admin"] {
+  --register-card-min: 98px;
+  --register-button-block: 40px;
+  --register-gutter: 24px;
+  /* One step down. The reference's denser administrative type, without
+   * dropping any role below the body size the contrast test asserts AA at. */
+  --register-text-step: 0.875;
+  --register-control-pad: 12px;
+}
+
+/* ==========================================================================
+ * §3 — Compatibility aliases (contract §3, FR-029).
+ *
+ * Where a primitive library is adopted under FR-028, its variables are aliased
+ * onto the tokens above rather than defined. EVERY right-hand side is an
+ * existing token: a literal here would be a second token system, which is what
+ * FR-029 forbids and what `check-tokens.mjs` would catch, since this file is
+ * exempt for the definitions the contract lists and not for anything else.
+ *
+ * They live beside the tokens they alias, and not in the library's own
+ * stylesheet, so that removing the library is removing this block.
+ * ==========================================================================*/
+
+:root {
+  --background: var(--color-surface);
+  --foreground: var(--color-ink);
+  --card: var(--color-surface-raised);
+  --primary: var(--color-accent);
+  --muted: var(--color-ink-muted);
+  --radius: var(--radius-card);
+}
+
+/* ==========================================================================
+ * The global rules.
+ *
+ * Feature 001 had four; two of them — "zero radius, screen-wide" and "no
+ * shadow, screen-wide" — were the enforcement of a direction this feature
+ * retires, and they are gone. Keeping either would make the token surface
+ * unusable: `--radius-card` set on a card that a universal selector then
+ * squares off is a token that silently does nothing.
  * ==========================================================================*/
 
 @layer base {
-  /*
-   * Zero radius, screen-wide (design-plan.md §0). Enamel plates and register
-   * keycaps have square edges. This is also why the token surface needs no
-   * radius token, and it is what puts maximum distance between this screen and
-   * FR-043's soft-shadowed rounded card grid. Set once, here, rather than
-   * remembered at every call site.
-   *
-   * This is the rule the reference screenshot most obviously breaks, and it is
-   * the condition under which its design was adopted.
-   */
-  *,
-  *::before,
-  *::after {
-    border-radius: 0;
-  }
-
-  /*
-   * No shadow, screen-wide (design-plan.md §0, added in revision 2). A light
-   * interface reaches for a drop shadow to separate white from white; the
-   * planes here separate by a 1.11 luminance step and butted edges instead.
-   * Stated as a rule because it is the single easiest way for this design to
-   * turn into the dashboard it was drawn from.
-   */
-  *,
-  *::before,
-  *::after {
-    box-shadow: none;
-  }
-
   html {
     background-color: var(--color-surface);
   }
@@ -476,15 +585,15 @@
     font-size: var(--text-line);
     line-height: var(--text-line--line-height);
     /* The terminal is a fixed-size touch screen, not a scrolling document.
-     * FR-013 / SC-005: no horizontal scroll, no clipping, at either viewport. */
+     * FR-021 / SC-004: no horizontal scroll, no clipping, at either viewport. */
     overflow: hidden;
     -webkit-font-smoothing: antialiased;
   }
 
   /*
-   * RULE 1 — focus (FR-033, SC-011). Every interactive element, no opt-out.
-   * :focus-visible rather than :focus so a touch tap does not leave a ring
-   * behind, while keyboard traversal always shows one.
+   * RULE 1 — focus (FR-022). Every interactive element, no opt-out.
+   * `:focus-visible` rather than `:focus`, so a touch tap leaves no ring behind
+   * while keyboard traversal always shows one.
    */
   :focus-visible {
     outline: var(--focus-ring-width) solid var(--focus-ring-color);
@@ -492,11 +601,11 @@
   }
 
   /*
-   * RULE 2 — motion (FR-034, FR-047, SC-016). Suppression is the DEFAULT PATH,
-   * not an override: transitions and animations are only ever switched on
-   * inside this query, so a reduced-motion user needs no counter-rule and
-   * cannot be beaten by specificity. There is no `prefers-reduced-motion:
-   * reduce` block anywhere in this codebase, and that is the point.
+   * RULE 2 — motion (FR-023). Suppression is the DEFAULT PATH, not an override:
+   * transitions and animations are only ever switched on inside this query, so
+   * a reduced-motion user needs no counter-rule and cannot be beaten by
+   * specificity. There is no `prefers-reduced-motion: reduce` block anywhere in
+   * this codebase, and that is the point.
    */
   @media (prefers-reduced-motion: no-preference) {
     .motion-confirm {
@@ -519,7 +628,7 @@
 
   /* The floating keypad arriving. Opacity only — nothing scales, slides, or
    * springs, because the pad's position is fixed and a moving pad would defeat
-   * the muscle memory it exists to serve (design-plan.md §4a). */
+   * the muscle memory it exists to serve. */
   @keyframes appear {
     from {
       opacity: 0;

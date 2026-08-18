@@ -5,7 +5,8 @@ import { Action, Field, NumberWell, TextWell } from '../components/FormKit';
 import { Entry, EntryEmpty, EntryStack } from '../components/EntryList';
 import { FloatingKeypad } from '../components/FloatingKeypad';
 import { ImageSlot } from '../components/ImageSlot';
-import { PLATE, categoryVars, isRamped } from '../lib/categoryStyle';
+import { PLATE, categoryVars } from '../lib/categoryStyle';
+import { tintForCategory } from '../lib/categoryTint';
 import { Amount } from '../components/Amount';
 import {
   getDataDirectory,
@@ -281,11 +282,7 @@ export function ItemsScreen() {
                 label={`${item.name} — ${categoryName(item.categoryId)}`}
                 detail={<Amount minor={item.priceMinor} />}
                 isActive={item.isActive}
-                edgeColor={
-                  isRamped(item.categoryId)
-                    ? `var(--color-cat-${item.categoryId})`
-                    : undefined
-                }
+                edgeColor={`var(--color-tint-${tintForCategory(item.categoryId)})`}
                 onSelect={() =>
                   setDraft({
                     id: item.id,

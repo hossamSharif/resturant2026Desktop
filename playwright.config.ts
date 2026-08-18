@@ -9,6 +9,23 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: 'list',
+  /*
+   * 60s rather than Playwright's default 30s, and only because of the FIRST
+   * test of a run.
+   *
+   * `webServer.url` confirms the dev server responds; it does not confirm Vite
+   * has transformed the module graph. The first `page.goto` of a cold run pays
+   * for the whole transform — a few hundred modules and every bundled font —
+   * and on this machine that can pass 30s on its own, so whichever spec happens
+   * to sort first fails on a timer while every spec after it passes. That is a
+   * measurement of the build cache, not of the application, and it moves every
+   * time a spec is added or renamed.
+   *
+   * Raising the ceiling rather than retrying: a retry would hide a real
+   * intermittent failure behind a green run, and this budget is still far below
+   * anything a genuine hang would fit inside.
+   */
+  timeout: 60_000,
   use: {
     baseURL: 'http://localhost:1420',
     trace: 'on-first-retry',
@@ -31,7 +48,24 @@ export default defineConfig({
   ],
   webServer: {
     command: 'pnpm dev',
-    url: 'http://localhost:1420',
+    /*
+     * The ENTRY MODULE, not the page.
+     *
+     * `http://localhost:1420` answers in about five seconds — Vite serves
+     * `index.html` almost immediately. `/src/main.tsx` takes about thirty-eight,
+     * because serving it means transforming the whole module graph and the
+     * stylesheet with it. Waiting on the page therefore declared the server
+     * ready while the expensive work had not started, and the first test of the
+     * run paid for it inside its own timeout.
+     *
+     * That is why whichever spec happened to sort first failed on a timer while
+     * every spec after it passed, and why the failure moved to a different file
+     * whenever one was added or renamed. It was never about the spec.
+     *
+     * Requesting the entry module here moves the cost to where it belongs: the
+     * server is "ready" once it can actually serve the application.
+     */
+    url: 'http://localhost:1420/src/main.tsx',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },

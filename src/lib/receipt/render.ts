@@ -158,16 +158,16 @@ export function renderDocument(
 
 function fontFor(size: number, bold: boolean): string {
   /*
-   * The application's own bundled faces, by their token names' families.
-   * `--font-display` is Alexandria and `--font-body` is Readex Pro; both are
-   * self-hosted (Principle X), so the printed document uses the same
+   * The application's own bundled face, by its token name's family.
+   * `--font-display` and `--font-body` are both Rubik after feature 003, and it
+   * is self-hosted (Principle X), so the printed document uses the same
    * typography as the screen and needs no network.
    *
    * A generic fallback is listed last rather than omitted: a receipt printed
    * before the webfonts load must still shape Arabic, and every system font on
    * Windows can.
    */
-  return `${bold ? 700 : 400} ${size}px "Readex Pro", "Alexandria", sans-serif`;
+  return `${bold ? 700 : 400} ${size}px "Rubik", sans-serif`;
 }
 
 function blockHeight(block: Block, contentWidth: number): number {

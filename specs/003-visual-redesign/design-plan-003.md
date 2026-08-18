@@ -216,11 +216,193 @@ requires its critique to be present.
 
 ### Gate 1 critique — token surface
 
-> *Not yet performed. To be written before Gate 1 is submitted for approval.*
-> Must address, at minimum: every extracted value against its reference
-> coordinate; the tint family against the arbitrary-assignment constraint in
-> §1.3; the type-family divergence from R1 if it materialises; and each register
-> scale against Constitution XI.
+**Performed 2026-08-18**, `frontend-design` skill loaded first (FR-035), second
+pass critiquing **divergence from the reference** rather than genericness
+(Constitution XIII as amended: generic is no longer a defect; differing from the
+reference is).
+
+Every figure below is an **output** — of `pnpm extract:tokens` for the values and
+of `tests/unit/contrast.test.ts` for the ratios. None is quoted from memory.
+
+---
+
+#### 1. Every extracted value against its reference coordinate
+
+| Token | Value | Source | Coordinate | Method |
+|---|---|---|---|---|
+| `--color-surface` | `#ffffff` | `oreder.png` | `[250,300,10,60]` | modal, 399/600 px — the gutter between two item cards |
+| `--color-surface-raised` | `#f6f8fa` | `oreder.png` | `[165,290,20,10]` | modal, corroborated at two further regions in both images |
+| `--color-ink` | `#0f0f0f` | `oreder.png` | `[155,206,60,14]` | darkest pixel in the "Foodies Menu" heading |
+| `--color-ink-muted` | `#6d727a` | `oreder.png` | `[168,330,60,8]` | darkest pixel in the "Lunch" micro-label, then AA-corrected |
+| `--color-accent` | `#00807c` | `oreder.png` | `[660,510,60,12]` | modal over the Place Order button, then AA-corrected |
+| `--color-primary-tint` | `#c1eae5` | `oreder.png` | `[200,150,40,20]` | modal, 782/800 px |
+| `--color-alert` | `#cc4109` | `oreder.png` | `[380,172,30,10]` | darkest pixel in the Wait List pill, then AA-corrected |
+| `--color-hairline` | `#f2f2f2` | `oreder.png` | `[140,290,8,20]` | darkest pixel on a scan crossing the plane edge |
+| `--radius-card` | `12px` | `oreder.png` | `[161,276,92]` | corner-arc, **unresolved** — brief governs |
+| `--radius-control` | `8px` | `oreder.png` | `[631,509,110]` | corner-arc, **unresolved** — brief governs |
+
+**Two things a reviewer should push on.**
+
+*The surface pair is inverted relative to the token names, and deliberately so.*
+The reference paints its **page** flat white and **recesses** its cards to
+`#f6f8fa`. `--color-surface-raised` is therefore darker than `--color-surface`,
+which reads wrong in a token list and is right on the screen. The alternative —
+swapping them so "raised" is lighter — would mean inverting the reference's two
+planes and then reporting that inversion as a nameable difference at gate 2 with
+no exclusion ID to classify it under. `contracts/tokens.md` is explicit that
+names are the contract and values are not, so the names stay and the values
+follow the reference. **This is the single most reversible decision in the gate;
+if it is rejected, only two lines change.**
+
+*Both radii are the brief's figures, not measurements.* The corner-arc scans
+returned per-row insets of `[1, 0, 0, 1, …]` for the card and `[2, 2, 3, 1, …]`
+for the button — at or below the 2px antialiasing floor of a 2× downscale. The
+honest reading is that the arcs are real and the downscale ate them, so
+`extracted-tokens.json` records `confidence: "low"` and the raw insets rather
+than a number the measurement did not produce. `--radius-pill` is not measured at
+all and says so: a pill is fully rounded by definition.
+
+---
+
+#### 2. Three declared divergences, all for contrast, all in the same direction
+
+The reference is a marketing mockup read close up on a good monitor. This runs on
+a cheap panel, at arm's length, at an angle, under fluorescent light, in a
+working kitchen. §1.2 of this plan says every ink-on-surface and ink-on-tint
+pairing clears WCAG AA at body size, and that the reference's low-contrast look
+is precisely where that check earns its keep. It did.
+
+| Token | Sampled | Clears | Corrected to | Now clears |
+|---|---|---|---|---|
+| `--color-ink-muted` | `#8f949d` | 3.21:1 as text on the raised plane | `#6d727a` | 4.55:1 |
+| `--color-accent` | `#1ba09c` | 2.66:1 under the white text the reference puts on it | `#00807c` | 4.80:1 |
+| `--color-alert` | `#ce430d` | 4.45:1 as text on the raised plane | `#cc4109` | 4.85:1 |
+
+Each was darkened along its own **OKLCH lightness** axis, hue and chroma held, by
+the least amount that clears the floor, and each is corrected against **every**
+pairing it appears in rather than the first one checked. Correcting the accent
+for white-on-teal alone would have produced a colour legible as a button and not
+as a label — worse than either failure alone, because it looks fixed. The raw
+samples are kept at `reference-accent-sampled` and siblings so the correction can
+be checked rather than merely asserted.
+
+**What this costs, stated plainly:** the teal is visibly deeper than the
+reference's. It is the most recognisable colour in the mockup and it has moved.
+That is a real, nameable difference and it will appear in every story-N
+comparison; it is classified under the accessibility exclusion rather than
+hidden. If the client wants the mockup's exact teal, the compliant route is to
+stop putting white text on it — not to lower the floor.
+
+---
+
+#### 3. The tint family against §1.3's arbitrary-assignment constraint
+
+§1.3 is the constraint that decides whether Story 2 holds: assignment is
+arbitrary with respect to category meaning, so **every tint must read acceptably
+behind any category name**. The failure mode is not ugliness — it is one
+arbitrary category reading as an error state and another as a disabled control,
+with which category got which decided by a hash nobody chose.
+
+The reference supplies three tints. The family is eight, and it was **built to
+that constraint rather than to the three**:
+
+| Tint | Hue | L\* | Own ink | `--color-ink` |
+|---|---|---|---|---|
+| peach | 27.1° *(sampled)* | 89.3 | 4.52:1 | 14.58:1 |
+| sand | 80.5° | 89.8 | 4.51:1 | 14.76:1 |
+| sage | 133.9° | 90.2 | 4.56:1 | 14.93:1 |
+| mint | 187.4° *(sampled)* | 90.4 | 4.58:1 | 14.99:1 |
+| sky | 231.4° | 90.0 | 4.57:1 | 14.85:1 |
+| iris | 275.4° | 89.5 | 4.52:1 | 14.66:1 |
+| lavender | 319.5° *(sampled)* | 89.3 | 4.52:1 | 14.57:1 |
+| rose | 353.3° | 89.2 | 4.52:1 | 14.54:1 |
+
+Lightness spans **1.2 L\*** across the whole family, and the five added hues are
+**placed, not picked** — distributed into the arcs the three sampled hues leave,
+greedily by widest current spacing, so the minimum separation between any two
+members is maximised. The floor is asserted at 24°; the family achieves 33.8°.
+
+Three specifics worth a reviewer's attention:
+
+- **The arithmetic runs in OKLCH, and that is the decision that makes the table
+  above possible.** HSL "lightness" is not perceptual: a family laid out at
+  constant HSL L and S has a yellow that shouts and a blue that vanishes, which
+  is exactly the uneven-weight failure §1.3 warns about, arrived at while
+  believing the opposite.
+- **No name in the family carries a state meaning.** `rose` and `sand` are
+  colours. A `red` or a `grey` in this list would make an arbitrary category
+  read as an alert or as disabled by its name alone, before any pixel is drawn.
+- **Each tint's ink is derived per tint, not shared.** A single shared ink would
+  hold today and break the first time a tint is added. The per-tint derivation
+  makes the pairing hold by construction — including for members added later,
+  which is the case that actually bites.
+
+---
+
+#### 4. The R1 type-family question: **resolved in the brief's favour**
+
+research.md R1 flagged this as load-bearing and to be settled before any font
+file was committed: *Rubik's published subsets are Latin, Latin-Extended,
+Cyrillic, Cyrillic-Extended and Hebrew, and Arabic is not among them.*
+
+**Inspected, and Arabic is there.** The shipped family carries an `arabic` subset
+covering `U+0600–06FF`, `U+0750–077F`, `U+0870–08FF`, `U+FB50–FDFF` and
+`U+FE70–FEFC` — the ranges FR-025 asks for — at ~17KB per weight, under SIL OFL
+1.1, at four weights. R1's contingency (Rubik for Latin plus an Arabic companion,
+declared as a divergence here) is **not taken**. Feature 001's Alexandria and
+Readex Pro are retired from the surface.
+
+**One type divergence remains, and it is a different one from the one R1
+predicted.** `--font-numeric` stays **Vazirmatn**, so the brief's single family
+becomes two. This is not a legibility rescue — Rubik's digits are good. It is a
+refusal to re-open a settled requirement for no gain: FR-005's unambiguous-digit
+clause was solved with Vazirmatn and is verified by `western-digits`, and the
+numeric face sets the width of every figure on every screen, which is precisely
+what `layout-shift.spec.ts` and `viewport-fit.spec.ts` assert the absence of
+movement in. **Approve or reject it here.** If rejected, the change is one token
+and a re-run of those two specs.
+
+---
+
+#### 5. Each register scale against Constitution XI
+
+| | Till (XI-a) | Admin (XI-b) | Provenance |
+|---|---|---|---|
+| `--register-card-min` | **90px** | 98px | till: FR-013 floor · admin: the reference's card shorter side, measured |
+| `--register-button-block` | **60px** | 40px | till: FR-013 floor · admin: reference measures 36px, raised to XI-b's figure |
+| `--register-gutter` | 36px | 24px | admin: measured · till: 24 × (60 ÷ 40) |
+| `--register-control-pad` | 16px | 12px | a quarter of each button block, to the spacing scale |
+| `--register-text-step` | 1 | 0.875 | ratios, not measurements — stated as such |
+
+The admin column is Constitution XI-b — *"the reference's density, applied
+directly"* — and every figure in it is measured or is the Constitution's own.
+The till column is **not**, and the plan is deliberate about why: XI-a says in as
+many words that *"the reference's density is explicitly NOT applied here."* A
+touch floor is a requirement, and `extracted-tokens.json` records each till
+figure as `NOT extracted` with the reference figure it overrides beside it.
+Recording a requirement as an observation would be a lie about where the number
+came from, and it is the kind of lie that survives review.
+
+The one figure that is neither measured nor a floor is the till gutter, and it is
+derived rather than chosen: the reference's 24px scaled by the ratio between the
+two registers' button floors, so density relaxes by exactly the factor the
+controls grow.
+
+---
+
+#### 6. What this critique is NOT claiming
+
+- **No component code has been written.** FR-037 blocks it until the status line
+  above reads `APPROVED`, and the only `src/` files this pass touched are
+  `theme.css`, `categoryTint.ts`, and `categoryStyle.ts`'s bridge — the token
+  surface itself and the derivation that reads it.
+- **The radii are unverified against the reference.** They are the brief's, and
+  the first real check on them is the gate 2 comparison, where a 12px card sits
+  beside the reference's card at the same size.
+- **The shadow is specified, not observed.** The reference separates its planes
+  by the fill step and a hairline; no shadow is measurable on either image. If
+  the intent was no shadow at all, that is a one-token change and this is the
+  moment to say so.
 
 ### Gate 2 critique — item card and till screen
 

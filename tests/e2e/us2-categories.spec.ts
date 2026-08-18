@@ -124,24 +124,41 @@ test('a deactivated category leaves the till band (FR-025)', async ({ page }) =>
 test('the category form previews the plate the till will use (§A.1.5)', async ({
   page,
 }) => {
+  /*
+   * T034 (feature 003) — UPDATED to the new mechanism, not deleted (FR-032,
+   * SC-010). What the preview PROMISES is unchanged and is still the point of
+   * the test: an administrator sees the plate the till will actually show, at
+   * the moment they create the category, rather than discovering it at the
+   * till.
+   *
+   * What changed is what there was to discover. Feature 001 had eight
+   * hand-assigned ramp entries and a neutral fallback for everything else, so
+   * `data-ramped` answered a real question — "will this category get a colour,
+   * or the grey plate?" — and the two branches were worth asserting separately.
+   * `tintForCategory` answers for every possible key, so there is no fallback
+   * branch left and no question to answer. The attribute now names WHICH tint,
+   * which is the only thing still variable.
+   */
   await openCategories(page);
 
-  // A seeded id has its own ramp entry.
+  const preview = page.locator('[data-figure="category-preview"]');
+
+  // A seeded id.
   await page.locator('[data-control="open-grills"]').click();
-  await expect(page.locator('[data-figure="category-preview"]')).toHaveAttribute(
-    'data-ramped',
-    'true',
-  );
+  await expect(preview).toHaveAttribute('data-tint', /^[a-z]+$/);
+  const seeded = await preview.getAttribute('data-tint');
 
   await page.locator('[data-action="cancel-category"]').click();
 
-  // A NEW category does not, and the form says so at the moment of creation
-  // rather than letting it be discovered at the till.
+  // A NEW category, which under feature 001 would have shown the fallback.
   await page.locator('[data-action="new-category"]').click();
-  const preview = page.locator('[data-figure="category-preview"]');
-  await expect(preview).toHaveAttribute('data-ramped', 'false');
+  await expect(preview).toHaveAttribute('data-tint', /^[a-z]+$/);
 
-  // Whatever it resolves to, it is a real colour and not an unresolved var.
+  // Whatever either resolves to, it is a real colour and not an unresolved var
+  // — the assertion that was true before this change and is true after it.
+  for (const state of [seeded, await preview.getAttribute('data-tint')]) {
+    expect(state, 'the preview names no tint at all').toBeTruthy();
+  }
   const background = await preview.evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(background).not.toBe('rgba(0, 0, 0, 0)');
 });

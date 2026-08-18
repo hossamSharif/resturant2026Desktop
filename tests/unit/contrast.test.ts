@@ -2,24 +2,40 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
-import { SEEDED_CATEGORY_IDS } from '../../src/fixtures/types';
+import { TINT_NAMES } from '../../src/lib/categoryTint';
 
 /*
- * The contrast contract (FR-049, SC-011, contracts/tokens.md).
+ * T022 — the contrast contract (FR-014, SC-011, design-plan-003.md §1.2).
  *
- * design-plan.md quotes a WCAG ratio beside almost every colour it names. This
- * suite is what makes those numbers true: it re-derives each one from
- * theme.css and fails if a value drifts below the floor the plan claimed for
- * it. The ratios in the plan are outputs of this file, not assertions in prose.
+ * design-plan-003.md quotes a WCAG ratio beside almost every colour it names.
+ * This suite is what makes those numbers true: it re-derives each one from
+ * `theme.css` and fails if a value drifts below the floor. **The ratios in the
+ * plan are outputs of this file, never assertions in prose** — a figure written
+ * by hand beside a colour is a figure that stops being true the first time the
+ * colour moves, silently.
  *
- * Why it matters more here than on a web page: FR-049 asks for legibility at
- * arm's length, at an angle, under fluorescent light, on a cheap low-contrast
- * panel. None of that is measurable in CI. What IS measurable is the headroom
- * above AA, so the floors below are deliberately set above AA where the design
- * claims margin — the margin is the requirement.
+ * ---------------------------------------------------------------------------
+ * Why this matters MORE under feature 003 than it did under feature 001.
  *
- * Reads theme.css as text, like tokens.test.ts, and for the same reason: the
- * stylesheet is the contract, and this suite has no DOM.
+ * Feature 001 invented a high-contrast direction — near-black on off-white,
+ * saturated plates with knocked-out bone text — so contrast was never in doubt
+ * and this suite mostly guarded margin. Feature 003 adopts a reference whose
+ * whole character is SOFT and LOW-CONTRAST: pale tints, a near-white raised
+ * plane, grey micro-labels. That is the look, it is the requirement, and it is
+ * one careless step from illegible on the hardware this actually runs on — a
+ * cheap panel, at arm's length, at an angle, under fluorescent light, in a
+ * kitchen.
+ *
+ * So this is the check that decides whether the redesign can be adopted as
+ * drawn. Three of the reference's own colours could not be: `--color-ink-muted`
+ * cleared 3.21:1 where the text sits, and `--color-accent` cleared 2.66:1 under
+ * the white text the reference puts on it. Both were darkened by the least
+ * amount that clears AA, hue and chroma held, and both are recorded as declared
+ * divergences in `extracted-tokens.json` with the raw sample kept beside them.
+ * This suite is what found them, and it is what will find the next one.
+ *
+ * Reads `theme.css` as text, like tokens.test.ts, and for the same reason: the
+ * stylesheet is the contract and this suite has no DOM.
  */
 
 const THEME = readFileSync(
@@ -62,7 +78,7 @@ function ratio(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** CIE L*, the perceptual lightness the plan's ramp ladder is expressed in. */
+/** CIE L*, the perceptual lightness the tint family's evenness is stated in. */
 function lstar(hex: string): number {
   const y = luminance(hex);
   return y <= 216 / 24389 ? y * (24389 / 27) : Math.cbrt(y) * 116 - 16;
@@ -75,130 +91,250 @@ const RAISED = colour('surface-raised');
 const INK = colour('ink');
 const MUTED = colour('ink-muted');
 const ACCENT = colour('accent');
+const PRIMARY_TINT = colour('primary-tint');
 const ALERT = colour('alert');
+const HAIRLINE = colour('hairline');
 
-/** WCAG AA floors. */
-const AA_TEXT = 4.5;
-const AA_NON_TEXT = 3;
+/** Both grounds. Every ink pairing has to hold on each of them, not on one. */
+const GROUNDS: [string, string][] = [
+  ['surface', SURFACE],
+  ['surface-raised', RAISED],
+];
 
-describe('the core palette clears its floors on both surfaces', () => {
-  it.each([
-    ['surface', SURFACE],
-    ['surface-raised', RAISED],
-  ])('primary ink is legible with margin on %s', (_name, ground) => {
-    // The plan claims ~3x the AA floor rather than AA itself, because FR-049's
-    // cheap-panel bar is a headroom requirement, not a ratio requirement.
-    expect(ratio(INK, ground)).toBeGreaterThanOrEqual(12);
+/** WCAG AA at body size. A floor, not a target. */
+const AA = 4.5;
+/** WCAG AA for large text — the change figure, the section headings. */
+const AA_LARGE = 3;
+
+/* ===========================================================================
+ * 1 — The core palette on both grounds
+ * ======================================================================== */
+
+describe('every ink clears AA on both surfaces', () => {
+  it.each(GROUNDS)('--color-ink on --color-%s', (_name, ground) => {
+    expect(ratio(INK, ground)).toBeGreaterThanOrEqual(AA);
   });
 
-  it.each([
-    ['surface', SURFACE],
-    ['surface-raised', RAISED],
-  ])('muted ink clears AA body text on %s', (_name, ground) => {
-    expect(ratio(MUTED, ground)).toBeGreaterThanOrEqual(AA_TEXT);
+  it.each(GROUNDS)('--color-ink-muted on --color-%s', (_name, ground) => {
+    // The one that failed as sampled. The reference's #8f949d cleared 3.21:1
+    // on the raised plane; this is what the correction bought.
+    expect(ratio(MUTED, ground)).toBeGreaterThanOrEqual(AA);
   });
 
-  it.each([
-    ['surface', SURFACE],
-    ['surface-raised', RAISED],
-  ])('the focus ring is visible on %s', (_name, ground) => {
-    // FR-033: the ring lands on a surface, never on a plate, because
-    // outline-offset puts it outside the element it rings.
-    expect(ratio(ACCENT, ground)).toBeGreaterThanOrEqual(AA_NON_TEXT);
+  it.each(GROUNDS)('--color-accent as text on --color-%s', (_name, ground) => {
+    expect(ratio(ACCENT, ground)).toBeGreaterThanOrEqual(AA);
   });
 
-  it('knocks the change figure out of the underpayment fill', () => {
-    // FR-030: on underpayment the whole window fills with --color-alert and the
-    // figure is knocked out in --color-surface. That pairing is the one place
-    // two non-ink colours meet as text and ground.
-    expect(ratio(SURFACE, ALERT)).toBeGreaterThanOrEqual(AA_TEXT);
-  });
-
-  it('shows the change window as a recession rather than a tint', () => {
-    // design-plan.md §4: the window is an aperture cut through the slab. On a
-    // light ground that is a large step, and the size of the step is the whole
-    // reason the signature element reads from across the room.
-    expect(ratio(INK, RAISED)).toBeGreaterThanOrEqual(12);
-  });
-
-  it('keeps the two surfaces a step apart without a luminance jump', () => {
-    // Small on purpose (design-plan.md §1): a large jump would make the panel
-    // compete with the category plates for attention.
-    const step = ratio(RAISED, SURFACE);
-    expect(step).toBeGreaterThan(1);
-    expect(step).toBeLessThan(1.35);
-  });
-
-  it('keeps the counter cool rather than cream (FR-044 default #1)', () => {
-    // The separation from cream-and-terracotta is narrow and load-bearing, so
-    // it is asserted rather than trusted: the ground's blue channel must not
-    // fall below its red channel, which is what warming toward cream does.
-    const [r, , b] = channels(SURFACE);
-    expect(b).toBeGreaterThanOrEqual(r);
+  it.each(GROUNDS)('--color-alert as text on --color-%s', (_name, ground) => {
+    // Voids, a short drawer, a refusal. Being read wrongly here costs money.
+    expect(ratio(ALERT, ground)).toBeGreaterThanOrEqual(AA);
   });
 });
 
-describe('every category plate is legible against its ink and its ground', () => {
-  it.each([...SEEDED_CATEGORY_IDS])('%s clears AA against its own ink', (id) => {
-    const plate = colour(`cat-${id}`);
-    const ink = colour(`cat-${id}-ink`);
-    // The image-less card (FR-019) sets a large Arabic name directly on the
-    // plate, so this pairing carries real text, not decoration.
-    expect(ratio(plate, ink)).toBeGreaterThanOrEqual(AA_TEXT);
+describe('every filled control clears AA with the text it carries', () => {
+  it('knocks white text out of the accent fill', () => {
+    // The reference's own pattern: the primary action is white on teal. The
+    // sampled teal cleared 2.66:1, which is why --color-accent is darkened.
+    expect(ratio(SURFACE, ACCENT)).toBeGreaterThanOrEqual(AA);
   });
 
-  it.each([...SEEDED_CATEGORY_IDS])('%s holds an edge against the counter', (id) => {
-    // Revision 2's replacement for the lost two-tier cue: on a light ground
-    // every plate separates hard from the ground, so the boundary between two
-    // adjacent plates is legible even when their hues are close. A plate that
-    // drifts light enough to fail this has become a pastel chip, which is the
-    // named failure mode in design-plan.md §5.
-    expect(ratio(colour(`cat-${id}`), SURFACE)).toBeGreaterThanOrEqual(AA_TEXT);
+  it('knocks white text out of the alert fill', () => {
+    expect(ratio(SURFACE, ALERT)).toBeGreaterThanOrEqual(AA);
+  });
+
+  it('carries ink, not white, on the primary tint', () => {
+    // --color-primary-tint is the active nav item and the active chip fill. It
+    // is pale, so it takes dark text; white on it would be unreadable and the
+    // figures below say so rather than the comment claiming it.
+    expect(ratio(INK, PRIMARY_TINT)).toBeGreaterThanOrEqual(AA);
+    expect(ratio(SURFACE, PRIMARY_TINT)).toBeLessThan(AA);
+  });
+
+  it('shows the accent-filled count badge against the primary tint', () => {
+    /*
+     * contract §1.1: the active category chip is FILLED with
+     * --color-primary-tint and its count badge turns --color-accent teal. The
+     * badge is a teal fill sitting on the mint chip, carrying white digits —
+     * so what has to hold is white-on-accent (asserted above) and the badge
+     * being visibly a different object from the chip under it.
+     *
+     * AA_LARGE rather than AA: this is a filled shape against a filled shape,
+     * which is the 3:1 non-text floor, not a text pairing.
+     */
+    expect(ratio(ACCENT, PRIMARY_TINT)).toBeGreaterThanOrEqual(AA_LARGE);
+  });
+
+  it('does NOT sanction the muted ink on the primary tint', () => {
+    /*
+     * --color-ink-muted on --color-primary-tint clears 3.73:1, which is below
+     * the body-size floor. The mint is pale and the muted ink is deliberately
+     * quiet; the two together are quiet twice.
+     *
+     * This is written as an assertion rather than as a comment because a
+     * limitation nobody can fail is a limitation somebody will walk into. The
+     * pairing is not a defect — it is simply not one of the designed pairings,
+     * and the active chip carries --color-ink or --color-accent instead. If a
+     * future change makes it clear the floor, this test fails and the pairing
+     * is re-opened deliberately rather than drifting into use.
+     */
+    expect(ratio(MUTED, PRIMARY_TINT)).toBeLessThan(AA);
   });
 });
 
-describe('the ramp stays a laddered set of distinct saturated fields', () => {
-  const plates = SEEDED_CATEGORY_IDS.map((id) => ({ id, hex: colour(`cat-${id}`) }));
+/* ===========================================================================
+ * 2 — The tint family (design-plan-003.md §1.3)
+ * ======================================================================== */
 
-  it('gives no two plates the same lightness', () => {
-    // Hue alone fails first under a bad viewing angle and under red-green
-    // colour vision deficiency, so lightness must carry a share. This is the
-    // weakest claim in revision 2 and it is asserted at its actual value
-    // rather than at an aspirational one — see design-plan.md §5.1.
-    const sorted = [...plates].sort((a, b) => lstar(a.hex) - lstar(b.hex));
-    for (let i = 1; i < sorted.length; i += 1) {
-      const gap = lstar(sorted[i]!.hex) - lstar(sorted[i - 1]!.hex);
-      expect(gap, `${sorted[i - 1]!.id} and ${sorted[i]!.id} share a lightness`).toBeGreaterThan(0);
+describe('every category tint is legible with its own ink', () => {
+  it.each([...TINT_NAMES])('--color-tint-%s clears AA against its paired ink', (name) => {
+    expect(
+      ratio(colour(`tint-${name}`), colour(`tint-${name}-ink`)),
+    ).toBeGreaterThanOrEqual(AA);
+  });
+
+  it.each([...TINT_NAMES])('--color-tint-%s takes --color-ink as well', (name) => {
+    // The paired ink is the designed pairing, but an item name or a price will
+    // land on a tint in --color-ink somewhere. It has to hold there too.
+    expect(ratio(colour(`tint-${name}`), INK)).toBeGreaterThanOrEqual(AA);
+  });
+
+  it.each([...TINT_NAMES])('--color-tint-%s stays visible against both grounds', (name) => {
+    // Not a legibility floor — a tint is a field, not text — but a tint that
+    // cannot be told from the surface behind it is a tint that does no work.
+    // 1.05 is a deliberately low bar: these ARE pale by design (X-1).
+    const tint = colour(`tint-${name}`);
+    for (const [, ground] of GROUNDS) {
+      expect(ratio(tint, ground)).toBeGreaterThan(1.05);
+    }
+  });
+});
+
+describe('the tint family is evenly weighted, which is what makes arbitrary assignment safe', () => {
+  /*
+   * design-plan-003.md §1.3: `tintForCategory` assigns arbitrarily with respect
+   * to what a category means, so EVERY tint eventually sits behind every kind
+   * of category name. A family containing one strong tint and one pale one
+   * would make one arbitrary category read as an alert and another as disabled
+   * — and which category got which would be a hash result nobody chose.
+   *
+   * Evenness is therefore a correctness property of the family, not a matter of
+   * taste, and it is asserted rather than asserted-in-prose.
+   */
+  const lightnesses = TINT_NAMES.map((name) => lstar(colour(`tint-${name}`)));
+
+  it('holds every tint within a narrow lightness band', () => {
+    const spread = Math.max(...lightnesses) - Math.min(...lightnesses);
+    expect(
+      spread,
+      `tint lightness spans ${spread.toFixed(1)} L* — ` +
+        TINT_NAMES.map((n, i) => `${n} ${lightnesses[i]!.toFixed(1)}`).join(', '),
+    ).toBeLessThan(4);
+  });
+
+  it('keeps every tint in the pale register the reference set', () => {
+    for (const [i, name] of TINT_NAMES.entries()) {
+      expect(lightnesses[i]!, `${name} is outside the pale register`).toBeGreaterThan(85);
+      expect(lightnesses[i]!, `${name} is outside the pale register`).toBeLessThan(95);
     }
   });
 
-  it('keeps every plate inside the single dark tier', () => {
-    // Bounded below by chroma collapse and above by the bone-ink floor. A plate
-    // outside this band is either mud or a tint.
-    for (const { id, hex } of plates) {
-      const l = lstar(hex);
-      expect(l, `${id} is too dark to read as a lit plate`).toBeGreaterThan(25);
-      expect(l, `${id} has lightened into a tint`).toBeLessThan(55);
-    }
+  it('gives no two tints the same colour', () => {
+    const values = TINT_NAMES.map((name) => colour(`tint-${name}`));
+    expect(new Set(values).size).toBe(TINT_NAMES.length);
   });
 
-  it('keeps the accent hue out of the ramp (the reserved band)', () => {
-    // design-plan.md §1: 170-190 deg belongs to --color-accent, so the accent
-    // can never be mistaken for a category.
-    const hue = (hex: string) => {
-      const [r, g, b] = channels(hex);
-      const max = Math.max(r, g, b);
-      const delta = max - Math.min(r, g, b);
-      if (delta === 0) return 0;
-      const sector =
-        max === r ? ((g - b) / delta) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
-      return ((sector * 60) % 360 + 360) % 360;
+  it('holds every tint ink within a narrow lightness band too', () => {
+    // The inks are derived per tint, so they could drift apart even where the
+    // tints do not. A category whose label is visibly darker than its
+    // neighbour's reads as emphasis nobody intended.
+    const inks = TINT_NAMES.map((name) => lstar(colour(`tint-${name}-ink`)));
+    expect(Math.max(...inks) - Math.min(...inks)).toBeLessThan(6);
+  });
+});
+
+/* ===========================================================================
+ * 3 — The two planes, and the hairline that separates them
+ * ======================================================================== */
+
+describe('the surface pair reads as two planes without shouting', () => {
+  it('keeps the two surfaces a step apart', () => {
+    const step = ratio(SURFACE, RAISED);
+    expect(step, 'the two surfaces are indistinguishable').toBeGreaterThan(1.01);
+    expect(step, 'the two surfaces read as two materials, not one lit twice').toBeLessThan(1.3);
+  });
+
+  it('pairs the hairline with the shadow rather than replacing it', () => {
+    // The reference has no darker rule anywhere. A hairline that read as a
+    // border would be a different design — the separation is carried by the
+    // fill step, and this is only the edge on it.
+    expect(ratio(HAIRLINE, SURFACE)).toBeLessThan(1.5);
+  });
+
+  it('keeps the focus ring on the accent, which clears both grounds', () => {
+    // The ring is offset onto the ground rather than the element, so its
+    // contrast is predictable wherever it lands (FR-022).
+    expect(declaredValue('focus-ring-color')).toBe('var(--color-accent)');
+    for (const [, ground] of GROUNDS) {
+      expect(ratio(ACCENT, ground)).toBeGreaterThanOrEqual(AA_LARGE);
+    }
+  });
+});
+
+/* ===========================================================================
+ * 4 — The figures the plan quotes, emitted as output
+ * ======================================================================== */
+
+describe('the derived figures design-plan-003.md §1.2 cites', () => {
+  it('reports the palette table', () => {
+    // Not an assertion — a printout. These are the numbers the gate 1 critique
+    // quotes, and they are produced here so that the critique cites a computed
+    // figure rather than a remembered one.
+    const table = {
+      'ink on surface': ratio(INK, SURFACE).toFixed(2),
+      'ink on raised': ratio(INK, RAISED).toFixed(2),
+      'ink-muted on surface': ratio(MUTED, SURFACE).toFixed(2),
+      'ink-muted on raised': ratio(MUTED, RAISED).toFixed(2),
+      'accent on surface': ratio(ACCENT, SURFACE).toFixed(2),
+      'white on accent': ratio(SURFACE, ACCENT).toFixed(2),
+      'white on alert': ratio(SURFACE, ALERT).toFixed(2),
+      'ink on primary-tint': ratio(INK, PRIMARY_TINT).toFixed(2),
+      'surface step': ratio(SURFACE, RAISED).toFixed(3),
     };
-    expect(hue(ACCENT)).toBeGreaterThanOrEqual(170);
-    expect(hue(ACCENT)).toBeLessThanOrEqual(190);
-    for (const { id, hex } of plates) {
-      const h = hue(hex);
-      expect(h < 170 || h > 190, `${id} sits in the reserved accent hue band`).toBe(true);
-    }
+    expect(table).toMatchInlineSnapshot(`
+      {
+        "accent on surface": "4.80",
+        "ink on primary-tint": "14.76",
+        "ink on raised": "18.01",
+        "ink on surface": "19.17",
+        "ink-muted on raised": "4.55",
+        "ink-muted on surface": "4.84",
+        "surface step": "1.065",
+        "white on accent": "4.80",
+        "white on alert": "4.85",
+      }
+    `);
+  });
+
+  it('reports the tint table', () => {
+    const table = Object.fromEntries(
+      TINT_NAMES.map((name) => [
+        name,
+        `L* ${lstar(colour(`tint-${name}`)).toFixed(1)} · ` +
+          `own ink ${ratio(colour(`tint-${name}`), colour(`tint-${name}-ink`)).toFixed(2)}:1 · ` +
+          `--color-ink ${ratio(colour(`tint-${name}`), INK).toFixed(2)}:1`,
+      ]),
+    );
+    expect(table).toMatchInlineSnapshot(`
+      {
+        "iris": "L* 89.5 · own ink 4.52:1 · --color-ink 14.66:1",
+        "lavender": "L* 89.3 · own ink 4.52:1 · --color-ink 14.57:1",
+        "mint": "L* 90.4 · own ink 4.58:1 · --color-ink 14.99:1",
+        "peach": "L* 89.3 · own ink 4.52:1 · --color-ink 14.58:1",
+        "rose": "L* 89.2 · own ink 4.52:1 · --color-ink 14.54:1",
+        "sage": "L* 90.2 · own ink 4.56:1 · --color-ink 14.93:1",
+        "sand": "L* 89.8 · own ink 4.51:1 · --color-ink 14.76:1",
+        "sky": "L* 90.0 · own ink 4.57:1 · --color-ink 14.85:1",
+      }
+    `);
   });
 });

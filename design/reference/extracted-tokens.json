@@ -1,6 +1,6 @@
 {
   "color-accent": {
-    "value": "#1BA09C",
+    "value": "#00807C",
     "source": "oreder.png",
     "at": [
       660,
@@ -8,23 +8,12 @@
       60,
       12
     ],
-    "method": "modal over the region [x, y, w, h] — 120/720 px",
-    "note": "The reference's teal, from the Place Order button. The same value backs the app logo and the admin add-new plus.",
-    "corroborated": [
-      {
-        "source": "manage.png",
-        "at": [
-          160,
-          510,
-          100,
-          14
-        ],
-        "value": "#1BA09C"
-      }
-    ]
+    "method": "derived from the sampled #1BA09C, which clears only 3.01:1 at its worst as a fill carrying white text, and as text on both surfaces, and so fails WCAG AA at body size. Darkened along its own OKLCH lightness axis in 0.005 steps, hue and chroma held, by the 21 step(s) the most demanding of those pairings needed — clearing 4.50:1 at its worst afterwards.",
+    "note": "A DECLARED DIVERGENCE from the reference, for gate 1. The sampled value is kept at reference-accent-sampled.",
+    "divergence": "contrast"
   },
   "color-alert": {
-    "value": "#CE430D",
+    "value": "#CC4109",
     "source": "oreder.png",
     "at": [
       380,
@@ -32,8 +21,9 @@
       30,
       10
     ],
-    "method": "darkest over the region [x, y, w, h] — darkest at 399,180",
-    "note": "The \"Wait List\" status pill, whose extent (x 380..409, y 172..181) was scanned before the box was written. Darkest rather than modal: the pill is 30×10 reference pixels carrying white text, so most of it is antialiasing between the fill and the glyphs — and every one of those blends is lighter than the fill, which makes the darkest pixel the fill itself. A modal over the same box returns whichever blend happened to repeat most."
+    "method": "derived from the sampled #CE430D, which clears only 4.45:1 at its worst as a fill carrying white text (the reference's Wait List pill) and as text on both surfaces. It is the variance and void colour, where being read wrongly costs money rather than looks, and so fails WCAG AA at body size. Darkened along its own OKLCH lightness axis in 0.005 steps, hue and chroma held, by the 1 step(s) the most demanding of those pairings needed — clearing 4.56:1 at its worst afterwards.",
+    "note": "A DECLARED DIVERGENCE from the reference, for gate 1. The sampled value is kept at reference-alert-sampled.",
+    "divergence": "contrast"
   },
   "color-hairline": {
     "value": "#F2F2F2",
@@ -72,7 +62,7 @@
     "note": "Primary text, from the \"Foodies Menu\" section heading — the largest dark run on either reference."
   },
   "color-ink-muted": {
-    "value": "#71767F",
+    "value": "#6D727A",
     "source": "oreder.png",
     "at": [
       168,
@@ -80,8 +70,8 @@
       60,
       8
     ],
-    "method": "derived from the sampled #8F949D, which clears only 3.05:1 against #FFFFFF and so fails WCAG AA at body size. Darkened along its own OKLCH lightness axis in 0.005 steps, hue and chroma held, until it cleared 4.5:1 — 20 step(s), 4.57:1.",
-    "note": "A DECLARED DIVERGENCE from the reference, for gate 1. The reference is a marketing mockup read on a good monitor; this runs on a cheap panel at arm’s length under fluorescent light. design-plan-003.md §1.2 says every ink-on-surface pairing clears AA and that the reference’s low-contrast look is exactly where that check earns its keep. The sampled value is kept at reference-ink-muted-sampled.",
+    "method": "derived from the sampled #8F949D, which clears only 2.86:1 at its worst as text on the darker of the two surfaces (#F6F8FA), and so fails WCAG AA at body size. Darkened along its own OKLCH lightness axis in 0.005 steps, hue and chroma held, by the 23 step(s) the most demanding of those pairings needed — clearing 4.55:1 at its worst afterwards.",
+    "note": "A DECLARED DIVERGENCE from the reference, for gate 1. The sampled value is kept at reference-ink-muted-sampled.",
     "divergence": "contrast"
   },
   "color-primary-tint": {
@@ -305,6 +295,63 @@
     "at": null,
     "method": "the tint's own hue and chroma darkened along OKLCH lightness in 0.005 steps until it cleared 4.5:1 against the tint — 82 step(s), 4.57:1. Derived per tint rather than shared, so the pairing holds by construction on every member of the family including any added later."
   },
+  "focus-ring-offset": {
+    "value": "3px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. The offset is what keeps the ring on the ground rather than on the tint, which is what makes its contrast predictable.",
+    "confidence": "retained"
+  },
+  "focus-ring-width": {
+    "value": "3px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. FR-022 requires a visible keyboard focus indicator on every interactive control. The reference is a mouse-and-monitor mockup and shows none.",
+    "confidence": "retained"
+  },
+  "font-body": {
+    "value": "\"Rubik\", sans-serif",
+    "source": "design-brief.md line 104",
+    "at": null,
+    "method": "named by the brief rather than extracted. The same family. The reference sets its display and body text in one face at different weights.",
+    "confidence": "specified"
+  },
+  "font-display": {
+    "value": "\"Rubik\", sans-serif",
+    "source": "design-brief.md line 104",
+    "at": null,
+    "method": "named by the brief rather than extracted. A typeface cannot be identified from a 2× downscale, and it does not need to be: the brief names one. Arabic coverage verified in the shipped woff2 (research R1).",
+    "confidence": "specified"
+  },
+  "font-numeric": {
+    "value": "\"Vazirmatn\", sans-serif",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, and a DECLARED DIVERGENCE from the brief for gate 1: the brief names one family and this keeps a second for digits alone. Not a legibility rescue — Rubik’s digits are good. A refusal to re-open a settled requirement for no gain: FR-005’s unambiguous-digit clause was solved with Vazirmatn and is verified by western-digits and the FR-028 change-due ratio, and swapping the numeric face changes the width of every figure on every screen — which is precisely what layout-shift.spec.ts and viewport-fit.spec.ts assert the absence of.",
+    "divergence": "type family",
+    "confidence": "retained"
+  },
+  "motion-confirm": {
+    "value": "140ms",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. One kind of motion is permitted: confirming an action. A duration is not visible in a still image.",
+    "confidence": "retained"
+  },
+  "print-ink": {
+    "value": "#000000",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. The two physical states of a thermal dot. Unchanged by this feature.",
+    "confidence": "retained"
+  },
+  "print-paper": {
+    "value": "#ffffff",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. FR-025 and Constitution IX: the receipt renders to thermal paper, not to the screen token surface, and this feature leaves it untouched.",
+    "confidence": "retained"
+  },
   "radius-card": {
     "value": "12px",
     "source": "oreder.png",
@@ -335,6 +382,42 @@
     "at": null,
     "method": "not measured. A pill is fully rounded by definition — the segmented payment row and the count badges in both references are capsules, whose radius is half their own height rather than a scale value.",
     "confidence": "definitional"
+  },
+  "reference-accent-sampled": {
+    "value": "#1BA09C",
+    "source": "oreder.png",
+    "at": [
+      660,
+      510,
+      60,
+      12
+    ],
+    "method": "modal over the region [x, y, w, h] — 120/720 px",
+    "note": "The reference's teal, from the Place Order button. The same value backs the app logo and the admin add-new plus.",
+    "corroborated": [
+      {
+        "source": "manage.png",
+        "at": [
+          160,
+          510,
+          100,
+          14
+        ],
+        "value": "#1BA09C"
+      }
+    ]
+  },
+  "reference-alert-sampled": {
+    "value": "#CE430D",
+    "source": "oreder.png",
+    "at": [
+      380,
+      172,
+      30,
+      10
+    ],
+    "method": "darkest over the region [x, y, w, h] — darkest at 399,180",
+    "note": "The \"Wait List\" status pill, whose extent (x 380..409, y 172..181) was scanned before the box was written. Darkest rather than modal: the pill is 30×10 reference pixels carrying white text, so most of it is antialiasing between the fill and the glyphs — and every one of those blends is lighter than the fill, which makes the darkest pixel the fill itself. A modal over the same box returns whichever blend happened to repeat most."
   },
   "reference-gutter": {
     "value": "24px",
@@ -456,5 +539,471 @@
     ],
     "method": "modal over the region [x, y, w, h] — 776/800 px",
     "note": "Order-line card 2."
+  },
+  "register-admin-button-block": {
+    "value": "40px",
+    "method": "the reference's primary button measures 36px on its block axis. Constitution XI-b sets the administrative register at ~40px, so the measured figure is raised to it. A floor is a requirement, not an observation.",
+    "source": "oreder.png",
+    "at": null
+  },
+  "register-admin-card-min": {
+    "value": "98px",
+    "method": "the shorter side of the reference's item card, 98px — the reference's density applied directly (FR-016, Constitution XI-b).",
+    "source": "oreder.png",
+    "at": null
+  },
+  "register-admin-control-pad": {
+    "value": "12px",
+    "method": "a quarter of the admin button block (40 ÷ 4 = 10), rounded up to the nearest step of the spacing scale.",
+    "source": "oreder.png",
+    "at": null
+  },
+  "register-admin-gutter": {
+    "value": "24px",
+    "method": "the reference's measured item-grid gutter, applied directly.",
+    "source": "oreder.png",
+    "at": null
+  },
+  "register-admin-text-step": {
+    "value": "0.875",
+    "method": "NOT extracted — a ratio, not a measurement. One step down (−12.5%), which is the reference's denser administrative type without dropping any role below the body size the contrast test asserts AA at.",
+    "source": "oreder.png",
+    "at": null
+  },
+  "register-till-button-block": {
+    "value": "60px",
+    "method": "NOT extracted. Constitution XI-a and FR-013 set a hard floor of 60px on a till primary action, against the reference's 36px.",
+    "source": "oreder.png",
+    "at": null
+  },
+  "register-till-card-min": {
+    "value": "90px",
+    "method": "NOT extracted. Constitution XI-a and FR-013 set a hard floor of 90px on a till card's shorter side. The reference's 98px is a screen read sitting down with a mouse; this one is touched standing up, one-handed, at speed.",
+    "source": "oreder.png",
+    "at": null
+  },
+  "register-till-control-pad": {
+    "value": "16px",
+    "method": "a quarter of the till button block (60 ÷ 4 = 15), rounded up to the nearest step of the spacing scale.",
+    "source": "oreder.png",
+    "at": null
+  },
+  "register-till-gutter": {
+    "value": "36px",
+    "method": "the reference's 24px gutter scaled by the ratio between the two registers' button floors (60 ÷ 40), so the till's density relaxes by the same factor its controls grow. Constitution XI-a: \"the reference's density is explicitly NOT applied here.\"",
+    "source": "oreder.png",
+    "at": null
+  },
+  "register-till-text-step": {
+    "value": "1",
+    "method": "NOT extracted — a ratio, not a measurement. The till register is the type scale at its written size; the scale was drawn for this screen at these two viewports.",
+    "source": "oreder.png",
+    "at": null
+  },
+  "shadow-soft": {
+    "value": "0 1px 2px rgb(15 15 15 / 0.04), 0 2px 8px rgb(15 15 15 / 0.04)",
+    "source": null,
+    "at": null,
+    "method": "specified from the ink colour #0F0F0F at low alpha, so the shadow is the surface's own shade rather than a neutral grey laid over it. Offset and blur are steps of the spacing scale. NOT sampled: at a 2× downscale a shadow this soft is entirely inside the antialiasing, and the darkest rule found anywhere on either reference is #F2F2F2 — which is the hairline, not a shadow.",
+    "confidence": "specified — the reference has no measurable shadow"
+  },
+  "shadow-soft-lg": {
+    "value": "0 2px 4px rgb(15 15 15 / 0.05), 0 8px 24px rgb(15 15 15 / 0.06)",
+    "source": null,
+    "at": null,
+    "method": "the SAME shadow at a larger size — the ink colour #0F0F0F at low alpha, so the shadow is the surface's own shade rather than a neutral grey laid over it. Offset and blur are steps of the spacing scale. NOT sampled: at a 2× downscale a shadow this soft is entirely inside the antialiasing, and the darkest rule found anywhere on either reference is #F2F2F2 — which is the hairline, not a shadow. A larger size, not a higher level: the colour and the alpha barely move, only the offset and the blur, which is what keeps the elevation vocabulary at one shadow (contract §1.4, Story 4 scenario 4).",
+    "confidence": "specified — the reference has no measurable shadow"
+  },
+  "size-card-block": {
+    "value": "236px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-cat-edge": {
+    "value": "4px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-change-window-block": {
+    "value": "100px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-header-block": {
+    "value": "64px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-key-inline": {
+    "value": "67px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-keypad-float-block": {
+    "value": "232px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-keypad-float-inline": {
+    "value": "320px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-keypad-inline": {
+    "value": "288px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-line-block": {
+    "value": "76px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-method-block": {
+    "value": "64px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-nav-inline": {
+    "value": "80px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-panel-footer-block": {
+    "value": "108px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-panel-inline": {
+    "value": "460px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-panel-title-block": {
+    "value": "60px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-payment-block": {
+    "value": "272px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-rail-block": {
+    "value": "88px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-received-block": {
+    "value": "68px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-touch-action": {
+    "value": "60px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-touch-card": {
+    "value": "90px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-touch-key": {
+    "value": "62px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "space-1": {
+    "value": "4px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. The spacing scale is a rhythm, not a colour; the reference cannot be sampled for one, and this scale already resolves both viewports.",
+    "confidence": "retained"
+  },
+  "space-2": {
+    "value": "6px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. The spacing scale is a rhythm, not a colour; the reference cannot be sampled for one, and this scale already resolves both viewports.",
+    "confidence": "retained"
+  },
+  "space-3": {
+    "value": "8px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. The spacing scale is a rhythm, not a colour; the reference cannot be sampled for one, and this scale already resolves both viewports.",
+    "confidence": "retained"
+  },
+  "space-4": {
+    "value": "12px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. The spacing scale is a rhythm, not a colour; the reference cannot be sampled for one, and this scale already resolves both viewports.",
+    "confidence": "retained"
+  },
+  "space-5": {
+    "value": "16px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. The spacing scale is a rhythm, not a colour; the reference cannot be sampled for one, and this scale already resolves both viewports.",
+    "confidence": "retained"
+  },
+  "space-6": {
+    "value": "20px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. The spacing scale is a rhythm, not a colour; the reference cannot be sampled for one, and this scale already resolves both viewports.",
+    "confidence": "retained"
+  },
+  "space-7": {
+    "value": "28px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. The spacing scale is a rhythm, not a colour; the reference cannot be sampled for one, and this scale already resolves both viewports.",
+    "confidence": "retained"
+  },
+  "space-8": {
+    "value": "40px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. The spacing scale is a rhythm, not a colour; the reference cannot be sampled for one, and this scale already resolves both viewports.",
+    "confidence": "retained"
+  },
+  "text-brand": {
+    "value": "20px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "confidence": "retained"
+  },
+  "text-brand--line-height": {
+    "value": "1.2",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Arabic needs more leading than Latin at the same size; the pairing was set with the size and travels with it.",
+    "confidence": "retained"
+  },
+  "text-card-name": {
+    "value": "21px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "confidence": "retained"
+  },
+  "text-card-name--line-height": {
+    "value": "1.3",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Arabic needs more leading than Latin at the same size; the pairing was set with the size and travels with it.",
+    "confidence": "retained"
+  },
+  "text-card-price": {
+    "value": "19px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "confidence": "retained"
+  },
+  "text-card-price--line-height": {
+    "value": "1.2",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Arabic needs more leading than Latin at the same size; the pairing was set with the size and travels with it.",
+    "confidence": "retained"
+  },
+  "text-change": {
+    "value": "52px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "confidence": "retained"
+  },
+  "text-change--line-height": {
+    "value": "1.05",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Arabic needs more leading than Latin at the same size; the pairing was set with the size and travels with it.",
+    "confidence": "retained"
+  },
+  "text-footer-amount": {
+    "value": "21px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "confidence": "retained"
+  },
+  "text-footer-amount--line-height": {
+    "value": "1.2",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Arabic needs more leading than Latin at the same size; the pairing was set with the size and travels with it.",
+    "confidence": "retained"
+  },
+  "text-footer-label": {
+    "value": "15px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "confidence": "retained"
+  },
+  "text-footer-label--line-height": {
+    "value": "1.4",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Arabic needs more leading than Latin at the same size; the pairing was set with the size and travels with it.",
+    "confidence": "retained"
+  },
+  "text-key": {
+    "value": "28px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "confidence": "retained"
+  },
+  "text-key--line-height": {
+    "value": "1",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Arabic needs more leading than Latin at the same size; the pairing was set with the size and travels with it.",
+    "confidence": "retained"
+  },
+  "text-line": {
+    "value": "18px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "confidence": "retained"
+  },
+  "text-line--line-height": {
+    "value": "1.45",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Arabic needs more leading than Latin at the same size; the pairing was set with the size and travels with it.",
+    "confidence": "retained"
+  },
+  "text-line-amount": {
+    "value": "19px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "confidence": "retained"
+  },
+  "text-line-amount--line-height": {
+    "value": "1.2",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Arabic needs more leading than Latin at the same size; the pairing was set with the size and travels with it.",
+    "confidence": "retained"
+  },
+  "text-nav": {
+    "value": "14px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "confidence": "retained"
+  },
+  "text-nav--line-height": {
+    "value": "1.2",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Arabic needs more leading than Latin at the same size; the pairing was set with the size and travels with it.",
+    "confidence": "retained"
+  },
+  "text-received": {
+    "value": "28px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "confidence": "retained"
+  },
+  "text-received--line-height": {
+    "value": "1.2",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Arabic needs more leading than Latin at the same size; the pairing was set with the size and travels with it.",
+    "confidence": "retained"
+  },
+  "text-tab": {
+    "value": "20px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "confidence": "retained"
+  },
+  "text-tab--line-height": {
+    "value": "1.2",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Arabic needs more leading than Latin at the same size; the pairing was set with the size and travels with it.",
+    "confidence": "retained"
+  },
+  "text-tab-count": {
+    "value": "14px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "confidence": "retained"
+  },
+  "text-tab-count--line-height": {
+    "value": "1",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Arabic needs more leading than Latin at the same size; the pairing was set with the size and travels with it.",
+    "confidence": "retained"
+  },
+  "text-total": {
+    "value": "32px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "confidence": "retained"
+  },
+  "text-total--line-height": {
+    "value": "1.15",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. Arabic needs more leading than Latin at the same size; the pairing was set with the size and travels with it.",
+    "confidence": "retained"
   }
 }

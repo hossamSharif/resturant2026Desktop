@@ -45,6 +45,46 @@ import type { MockSeed } from './helpers/mockIpc';
 
 const BASELINE = 'specs/003-visual-redesign/baseline';
 
+/*
+ * ---------------------------------------------------------------------------
+ * THIS SPEC DOES NOT RUN AS PART OF THE SUITE, AND THAT IS THE POINT.
+ *
+ * It writes files. Every other spec in this directory reads. On the day the
+ * baseline was captured that was exactly right, and from the day after it is a
+ * loaded gun: `pnpm test:e2e` runs every spec in `tests/e2e/`, so any routine
+ * full-suite run would re-capture `report-figures.json` and every screenshot
+ * from whatever the build happens to be NOW — quietly replacing the record of
+ * what the application looked like before the redesign with a record of what it
+ * looks like after.
+ *
+ * That is not a hypothetical. It happened once during this feature's own
+ * implementation, on the first full-suite run after the token surface landed,
+ * and it was caught by `git status` rather than by a failing test — which is
+ * precisely the kind of catch nobody should be relying on.
+ *
+ * The quickstart already says the JSON is "never regenerated from the
+ * redesigned build". This is that sentence made mechanical: without
+ * `CAPTURE_BASELINE=1` the file skips entirely, so re-capturing is something
+ * somebody has to decide to do.
+ *
+ * The tests are SKIPPED, not deleted and not removed from the suite (FR-032,
+ * SC-010) — they still compile, still typecheck, and still run on demand:
+ *
+ *   CAPTURE_BASELINE=1 pnpm test:e2e tests/e2e/baseline-capture.spec.ts
+ *
+ * If the baseline ever needs re-taking, it is re-taken from a checkout of the
+ * pre-redesign commit. Re-running it on today's build produces a file that
+ * looks exactly like a baseline and is not one.
+ * ---------------------------------------------------------------------------
+ */
+const CAPTURING = process.env.CAPTURE_BASELINE === '1';
+
+test.skip(
+  !CAPTURING,
+  'the baseline is captured once, on the pre-redesign build, and committed. ' +
+    'Set CAPTURE_BASELINE=1 to re-capture deliberately (FR-031a–c).',
+);
+
 /* ===========================================================================
  * 1. The report figures (FR-031a, FR-031b)
  * ======================================================================== */

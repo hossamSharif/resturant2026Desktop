@@ -11,7 +11,7 @@ import { QtyStepper } from './QtyStepper';
  *
  * The image-less card is NOT a degraded card. It is a lit enamel plate in the
  * category's colour with the name set large in the display face on that
- * colour's paired ink — which is why `--color-cat-<id>-ink` is a token rather
+ * colour's paired ink — which is why `--color-tint-<name>-ink` is a token rather
  * than a per-card judgement. Roughly a third of the fixture set takes this
  * path, deliberately (FR-039).
  *

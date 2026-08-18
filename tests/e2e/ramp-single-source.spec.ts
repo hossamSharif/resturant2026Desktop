@@ -2,14 +2,33 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
 import { categories } from '../../src/fixtures/catalog';
+import { tintForCategory } from '../../src/lib/categoryTint';
 import { openTill } from './helpers/seed';
 
 /*
  * T064 — one category, one colour, one definition (SC-013a, FR-002a).
  *
  * User Story 4's claim is that a later screen inherits a real contract: change
- * `--color-cat-grills` in theme.css and every appearance of grills follows,
- * with no other edit anywhere. This spec asserts that claim two ways.
+ * one token in theme.css and every appearance of that category follows, with no
+ * other edit anywhere. This spec asserts that claim two ways.
+ *
+ * ---------------------------------------------------------------------------
+ * T034 (feature 003) — UPDATED to the new token values, never deleted or
+ * skipped (FR-032, SC-010).
+ *
+ * Feature 001's eight-key saturated ramp is replaced by the derived pastel tint
+ * family (FR-010), so the token a category resolves through is no longer
+ * `--color-cat-<id>` but `--color-tint-<name>`, where `<name>` comes from
+ * `tintForCategory`. That is exactly the case the no-deletion rule is written
+ * for: the assertion is still true and still worth making, and only the value
+ * it names has moved. Deleting it because the token was renamed would throw
+ * away the one test that can tell one source from three agreeing sources.
+ *
+ * Note what did NOT need to change: the components. They read `--cat` and
+ * `--cat-ink` exactly as before, because `categoryStyle.ts` was always the one
+ * bridge. Replacing a mapping with a derivation touched that file and nothing
+ * downstream of it, which is the benefit this spec exists to protect.
+ * ---------------------------------------------------------------------------
  *
  * First, statically: for all eight categories, the tab, the item plate, and the
  * order line's edge all resolve to the SAME computed colour as the token. Three
@@ -49,17 +68,18 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const category of categories) {
-  test(`every appearance of ${category.id} resolves to its one ramp value`, async ({
+  test(`every appearance of ${category.id} resolves to its one tint value`, async ({
     page,
   }) => {
-    const plate = await resolveToken(page, `--color-cat-${category.id}`);
-    expect(plate, 'the ramp token did not resolve at all').not.toBe('');
+    const tint = tintForCategory(category.id);
+    const plate = await resolveToken(page, `--color-tint-${tint}`);
+    expect(plate, 'the tint token did not resolve at all').not.toBe('');
 
     // 1 — the tab, selected, lights its own plate (design-plan.md §6.6).
     await page.locator(`[data-tab="${category.id}"]`).click();
     expect(
       await computed(page, `[data-tab="${category.id}"]`, 'background-color'),
-      'the selected tab does not paint its ramp value',
+      'the selected tab does not paint its tint value',
     ).toBe(plate);
 
     // 2 — the item cards. Both card states carry the colour: the image-less
@@ -77,7 +97,7 @@ for (const category of categories) {
         .locator('[data-control="add"] > span')
         .first()
         .evaluate((el) => getComputedStyle(el).backgroundColor);
-      expect(background, 'the image-less card plate is not the ramp value').toBe(
+      expect(background, 'the image-less card plate is not the tint value').toBe(
         plate,
       );
     }
@@ -89,7 +109,7 @@ for (const category of categories) {
         .locator('[data-control="add"] > span')
         .last()
         .evaluate((el) => getComputedStyle(el).borderBlockStartColor);
-      expect(edge, 'the card caption edge is not the ramp value').toBe(plate);
+      expect(edge, 'the card caption edge is not the tint value').toBe(plate);
     }
 
     // 3 — the order line, in the panel, in a different component tree entirely.
@@ -98,7 +118,7 @@ for (const category of categories) {
     await first.click();
     expect(
       await computed(page, `[data-line="${itemId}"]`, 'border-inline-start-color'),
-      'the order line edge is not the ramp value',
+      'the order line edge is not the tint value',
     ).toBe(plate);
   });
 }
@@ -113,7 +133,8 @@ test('changing one token value updates the tab, the card, and the line together'
   const itemId = await first.getAttribute('data-item');
   await first.click();
 
-  const before = await resolveToken(page, `--color-cat-${id}`);
+  const tint = tintForCategory(id);
+  const before = await resolveToken(page, `--color-tint-${tint}`);
   const readAll = async () => [
     await computed(page, `[data-tab="${id}"]`, 'background-color'),
     await computed(page, `[data-line="${itemId}"]`, 'border-inline-start-color'),
@@ -127,22 +148,41 @@ test('changing one token value updates the tab, the card, and the line together'
   await page.evaluate(
     ([token, value]) =>
       document.documentElement.style.setProperty(token!, value!),
-    [`--color-cat-${id}`, OVERRIDE],
+    [`--color-tint-${tint}`, OVERRIDE],
   );
 
   for (const value of await readAll()) {
     expect(
       value,
-      'an appearance kept its old colour — something holds a second copy of the ramp',
+      'an appearance kept its old colour — something holds a second copy of the tint',
     ).toBe(OVERRIDE);
   }
 });
 
-test('no category shares a plate with another on screen', async ({ page }) => {
-  // The ramp's job is identification. Two categories resolving to one colour is
-  // a silent failure of the thing the colour is for.
-  const plates = await Promise.all(
-    categories.map((c) => resolveToken(page, `--color-cat-${c.id}`)),
+test('the tint family holds eight distinct values', async ({ page }) => {
+  /*
+   * A tint's job is identification, and two tints resolving to one colour is a
+   * silent failure of the thing the colour is for.
+   *
+   * T034 — what this asserts CHANGED, and the change is the point. Under the
+   * eight-key ramp, "no two categories share a colour" was a property of the
+   * assignment: eight categories, eight hand-picked entries, one each. Under a
+   * hash-modulo derivation it cannot be — eight keys over eight tints collide
+   * by the birthday problem, and an assignment that avoided collisions would
+   * have to depend on the OTHER categories, which is exactly the instability
+   * FR-010a rules out.
+   *
+   * So the claim moves from the assignment to the FAMILY: every member is
+   * distinct, and `tests/unit/contrast.test.ts` separately asserts they are
+   * distinct by enough — one perceived lightness, hues at least 24° apart.
+   * Distinctness of what a category CAN be is the property that survives.
+   */
+  const { TINT_NAMES } = await import('../../src/lib/categoryTint');
+  const tints = await Promise.all(
+    TINT_NAMES.map((name) => resolveToken(page, `--color-tint-${name}`)),
   );
-  expect(new Set(plates).size).toBe(categories.length);
+  for (const [i, value] of tints.entries()) {
+    expect(value, `--color-tint-${TINT_NAMES[i]} did not resolve`).not.toBe('');
+  }
+  expect(new Set(tints).size).toBe(TINT_NAMES.length);
 });

@@ -45,7 +45,22 @@ const TILES: CSSProperties = {
  * the role is legible without a badge, using two values already in the surface.
  */
 const TILE_BASE: CSSProperties = {
+  /*
+   * The card floor on BOTH axes (FR-013, Constitution XI-a).
+   *
+   * `minBlockSize` was here from the start; `minInlineSize` was not, and the
+   * tile passed anyway — because the column shrinks to its content and the
+   * seeded names happened to render wider than the floor. That is not a size,
+   * it is a coincidence about a person's name, and feature 003's type change is
+   * what exposed it: Rubik's Arabic is narrower than Readex Pro's at the same
+   * size, so the widest tile fell under the floor and
+   * `touch-targets-002.spec.ts` caught it.
+   *
+   * A one-glyph name would have broken it under either face. The floor is now
+   * stated on the axis it was being met on by luck.
+   */
   minBlockSize: 'var(--size-touch-card)',
+  minInlineSize: 'var(--size-touch-card)',
   paddingInline: 'var(--space-5)',
   paddingBlock: 'var(--space-4)',
   gap: 'var(--space-1)',

@@ -160,12 +160,16 @@ test('an administrator-created category outside the ramp still renders (T027)', 
   await openTill(page);
 
   /*
-   * FR-016 lets an administrator create categories, and the ramp has eight
-   * keyed entries. Without the designed fallback this tile would emit
-   * `var(--color-cat-mezze)` — an unresolved custom property, which in CSS is
-   * not an error and not a fallback but *nothing*, so the plate would render
-   * transparent and look like a rendering bug on a category the owner had just
-   * created.
+   * FR-016 lets an administrator create categories. Under feature 001's
+   * eight-key ramp this tile emitted `var(--color-cat-mezze)` — an unresolved
+   * custom property, which in CSS is not an error and not a fallback but
+   * *nothing*, so the plate rendered transparent and looked like a rendering
+   * bug on a category the owner had just created. Feature 001 answered that
+   * with a designed neutral fallback; feature 003 removed the need for one,
+   * because `tintForCategory` answers for every possible key (T034).
+   *
+   * The assertion is unchanged and still worth making: whichever mechanism is
+   * underneath, a category the owner just created must paint.
    */
   const tile = page.locator('[data-tab="mezze"]');
   await expect(tile).toBeVisible();

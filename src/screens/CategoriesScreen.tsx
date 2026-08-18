@@ -3,7 +3,8 @@ import type { CSSProperties } from 'react';
 
 import { Action, Field, TextWell } from '../components/FormKit';
 import { Entry, EntryEmpty, EntryStack } from '../components/EntryList';
-import { categoryVars, isRamped } from '../lib/categoryStyle';
+import { categoryVars } from '../lib/categoryStyle';
+import { tintForCategory } from '../lib/categoryTint';
 import {
   isPosError,
   listCategories,
@@ -142,13 +143,15 @@ export function CategoriesScreen() {
               className="font-body text-footer-label"
               style={{ color: 'var(--color-ink-muted)' }}
             >
-              {isRamped(previewId)
-                ? 'لون القسم على شاشة البيع'
-                : 'لون القسم على شاشة البيع — الألوان المخصصة للأقسام الثمانية الأصلية'}
+              {/* T034 — one sentence now, not two. Feature 001 had to warn
+                * that a newly created category would take the neutral plate,
+                * because only eight slugs had a colour. Every category has a
+                * tint now, so there is nothing to warn about. */}
+              لون القسم على شاشة البيع
             </span>
             <div
               data-figure="category-preview"
-              data-ramped={isRamped(previewId)}
+              data-tint={tintForCategory(previewId)}
               className="flex items-end"
               style={{ ...categoryVars(previewId), ...PREVIEW }}
             >
@@ -197,9 +200,7 @@ export function CategoriesScreen() {
                 label={category.name}
                 detail={counts.get(category.id) ?? 0}
                 isActive={category.isActive}
-                edgeColor={
-                  isRamped(category.id) ? `var(--color-cat-${category.id})` : undefined
-                }
+                edgeColor={`var(--color-tint-${tintForCategory(category.id)})`}
                 onSelect={() => setEditing({ id: category.id, name: category.name })}
               >
                 <Action

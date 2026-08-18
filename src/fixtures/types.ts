@@ -16,12 +16,15 @@
  * by name, never by index" rule mechanical at compile time. Two things carry
  * that instead now, and both still hold:
  *
- *  - `SEEDED_CATEGORY_IDS` below is still walked by tests/unit/tokens.test.ts,
- *    so a seeded category missing its `--color-cat-<id>` ramp entry still
- *    fails the suite (SC-013a).
- *  - `categoryStyle.ts` gained a designed fallback (T027) for an id outside
- *    that set, so an administrator-created category renders as a first-class
- *    state rather than as an unresolved custom property.
+ *  - `TINT_NAMES` in `src/lib/categoryTint.ts` is walked by
+ *    tests/unit/categoryTint.test.ts and tests/unit/tokens.test.ts, so a tint
+ *    declared in theme.css and not named there — or the reverse — fails the
+ *    suite (SC-013a). The names are semantic and permanent; only the
+ *    SELECTION is arithmetic, over the key rather than over a position.
+ *  - Feature 003 removed the need for a fallback entirely (T034):
+ *    `tintForCategory` answers for every possible key, so an
+ *    administrator-created category is a first-class state by construction
+ *    rather than by a designed exception.
  */
 export type CategoryId = string;
 
