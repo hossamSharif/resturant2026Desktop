@@ -39,8 +39,27 @@ import type { UserTile } from '../lib/ipc';
  * shadow, and needs no focus trap. It is a region, not a dialog.
  */
 
+/*
+ * T058 — the one service surface.
+ *
+ * Every interruption in this application shares this treatment: the raised
+ * plane, the card radius, the hairline, and `--shadow-soft-lg`. Story 4's
+ * requirement is that a cashier meets ONE surface whatever interrupted them,
+ * rather than a different one per interruption.
+ *
+ * `--shadow-soft-lg` is the same shadow at a larger SIZE, not a second
+ * elevation level (contract §1.4). This region does not float — it occupies the
+ * grid track, as the header comment explains — so the larger shadow is doing
+ * the modest job of separating a surface from the plane behind it, not
+ * pretending to a height the layout does not have.
+ */
 const SLAB: CSSProperties = {
   backgroundColor: 'var(--color-surface-raised)',
+  borderRadius: 'var(--radius-card)',
+  borderWidth: 'var(--size-hairline)',
+  borderStyle: 'solid',
+  borderColor: 'var(--color-hairline)',
+  boxShadow: 'var(--shadow-soft-lg)',
   padding: 'var(--space-8)',
   gap: 'var(--space-6)',
 };
@@ -48,8 +67,21 @@ const SLAB: CSSProperties = {
 const TILE: CSSProperties = {
   minBlockSize: 'var(--size-touch-action)',
   paddingInline: 'var(--space-5)',
-  backgroundColor: 'var(--color-ink)',
-  color: 'var(--color-surface)',
+  borderRadius: 'var(--radius-control)',
+  /*
+   * T060 — a chooser, not a confirmation.
+   *
+   * These tiles name the administrators who may authorise the action; picking
+   * one is a step on the way, not the decision itself. Under the ink plate they
+   * were as loud as the button that commits a sale, which is why they take the
+   * quiet treatment here — surface, hairline, ink — and the accent stays with
+   * the action that actually completes something.
+   */
+  backgroundColor: 'var(--color-surface)',
+  color: 'var(--color-ink)',
+  borderWidth: 'var(--size-hairline)',
+  borderStyle: 'solid',
+  borderColor: 'var(--color-hairline)',
 };
 
 interface AdminAuthPromptProps {

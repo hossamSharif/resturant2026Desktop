@@ -32,14 +32,22 @@ const SLOT: CSSProperties = {
   blockSize: 'var(--space-6)',
 };
 
+/*
+ * A filled slot takes the ACCENT, not the ink plate (T060).
+ *
+ * The filled slot is the only feedback a PIN gives — nothing echoes the digit —
+ * so it is the one mark on the screen that has to be unmistakable at a glance.
+ * The teal is now this application's mark for "this is on, this is chosen", and
+ * a PIN slot is exactly that.
+ */
 const FILLED: CSSProperties = {
   ...SLOT,
-  backgroundColor: 'var(--color-ink)',
+  backgroundColor: 'var(--color-accent)',
 };
 
 /**
- * An empty slot is a hollow square — a --size-cat-edge ink edge, no fill. Not a lighter
- * grey square: the ink edge is the same weight and colour language as every
+ * An empty slot is a hollow square — a --size-cat-edge edge, no fill. Not a
+ * lighter grey square: the edge is the same weight and colour language as every
  * other mark in this system, and it survives the panel.
  */
 const EMPTY: CSSProperties = {
@@ -47,6 +55,7 @@ const EMPTY: CSSProperties = {
   borderWidth: 'var(--size-cat-edge)',
   borderStyle: 'solid',
   borderColor: 'var(--color-ink-muted)',
+  borderRadius: 'var(--radius-control)',
 };
 
 /**

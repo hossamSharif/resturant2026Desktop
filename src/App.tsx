@@ -515,11 +515,25 @@ function TabAction<T extends string>({
       aria-pressed={selected}
       onClick={() => onPick(id)}
       className="font-display text-nav whitespace-nowrap"
+      /*
+       * T069 — the admin section tab, on the reference's selection grammar.
+       *
+       * `manage.png` marks a selected row or chip with the MINT FILL carrying
+       * the teal, and that is now the one selection device in this application:
+       * the till's nav rail, its category chips, and this all use it. This tab
+       * was the last near-black plate left over from feature 001's direction,
+       * and a black plate beside a mint one reads as two different kinds of
+       * "selected".
+       *
+       * `--register-button-block` rather than the till's floor — these are
+       * administrative tabs at the reference's density (FR-016).
+       */
       style={{
-        blockSize: 'var(--size-touch-action)',
-        paddingInline: 'var(--space-5)',
-        backgroundColor: selected ? 'var(--color-ink)' : 'transparent',
-        color: selected ? 'var(--color-surface)' : 'var(--color-ink-muted)',
+        blockSize: 'var(--register-button-block)',
+        paddingInline: 'var(--register-control-pad)',
+        borderRadius: 'var(--radius-control)',
+        backgroundColor: selected ? 'var(--color-primary-tint)' : 'transparent',
+        color: selected ? 'var(--color-accent)' : 'var(--color-ink-muted)',
       }}
     >
       {label}

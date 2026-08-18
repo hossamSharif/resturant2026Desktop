@@ -81,6 +81,12 @@ const BANK_FIELD: CSSProperties = {
   blockSize: 'var(--size-received-block)',
   paddingInline: 'var(--space-4)',
   backgroundColor: 'var(--color-surface)',
+  // The received field's treatment, because it occupies the received field's
+  // slot — see above (T058).
+  borderRadius: 'var(--radius-control)',
+  borderWidth: 'var(--size-hairline)',
+  borderStyle: 'solid',
+  borderColor: 'var(--color-hairline)',
 };
 
 interface PaymentAreaProps {
@@ -146,9 +152,19 @@ export function PaymentArea({
           style={{
             blockSize: 'var(--size-method-block)',
             paddingInline: 'var(--space-4)',
-            // The ink plate, not the accent — teal stays the mark of the
-            // selected method and the focus ring, and nothing else here.
-            backgroundColor: 'var(--color-ink)',
+            borderRadius: 'var(--radius-control)',
+            /*
+             * T058 — the accent, not the ink plate. That REVERSES the note this
+             * comment used to carry, and the reason it does is that the premise
+             * changed: "teal is the mark of the selected method and nothing
+             * else" was true of a palette in which teal appeared twice. The
+             * redesign spends the accent on every primary action, so the one
+             * action that completes a sale cannot be the exception.
+             *
+             * `--color-accent` was contrast-corrected specifically so white on
+             * teal clears AA, which is what makes this safe to do here.
+             */
+            backgroundColor: 'var(--color-accent)',
             color: 'var(--color-surface)',
           }}
         >

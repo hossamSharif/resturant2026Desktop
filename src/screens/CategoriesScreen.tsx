@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 
 import { Action, Field, TextWell } from '../components/FormKit';
+import { AddNewTile } from '../components/AddNewTile';
 import { Entry, EntryEmpty, EntryStack } from '../components/EntryList';
 import { categoryVars } from '../lib/categoryStyle';
 import { tintForCategory } from '../lib/categoryTint';
@@ -193,6 +194,11 @@ export function CategoriesScreen() {
           <EntryEmpty message="لا توجد أقسام بعد. ابدأ بإضافة قسم." />
         ) : (
           <EntryStack>
+            <AddNewTile
+              name="add-category-tile"
+              label="أضف قسمًا جديدًا"
+              onClick={() => setEditing({ id: null, name: '' })}
+            />
             {categories.map((category, index) => (
               <Entry
                 key={category.id}

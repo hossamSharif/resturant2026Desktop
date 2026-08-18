@@ -141,15 +141,15 @@ precede it. After the first token lands, the baseline is unrecoverable.
 
 **⚠️ Requires Gate 1 = APPROVED.**
 
-- [ ] T038 [P] [US2] Produce the bundled category illustration SVGs plus a neutral, food-agnostic default into `src/assets/illustrations/`, decorative and carrying no text so no Arabic localisation is required (spec assumptions, FR-030)
-- [ ] T039 [US2] Implement `src/lib/categoryIllustration.ts` — a static map from **normalised Arabic category name** to a bundled SVG with the neutral default, resolved by name and deliberately **not** by hash, because a wrong tint is cosmetic and a coffee cup on the grills category is not (design decision D3)
-- [ ] T040 [US2] Load the `frontend-design` skill, then restyle `src/components/ImageSlot.tsx` to fill the image area with `--color-tint-<name>` from `tintForCategory` carrying the T039 illustration when no photograph exists (FR-030, US2 scenario 1)
-- [ ] T041 [US2] Restyle `src/components/ItemCard.tsx` in place (FR-027) to the reference's card language — `--radius-card`, `--shadow-soft`, `--color-hairline` — showing the category micro-label above the item name, the price, and the quantity stepper, with the name set larger when there is no photograph and **no capability added or removed** (US2 scenarios 1 and 4)
-- [ ] T042 [US2] Make `src/components/ItemCard.tsx` hold its geometry under a long item name — truncate or wrap within the card without changing card height or pushing the price and stepper out (spec edge case)
-- [ ] T043 [US2] Restyle `src/components/QtyStepper.tsx` to the reference's control language using `--radius-control` and `var(--register-control-pad)`, with a text label on every control (FR-020, FR-027)
-- [ ] T044 [US2] Restyle `src/components/ItemGrid.tsx` to `var(--register-gutter)` and `var(--register-card-min)`, and add a designed empty state for an empty item grid consistent with the report zero states (spec edge case)
-- [ ] T045 [US2] Add `tests/e2e/till-card-sizing.spec.ts` measuring the bounding box of every till-register item card from the screen registry, asserting ≥90px on the shorter side (FR-013, SC-005)
-- [ ] T046 [US2] Capture the item grid at **both** viewport projects with two thirds of items image-less and write `specs/003-visual-redesign/comparisons/story-2-comparison.md`, classifying every difference against `exclusions.md` **by ID** with the absent photography cited as **X-3** — no unclassified difference may remain (FR-034, SC-008)
+- [X] T038 [P] [US2] Produce the bundled category illustration SVGs plus a neutral, food-agnostic default into `src/assets/illustrations/`, decorative and carrying no text so no Arabic localisation is required (spec assumptions, FR-030)
+- [X] T039 [US2] Implement `src/lib/categoryIllustration.ts` — a static map from **normalised Arabic category name** to a bundled SVG with the neutral default, resolved by name and deliberately **not** by hash, because a wrong tint is cosmetic and a coffee cup on the grills category is not (design decision D3)
+- [X] T040 [US2] Load the `frontend-design` skill, then restyle `src/components/ImageSlot.tsx` to fill the image area with `--color-tint-<name>` from `tintForCategory` carrying the T039 illustration when no photograph exists (FR-030, US2 scenario 1)
+- [X] T041 [US2] Restyle `src/components/ItemCard.tsx` in place (FR-027) to the reference's card language — `--radius-card`, `--shadow-soft`, `--color-hairline` — showing the category micro-label above the item name, the price, and the quantity stepper, with the name set larger when there is no photograph and **no capability added or removed** (US2 scenarios 1 and 4)
+- [X] T042 [US2] Make `src/components/ItemCard.tsx` hold its geometry under a long item name — truncate or wrap within the card without changing card height or pushing the price and stepper out (spec edge case)
+- [X] T043 [US2] Restyle `src/components/QtyStepper.tsx` to the reference's control language using `--radius-control` and `var(--register-control-pad)`, with a text label on every control (FR-020, FR-027)
+- [X] T044 [US2] Restyle `src/components/ItemGrid.tsx` to `var(--register-gutter)` and `var(--register-card-min)`, and add a designed empty state for an empty item grid consistent with the report zero states (spec edge case)
+- [X] T045 [US2] Add `tests/e2e/till-card-sizing.spec.ts` measuring the bounding box of every till-register item card from the screen registry, asserting ≥90px on the shorter side (FR-013, SC-005)
+- [X] T046 [US2] Capture the item grid at **both** viewport projects with two thirds of items image-less and write `specs/003-visual-redesign/comparisons/story-2-comparison.md`, classifying every difference against `exclusions.md` **by ID** with the absent photography cited as **X-3** — no unclassified difference may remain (FR-034, SC-008)
 
 **Checkpoint**: the card holds on image-less data. It does **not** propagate until Gate 2.
 
@@ -165,19 +165,19 @@ precede it. After the first token lands, the baseline is unrecoverable.
 
 **⚠️ Requires Gate 1 = APPROVED. Runs jointly with Story 2 toward Gate 2.**
 
-- [ ] T047 [US3] Load the `frontend-design` skill, then restyle `src/screens/TillScreen.tsx` to the reference's layout **mirrored** — sidebar on the inline-start edge, order panel on the inline-end edge — using logical properties exclusively, with exactly one `data-register="till"` ancestor (FR-012, FR-019, US3 scenario 1)
-- [ ] T048 [P] [US3] Restyle `src/components/NavRail.tsx` and `src/components/AppHeader.tsx` to the reference's sidebar and header treatment, with `--color-primary-tint` on the active nav item and a text label on every control (FR-020, US3 scenario 2)
-- [ ] T049 [US3] Restyle `src/components/CategoryRail.tsx` chips to the reference's chip treatment — active chip filled with `--color-primary-tint`, its count badge turning `--color-accent` teal, `--radius-pill` on badges (US3 scenario 2)
-- [ ] T050 [US3] Restyle `src/components/OrderPanel.tsx`, `src/components/OrderLineRow.tsx`, and `src/components/OrderEmptyState.tsx` to the reference's panel language, keeping the totals block to **exactly** subtotal, discount, and total — no tax, tip, service charge, or donation line (FR-005, FR-006, US3 scenario 3)
-- [ ] T051 [US3] Restyle `src/components/MethodSelector.tsx` as a segmented pill row offering **exactly** cash and bank transfer, each carrying a text label (FR-004, FR-020, US3 scenario 4)
-- [ ] T052 [US3] Restyle `src/components/PanelFooter.tsx` and every till primary action to `var(--register-button-block)` at ≥60px with `--radius-control`, and update `tests/e2e/touch-targets.spec.ts` assertions to the redesigned values — updated, never deleted (FR-013, FR-032, SC-005)
-- [ ] T053 [US3] Verify the till screen at 1366×768 and 1920×1080 through `tests/e2e/viewport-fit.spec.ts` with zero clipping and zero horizontal scrolling (FR-021, SC-004, US3 scenario 6)
-- [ ] T054 [US3] Capture the till screen at **both** viewport projects and write `specs/003-visual-redesign/comparisons/story-3-comparison.md` against `oreder.png`, classifying every difference by ID with the mirrored layout cited as **X-2** — no unclassified difference may remain (FR-034, SC-001)
-- [ ] T055 [US3] Write the **gate 2 divergence critique** into `design-plan-003.md` §3 — the card beside the reference's photographed card citing X-3 explicitly, the till screen beside `oreder.png` with every difference classified or fixed, and the mirrored layout under X-2
+- [X] T047 [US3] Load the `frontend-design` skill, then restyle `src/screens/TillScreen.tsx` to the reference's layout **mirrored** — sidebar on the inline-start edge, order panel on the inline-end edge — using logical properties exclusively, with exactly one `data-register="till"` ancestor (FR-012, FR-019, US3 scenario 1)
+- [X] T048 [P] [US3] Restyle `src/components/NavRail.tsx` and `src/components/AppHeader.tsx` to the reference's sidebar and header treatment, with `--color-primary-tint` on the active nav item and a text label on every control (FR-020, US3 scenario 2)
+- [X] T049 [US3] Restyle `src/components/CategoryRail.tsx` chips to the reference's chip treatment — active chip filled with `--color-primary-tint`, its count badge turning `--color-accent` teal, `--radius-pill` on badges (US3 scenario 2)
+- [X] T050 [US3] Restyle `src/components/OrderPanel.tsx`, `src/components/OrderLineRow.tsx`, and `src/components/OrderEmptyState.tsx` to the reference's panel language, keeping the totals block to **exactly** subtotal, discount, and total — no tax, tip, service charge, or donation line (FR-005, FR-006, US3 scenario 3)
+- [X] T051 [US3] Restyle `src/components/MethodSelector.tsx` as a segmented pill row offering **exactly** cash and bank transfer, each carrying a text label (FR-004, FR-020, US3 scenario 4)
+- [X] T052 [US3] Restyle `src/components/PanelFooter.tsx` and every till primary action to `var(--register-button-block)` at ≥60px with `--radius-control`, and update `tests/e2e/touch-targets.spec.ts` assertions to the redesigned values — updated, never deleted (FR-013, FR-032, SC-005)
+- [X] T053 [US3] Verify the till screen at 1366×768 and 1920×1080 through `tests/e2e/viewport-fit.spec.ts` with zero clipping and zero horizontal scrolling (FR-021, SC-004, US3 scenario 6)
+- [X] T054 [US3] Capture the till screen at **both** viewport projects and write `specs/003-visual-redesign/comparisons/story-3-comparison.md` against `oreder.png`, classifying every difference by ID with the mirrored layout cited as **X-2** — no unclassified difference may remain (FR-034, SC-001)
+- [X] T055 [US3] Write the **gate 2 divergence critique** into `design-plan-003.md` §3 — the card beside the reference's photographed card citing X-3 explicitly, the till screen beside `oreder.png` with every difference classified or fixed, and the mirrored layout under X-2
 
 ### 🚦 GATE 2 — HARD STOP
 
-- [ ] T056 [US3] Submit the image-less item card **and** the till screen for human approval as **one** pass and update Gate 2's status line in `design-plan-003.md` to `APPROVED` with approver and date. **Neither propagates to any other screen before this joint status reads APPROVED** (FR-036, FR-036a, FR-037, SC-010a)
+- [X] T056 [US3] Submit the image-less item card **and** the till screen for human approval as **one** pass and update Gate 2's status line in `design-plan-003.md` to `APPROVED` with approver and date. **Neither propagates to any other screen before this joint status reads APPROVED** (FR-036, FR-036a, FR-037, SC-010a)
 
 **Checkpoint**: Stories 2 and 3 complete and Gate 2 APPROVED. Stories 4, 5, and 6 may begin and carry **no** further gate. **Do not proceed past T056 on an unapproved gate.**
 
@@ -193,17 +193,17 @@ precede it. After the first token lands, the baseline is unrecoverable.
 
 **⚠️ Requires Gate 2 = APPROVED.**
 
-- [ ] T057 [US4] Introduce the dialog primitive under FR-028 for modal behaviour that does not exist today, aliasing its variables onto existing tokens in `src/styles/theme.css` and removing its default theme entirely — a second token system is a defect (FR-028, FR-029)
-- [ ] T058 [US4] Load the `frontend-design` skill, then restyle `src/components/PaymentArea.tsx`, `src/components/ChangeDue.tsx`, `src/components/ReceivedField.tsx`, `src/components/MoneyEntry.tsx`, and `src/components/BankPaymentEntry.tsx` to one shared surface, radius, shadow, header treatment, and button placement (US4 scenario 1)
-- [ ] T059 [US4] Close every defect recorded in `specs/003-visual-redesign/registry-gap-defects.md` for the till and cash payment screens — no failure resolved by removing a screen from the registry, exempting it from a check, or deferring it (FR-033b, SC-012b)
-- [ ] T060 [P] [US4] Restyle `src/components/PinEntry.tsx`, `src/components/AdminAuthPrompt.tsx`, and `src/components/VoidPrompt.tsx` to the shared modal treatment, each control carrying a text label (FR-020, US4 scenario 1)
-- [ ] T061 [P] [US4] Restyle `src/screens/ShiftOpenScreen.tsx`, `src/screens/ShiftCloseScreen.tsx`, and `src/screens/PayoutScreen.tsx` to the shared modal treatment in the till register
-- [ ] T062 [P] [US4] Restyle `src/components/PrintRetryBanner.tsx` and `src/components/BackupBanner.tsx` to the shared treatment, leaving `src/lib/receipt/` and the canvas renderer **untouched** — it renders to thermal paper, not the screen token surface (Constitution IX)
-- [ ] T063 [US4] Restyle `src/components/Keypad.tsx` and `src/components/FloatingKeypad.tsx`, keeping an on-screen numeric keypad available for **every** till-register numeric input, offering digits only with no decimal separator (FR-014, SC-014, US4 scenario 3)
-- [ ] T064 [US4] Apply `--shadow-soft-lg` to modal surfaces and assert in `tests/e2e/focus-and-motion.spec.ts` that no third shadow value and no second elevation level exists (US4 scenario 4)
-- [ ] T065 [US4] Assert `prefers-reduced-motion` suppresses every modal entrance animation and every `--motion-*` duration, updating `tests/e2e/focus-and-motion.spec.ts` and `focus-and-motion-002.spec.ts` assertions to the redesigned values (FR-023, SC-016, US4 scenario 5)
-- [ ] T066 [US4] Update `tests/e2e/change-prominence.spec.ts` to assert the computed font size of the change-due figure exceeds every other text element on the payment screen (FR-015, SC-015, US4 scenario 2)
-- [ ] T067 [US4] Capture every service modal at **both** viewport projects and write `specs/003-visual-redesign/comparisons/story-4-comparison.md`, comparing against the golden screen plus the nearest reference region and classifying every difference by ID (FR-034, spec assumptions)
+- [X] T057 [US4] Introduce the dialog primitive under FR-028 for modal behaviour that does not exist today, aliasing its variables onto existing tokens in `src/styles/theme.css` and removing its default theme entirely — a second token system is a defect (FR-028, FR-029)
+- [X] T058 [US4] Load the `frontend-design` skill, then restyle `src/components/PaymentArea.tsx`, `src/components/ChangeDue.tsx`, `src/components/ReceivedField.tsx`, `src/components/MoneyEntry.tsx`, and `src/components/BankPaymentEntry.tsx` to one shared surface, radius, shadow, header treatment, and button placement (US4 scenario 1)
+- [X] T059 [US4] Close every defect recorded in `specs/003-visual-redesign/registry-gap-defects.md` for the till and cash payment screens — no failure resolved by removing a screen from the registry, exempting it from a check, or deferring it (FR-033b, SC-012b)
+- [X] T060 [P] [US4] Restyle `src/components/PinEntry.tsx`, `src/components/AdminAuthPrompt.tsx`, and `src/components/VoidPrompt.tsx` to the shared modal treatment, each control carrying a text label (FR-020, US4 scenario 1)
+- [X] T061 [P] [US4] Restyle `src/screens/ShiftOpenScreen.tsx`, `src/screens/ShiftCloseScreen.tsx`, and `src/screens/PayoutScreen.tsx` to the shared modal treatment in the till register
+- [X] T062 [P] [US4] Restyle `src/components/PrintRetryBanner.tsx` and `src/components/BackupBanner.tsx` to the shared treatment, leaving `src/lib/receipt/` and the canvas renderer **untouched** — it renders to thermal paper, not the screen token surface (Constitution IX)
+- [X] T063 [US4] Restyle `src/components/Keypad.tsx` and `src/components/FloatingKeypad.tsx`, keeping an on-screen numeric keypad available for **every** till-register numeric input, offering digits only with no decimal separator (FR-014, SC-014, US4 scenario 3)
+- [X] T064 [US4] Apply `--shadow-soft-lg` to modal surfaces and assert in `tests/e2e/focus-and-motion.spec.ts` that no third shadow value and no second elevation level exists (US4 scenario 4)
+- [X] T065 [US4] Assert `prefers-reduced-motion` suppresses every modal entrance animation and every `--motion-*` duration, updating `tests/e2e/focus-and-motion.spec.ts` and `focus-and-motion-002.spec.ts` assertions to the redesigned values (FR-023, SC-016, US4 scenario 5)
+- [X] T066 [US4] Update `tests/e2e/change-prominence.spec.ts` to assert the computed font size of the change-due figure exceeds every other text element on the payment screen (FR-015, SC-015, US4 scenario 2)
+- [X] T067 [US4] Capture every service modal at **both** viewport projects and write `specs/003-visual-redesign/comparisons/story-4-comparison.md`, comparing against the golden screen plus the nearest reference region and classifying every difference by ID (FR-034, spec assumptions)
 
 **Checkpoint**: service is fully restyled and the registry-gap defect list is closed.
 
@@ -219,16 +219,16 @@ precede it. After the first token lands, the baseline is unrecoverable.
 
 **⚠️ Requires Gate 2 = APPROVED.**
 
-- [ ] T068 [US5] Introduce the select, tabs, popover, and toast primitives under FR-028 only where the behaviour does not exist today, aliasing every variable onto existing tokens and deleting each default theme (FR-028, FR-029)
-- [ ] T069 [US5] Load the `frontend-design` skill, then restyle `src/components/AdminFrame.tsx` to the reference's admin frame with exactly one `data-register="admin"` ancestor, the category list column, and the header with its primary action (FR-012, FR-016)
-- [ ] T070 [P] [US5] Restyle `src/screens/CategoriesScreen.tsx` and `src/screens/ItemsScreen.tsx` to the reference's dense card grid at `var(--register-gutter)` (US5 scenario 3)
-- [ ] T071 [US5] Add the dashed add-new tile — hairline dashed border, centred `--color-accent` teal plus, **and a text label** — to every management grid, in a shared component under `src/components/` (FR-020, US5 scenario 2)
-- [ ] T072 [P] [US5] Restyle `src/screens/UsersScreen.tsx` and `src/screens/BankAccountsScreen.tsx` to the admin register's dense table and card treatment
-- [ ] T073 [P] [US5] Restyle `src/screens/SettingsScreen.tsx`, `src/screens/SignInScreen.tsx`, and `src/screens/FirstRunScreen.tsx`, each declaring its register explicitly and a screen in doubt taking till (FR-012)
-- [ ] T074 [P] [US5] Restyle `src/components/FormKit.tsx`, `src/components/EntryList.tsx`, `src/components/SearchField.tsx`, and `src/components/DateRangeSelect.tsx` to the admin density with `var(--register-control-pad)` and a text label on every control (FR-016, FR-020)
-- [ ] T075 [US5] Re-run every existing management spec (`us2-*`, `us3-users`, `us2-bank-accounts`, `us1-settings`) confirming behaviour, data, and validation are identical, updating only assertions on values the redesign legitimately changed (FR-001, FR-032, US5 scenario 5)
-- [ ] T076 [US5] Verify the add-a-category, three-items, and a-bank-account task completes in the same number of steps and under 5 minutes without assistance (SC-013, US5 scenario 4)
-- [ ] T077 [US5] Capture every management screen at **both** viewport projects and write `specs/003-visual-redesign/comparisons/story-5-comparison.md` against `manage.png`, classifying every difference by ID (FR-034, US5 scenario 1)
+- [X] T068 [US5] Introduce the select, tabs, popover, and toast primitives under FR-028 only where the behaviour does not exist today, aliasing every variable onto existing tokens and deleting each default theme (FR-028, FR-029)
+- [X] T069 [US5] Load the `frontend-design` skill, then restyle `src/components/AdminFrame.tsx` to the reference's admin frame with exactly one `data-register="admin"` ancestor, the category list column, and the header with its primary action (FR-012, FR-016)
+- [X] T070 [P] [US5] Restyle `src/screens/CategoriesScreen.tsx` and `src/screens/ItemsScreen.tsx` to the reference's dense card grid at `var(--register-gutter)` (US5 scenario 3)
+- [X] T071 [US5] Add the dashed add-new tile — hairline dashed border, centred `--color-accent` teal plus, **and a text label** — to every management grid, in a shared component under `src/components/` (FR-020, US5 scenario 2)
+- [X] T072 [P] [US5] Restyle `src/screens/UsersScreen.tsx` and `src/screens/BankAccountsScreen.tsx` to the admin register's dense table and card treatment
+- [X] T073 [P] [US5] Restyle `src/screens/SettingsScreen.tsx`, `src/screens/SignInScreen.tsx`, and `src/screens/FirstRunScreen.tsx`, each declaring its register explicitly and a screen in doubt taking till (FR-012)
+- [X] T074 [P] [US5] Restyle `src/components/FormKit.tsx`, `src/components/EntryList.tsx`, `src/components/SearchField.tsx`, and `src/components/DateRangeSelect.tsx` to the admin density with `var(--register-control-pad)` and a text label on every control (FR-016, FR-020)
+- [X] T075 [US5] Re-run every existing management spec (`us2-*`, `us3-users`, `us2-bank-accounts`, `us1-settings`) confirming behaviour, data, and validation are identical, updating only assertions on values the redesign legitimately changed (FR-001, FR-032, US5 scenario 5)
+- [X] T076 [US5] Verify the add-a-category, three-items, and a-bank-account task completes in the same number of steps and under 5 minutes without assistance (SC-013, US5 scenario 4)
+- [X] T077 [US5] Capture every management screen at **both** viewport projects and write `specs/003-visual-redesign/comparisons/story-5-comparison.md` against `manage.png`, classifying every difference by ID (FR-034, US5 scenario 1)
 
 **Checkpoint**: administration matches the reference's second screenshot at its density.
 

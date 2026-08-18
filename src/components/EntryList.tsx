@@ -42,13 +42,28 @@ import type { CSSProperties, ReactNode } from 'react';
  * occupied or empty, so deactivating one does not move the figures beside it.
  */
 
+/*
+ * T074 — the reference's list row (`manage.png`, the category column).
+ *
+ * A rounded card on the raised plane with a hairline, at the admin register's
+ * density: `var(--register-control-pad)` rather than a fixed spacing step, so
+ * the same component is comfortable under a thumb at the till and dense under a
+ * mouse in administration without branching on the register (contract §2).
+ *
+ * The accent edge on the inline-start side is RETAINED. The reference marks its
+ * selected category row with a teal edge, and this is the same device carrying
+ * the same meaning — active, as against deactivated below.
+ */
 const ENTRY: CSSProperties = {
   blockSize: 'var(--size-line-block)',
-  paddingInline: 'var(--space-5)',
+  paddingInline: 'var(--register-control-pad)',
   gap: 'var(--space-4)',
   backgroundColor: 'var(--color-surface-raised)',
+  borderRadius: 'var(--radius-control)',
+  borderWidth: 'var(--size-hairline)',
+  borderStyle: 'solid',
+  borderColor: 'var(--color-hairline)',
   borderInlineStartWidth: 'var(--size-cat-edge)',
-  borderInlineStartStyle: 'solid',
   borderInlineStartColor: 'var(--color-accent)',
 };
 
@@ -62,6 +77,28 @@ const STACK: CSSProperties = {
   gap: 'var(--space-2)',
   padding: 'var(--space-5)',
 };
+
+/*
+ * T070 — the reference's multi-column catalogue grid was TRIED AND REJECTED,
+ * and the rejection is recorded rather than quietly dropped.
+ *
+ * `manage.png` lays its dishes out as a dense grid of cards, and this was built
+ * as a `layout="grid"` option on this stack. It does not work here, and the
+ * reason is structural rather than cosmetic: the reference's cell is a VERTICAL
+ * card — image, name, price stacked — while this entry is a HORIZONTAL row
+ * carrying a name, a status, a figure and its action buttons. Placed in a
+ * two-column track, the row's fixed-width siblings consumed the width and
+ * squeezed the item name to **zero**, measured on the rendered page.
+ *
+ * Making it work means rebuilding the entry as a vertical card, which is a
+ * REWRITE of a component that works, and FR-027 says restyle rather than
+ * rewrite. The density the grid was meant to buy is instead taken where it is
+ * free: `--register-control-pad` on the row, the reference's card language, and
+ * the add-new tile at the head of the list.
+ *
+ * Recorded in `comparisons/story-5-comparison.md` as a difference from
+ * `manage.png` rather than presented as a match.
+ */
 
 /** The fixed slot. Always rendered, so a status change moves nothing. */
 const STATUS: CSSProperties = {

@@ -42,10 +42,34 @@ starts until this line reads `APPROVED`.
 ### Gate 2 — Image-less item card and till screen, jointly (Stories 2 and 3)
 
 ```
-STATUS: PENDING APPROVAL
-Approved by: —
-Date: —
+STATUS: APPROVED
+Approved by: hossamSharif
+Date: 2026-08-18
 ```
+
+Approved as submitted, including the three items the §3 critique escalated rather
+than absorbed:
+
+1. **The two changes to the gate-1 token surface** — `--size-card-block` raised
+   from 236px to 264px, because the redesigned card could not hold a disc, a
+   two-line Arabic name, a price row and an XI-a quantity control in the old
+   track; and `--size-hairline` added, because §1.4's approved "one shadow paired
+   with a hairline" had tokenised the hairline's colour and never its width. Both
+   carry evidence entries in `extracted-tokens.json`.
+
+2. **The till-density classification gap.** `exclusions.md` states that a density
+   difference on a till screen is a defect rather than an exclusion, while
+   Constitution XI-a requires the till to be less dense than the reference. That
+   sentence is hereby read as it was written — rebutting an argument *for*
+   adopting the reference's density at the till — and **not** as forbidding the
+   density difference XI-a mandates. `exclusions.md` is NOT amended; this ruling
+   is recorded here instead, which is the amendment path the file itself allows:
+   a human ruling, dated, outside a story.
+
+3. **The two retained unclassified differences** — the word-labelled quantity
+   control (`أقل` / `أكثر`, required by FR-020/FR-048/SC-015) and the order
+   line's category-tinted edge, which is this application showing something the
+   reference does not.
 
 **Covers**: the image-less item card and the till screen, approved as **one**
 pass. FR-036a: neither propagates to any other screen before this joint status
@@ -210,6 +234,49 @@ The card that has no reference to copy, and the reason gate 2 exists.
 **Judged on**: a grid where two thirds of items have no image reads as
 intentional, not impoverished, beside the reference (SC-008), with the absent
 photography classified against exclusion **X-3**.
+
+---
+
+## §2.1 — FR-028 primitives: what was introduced, and what was not
+
+**Decision (T057, T068): none of the five primitives is introduced. No primitive
+library is added to this feature.**
+
+FR-028 is permissive and conditional: primitives *MAY* be introduced *only for
+behaviour that does not currently exist in the codebase* — dialog, select, tabs,
+popover, toast. The condition is the whole requirement, and for all five it is
+already false.
+
+| Primitive | The behaviour already in the codebase |
+|---|---|
+| dialog | Every interruption — payment, discount, void, admin auth, payout, shift open and close — is an **in-track region**, not a floating dialog. `AdminAuthPrompt` states it directly: the header, nav rail and order panel stay exactly where they are, at full contrast, with no backdrop and no dimming, *because the order being discounted or voided is the thing being decided about*. That design renders no overlay, no scrim and no shadow, and therefore needs no focus trap. |
+| select | `ItemsScreen` §A.3 Change 2: the category field is a plate row, not a `<select>`. A native select's affordance is a glyph (FR-020/FR-098), and its open state is an OS-drawn list this design system does not control — on Windows it arrives with its own radius and shadow. |
+| tabs | `CategoryRail` is a real `role="tablist"` of `role="tab"` buttons, and has been since feature 001. |
+| popover | `FloatingKeypad` is the one surface that arrives over the layout, and it is positioned by the frame's own fixed tracks rather than by a positioning engine — which is what makes its position learnable. |
+| toast | `BackupBanner` is a `role="status"` region and `PrintRetryBanner` is docked into the grid's scroll area. Both are deliberately **in the layout**, because a notice that disappears on a timer is a notice a cashier at a busy counter does not read. |
+
+### Why introducing them anyway would be a defect, not a neutral choice
+
+Adopting a dialog primitive is the tempting one, and it is the clearest case
+against. It would bring a portal, a scrim, a focus trap and a positioning engine
+— every one of which **reverses a decision this application made deliberately**
+and would change behaviour, which FR-001 forbids. A modal that dims the order it
+is asking about is worse for the cashier, not more modern.
+
+It would also import exactly the thing FR-029 exists to prevent. A primitive
+library ships a default theme, and the work of aliasing it onto the token surface
+and deleting its own is only worth doing when the library is buying real
+behaviour. Here it would buy behaviour we do not want, at the price of a second
+token system to keep suppressed forever.
+
+So the correct execution of FR-028 in this feature is to invoke its condition
+rather than its permission. Every service surface in Story 4 and every
+administrative surface in Story 5 is **restyled in place** (FR-027), which is
+what those stories were going to require of the existing components regardless.
+
+**No new runtime dependency was added by this feature.** `@radix-ui/react-direction`
+remains the only primitive-library package, and it was added in Phase 2 for
+`DirectionProvider` — a direction context, not a component.
 
 ---
 
@@ -415,10 +482,110 @@ controls grow.
 
 ### Gate 2 critique — item card and till screen
 
-> *Not yet performed. To be written before Gate 2 is submitted for approval.*
-> Must address, at minimum: the card beside the reference's photographed card,
-> with X-3 cited explicitly; the till screen beside `oreder.png` with every
-> difference classified or fixed; and the mirrored layout under X-2.
+Performed 2026-08-18, after Stories 2 and 3 and before submission. Constitution
+XIII: the second pass critiques **divergence from the reference**, not
+genericness. Generic is no longer a defect here; differing from `oreder.png`
+without saying so is.
+
+#### The card beside the reference's photographed card
+
+The reference's card is a white rounded surface with a hairline and a very soft
+shadow, carrying a **circular photograph**, a small muted category label, the
+name, the price, and a `−  0  ⊕` control with the plus filled teal.
+
+What was kept, deliberately, is the **composition**: the same disc, in the same
+place, at the same relative size, with the same four bands under it. Only the
+disc's FILL changes, which is the one thing exclusion X-3a licenses. The
+alternative — dropping the disc and letting the tint fill the whole image area —
+was rejected precisely because it would have converted one classified difference
+into four unclassified ones (position, size, shape, and the card's proportions),
+and X-3 explicitly does not cover the card's geometry.
+
+**Where it diverges, and the argument for each:**
+
+- **The drawing instead of a photograph** (X-3a). Resolved by normalised
+  category NAME, never by hash — design decision D3. A wrong tint is cosmetic; a
+  coffee cup on the grills category is not. The cost is coverage, and
+  `default.svg` absorbs it: a covered plate, drawn in the same register, which
+  the design plan requires to look deliberate because it will be seen often.
+- **The name one step larger without a photograph** (X-3b). Two existing tokens,
+  no new one — `--text-card-name` without, `--text-line` with.
+- **The micro-label beside the disc rather than in the caption** (X-3c covers the
+  label; the placement is mine). On its own caption row it ellipsised `مشويات`
+  to `مش…`, because the price at its own step already takes over half a card at
+  1366. The band beside a centred disc is space already paid for. It remains
+  above the item name, which is what X-3c describes — but the approver should
+  rule on the placement, not just the label.
+- **Words where the reference has glyphs.** `أقل` / `أكثر`, not `−` / `⊕`.
+  FR-020, FR-048 and SC-015 forbid an icon-only control outright. **No exclusion
+  covers this** and none was added. The control keeps the reference's shape —
+  quiet decrement, figure, accented increment — and only the labels differ.
+- **The card is taller, and its controls larger.** Constitution XI-a: a 90px
+  card floor, a 60px button floor, and the reference's density explicitly not
+  applied at the till. `--size-card-block` was raised to 264px to hold that
+  stack, which is a **change to a token approved at gate 1** and is called out
+  as such below.
+
+The judgement SC-008 actually asks for: a grid where two thirds of items carry
+no photograph reads as intentional. It does, and the reason is structural rather
+than aesthetic — every card has the same composition and differs only in what
+fills one disc and by one type step, so a mixed grid is one grid rather than a
+grid with holes. The capture interleaves the image-less cards rather than
+grouping them, because grouping them would have been the easier picture.
+
+#### The till screen beside `oreder.png`
+
+The frame was already mirrored and already carried exactly one `data-register`
+ancestor, so this pass was surface rather than structure.
+
+Adopted from the reference: the chip row with its mint fill, teal edge and teal
+count pill; the sidebar's mint active fill carrying the teal; the header and
+sidebar sitting on the page ground separated by a hairline rather than by a
+fill; the segmented payment pills; the teal primary action.
+
+**Where it diverges, and the argument for each:**
+
+- **The mirrored layout** (X-2a, X-2b, X-2c). Sidebar inline-start, order panel
+  inline-end, logical properties throughout.
+- **The totals block is subtotal, discount, total — and nothing else** (X-1a,
+  X-1b, X-1c). No tax, tip, service charge, or donation line. FR-005/FR-006.
+- **Exactly two payment methods** (X-1g, X-1h). Cash and bank transfer, each
+  with a text label.
+- **No table numbers, no order-status chips, no dine-in switch, no global
+  search over orders** (X-1d, X-1e, X-1f, X-1i).
+- **The order line keeps its category edge**, which the reference has no
+  equivalent for. Retained rather than removed: it is one of the three
+  appearances `ramp-single-source.spec.ts` asserts resolve through a single
+  token, and it is how a cashier reconciles a panel line against the card they
+  tapped. **Not covered by an exclusion.** Flagged.
+- **The change window was brought onto the new palette in this pass**, though
+  `ChangeDue` is nominally Story 4's file. It sits permanently on the golden
+  screen rather than inside an interruption, and leaving it as feature 001's
+  near-black plate would have meant submitting the golden screen for approval
+  with one rectangle still belonging to the retired direction. The rest of the
+  payment area — the keypad, the modals, the banners — is untouched and remains
+  Story 4's work behind this gate.
+
+#### The two things I would push back on if I were approving this
+
+1. **`--size-card-block` changed after gate 1 approved the token surface.**
+   236px → 264px, with its evidence entry rewritten from "retained from feature
+   001" to a derivation from the card's own content stack. The card physically
+   could not hold a disc, a two-line Arabic name, a price row and a 60px control
+   in the old track — the disc collapsed to roughly 50px, which reads as a
+   bullet rather than as an image area. It is a real change to an approved
+   surface and it should be approved or rejected explicitly, not noticed later.
+   The same applies to `--size-hairline`, added because §1.4's approved "one
+   shadow paired with a hairline" had tokenised the hairline's colour but never
+   its width.
+
+2. **The frozen exclusion list cannot express the till's density.**
+   `exclusions.md` says a density difference on a till screen is "a defect, not
+   an exclusion", while Constitution XI-a *requires* the till to be less dense
+   than the reference. Difference #9 in the Story 2 record is therefore mandated
+   and unclassifiable at the same time. I did not amend the list — FR-034a
+   forbids it and doing so to clear my own gate is the exact defeat the file
+   warns about — so this needs a human ruling.
 
 ---
 
@@ -436,8 +603,8 @@ extended to clear a gate.
 | Story | Comparison record | Status |
 |---|---|---|
 | 1 — Token system | n/a — token surface, verified by extraction evidence and gate 1 | — |
-| 2 — Item card | `comparisons/story-2-comparison.md` | not started |
-| 3 — Till screen | `comparisons/story-3-comparison.md` | not started |
-| 4 — Service modals | `comparisons/story-4-comparison.md` | not started |
-| 5 — Admin screens | `comparisons/story-5-comparison.md` | not started |
+| 2 — Item card | `comparisons/story-2-comparison.md` | written 2026-08-18 |
+| 3 — Till screen | `comparisons/story-3-comparison.md` | written 2026-08-18 |
+| 4 — Service modals | `comparisons/story-4-comparison.md` | written 2026-08-18 |
+| 5 — Admin screens | `comparisons/story-5-comparison.md` | written 2026-08-18 |
 | 6 — Reports | `comparisons/story-6-comparison.md` | not started |

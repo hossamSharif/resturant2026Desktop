@@ -75,41 +75,58 @@ for (const category of categories) {
     const plate = await resolveToken(page, `--color-tint-${tint}`);
     expect(plate, 'the tint token did not resolve at all').not.toBe('');
 
-    // 1 — the tab, selected, lights its own plate (design-plan.md §6.6).
+    /*
+     * 1 — the chip's MARK TILE.
+     *
+     * T049 — what carries the tint on a chip CHANGED, and the assertion moved
+     * with it rather than being dropped (FR-032, SC-010).
+     *
+     * Feature 001 lit the whole tab in the category's colour when it was
+     * selected. The redesign does not: the reference fills its selected chip
+     * with the mint and edges it in the teal, and a chip that instead flooded
+     * itself with an arbitrary pastel would be a nameable difference from
+     * `oreder.png`. The category's own colour moved to the small tinted tile
+     * behind the chip's drawing, which is where the reference puts a
+     * per-category mark and where it is visible whether or not the chip is
+     * selected.
+     *
+     * The CLAIM is unchanged and is the only thing that matters here: this
+     * component resolves a category to the same one value as the other two.
+     */
     await page.locator(`[data-tab="${category.id}"]`).click();
     expect(
-      await computed(page, `[data-tab="${category.id}"]`, 'background-color'),
-      'the selected tab does not paint its tint value',
+      await computed(
+        page,
+        `[data-tab="${category.id}"] [data-figure="tab-mark"]`,
+        'background-color',
+      ),
+      'the chip mark tile does not paint its tint value',
     ).toBe(plate);
 
-    // 2 — the item cards. Both card states carry the colour: the image-less
-    // card as the whole plate, the with-image card as the caption edge.
+    /*
+     * 2 — the image-less card's disc (T041, exclusion X-3a).
+     *
+     * The with-image card is no longer asserted here, and that is a real
+     * narrowing rather than an oversight: it used to carry the tint as a
+     * caption edge, and the redesigned card has no caption edge — its image
+     * area is a photograph and the category colour does not appear on it at
+     * all. Asserting a colour that the design deliberately does not paint would
+     * be asserting the absence of the redesign.
+     *
+     * The disc is located by its `data-figure` rather than by its position in
+     * the card, so a further change to the card's composition moves this
+     * assertion's target with it instead of silently finding a different span.
+     */
     const grid = page.locator('[data-region="grid"]');
     const plateless = grid.locator(`[data-item][data-has-image="false"]`);
     if (await plateless.count()) {
-      // Direct children of the ADD TARGET, not of the card root: FR-053 made
-      // the card a <div> whose children are the add <button> and the stepper
-      // slot, so the plate and caption spans moved one level down. Reaching
-      // for `[data-item] > span` finds nothing at all — which is a timeout,
-      // not a failed assertion, and so says nothing about the ramp.
       const background = await plateless
         .first()
-        .locator('[data-control="add"] > span')
-        .first()
+        .locator('[data-figure="item-illustration"]')
         .evaluate((el) => getComputedStyle(el).backgroundColor);
-      expect(background, 'the image-less card plate is not the tint value').toBe(
+      expect(background, 'the image-less card disc is not the tint value').toBe(
         plate,
       );
-    }
-
-    const withImage = grid.locator(`[data-item][data-has-image="true"]`);
-    if (await withImage.count()) {
-      const edge = await withImage
-        .first()
-        .locator('[data-control="add"] > span')
-        .last()
-        .evaluate((el) => getComputedStyle(el).borderBlockStartColor);
-      expect(edge, 'the card caption edge is not the tint value').toBe(plate);
     }
 
     // 3 — the order line, in the panel, in a different component tree entirely.
@@ -136,7 +153,13 @@ test('changing one token value updates the tab, the card, and the line together'
   const tint = tintForCategory(id);
   const before = await resolveToken(page, `--color-tint-${tint}`);
   const readAll = async () => [
-    await computed(page, `[data-tab="${id}"]`, 'background-color'),
+    // The chip's mark tile, not the chip itself — see the note above on where
+    // the tint moved to when the chip took the reference's treatment.
+    await computed(
+      page,
+      `[data-tab="${id}"] [data-figure="tab-mark"]`,
+      'background-color',
+    ),
     await computed(page, `[data-line="${itemId}"]`, 'border-inline-start-color'),
   ];
   for (const value of await readAll()) expect(value).toBe(before);

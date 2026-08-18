@@ -5,8 +5,28 @@ import type { CSSProperties } from 'react';
  * (FR-022). One component because they are one control: the cashier who learns
  * `أقل` / `أكثر` in the panel must find the same two words on the card.
  *
- * The labels are WORDS, never `+` and `−` (FR-048, SC-015). A glyph is an icon,
- * and nothing on this screen may assume prior knowledge of the software.
+ * ---------------------------------------------------------------------------
+ * THE LABELS ARE WORDS, AND THE REFERENCE'S ARE NOT
+ * ---------------------------------------------------------------------------
+ * The reference sets this control as `−  0  ⊕`, with the plus a filled teal
+ * circle. We keep its SHAPE — a quiet decrement, the figure between, an
+ * accented increment — and replace its glyphs with words, because FR-020 and
+ * FR-048 forbid an icon-only control anywhere in this application and SC-015
+ * asserts it. Nothing here may assume prior knowledge of the software, and `−`
+ * is prior knowledge.
+ *
+ * That is a difference from the reference, it is a real one, and it is recorded
+ * as such in the Story 2 comparison rather than waved through: the exclusion
+ * list does not cover it, and a requirement outranking the reference is not the
+ * same thing as the difference not existing.
+ *
+ * ---------------------------------------------------------------------------
+ * WHY THE INCREMENT IS THE ACCENTED ONE
+ * ---------------------------------------------------------------------------
+ * The reference accents its plus and leaves its minus quiet, and that ordering
+ * is right for the same reason here: adding is the frequent, forward action and
+ * removing is the correction. The accent is `--color-accent` carrying white,
+ * which is the pairing `--color-accent` was contrast-corrected against.
  *
  * `stopPropagation` on every button is load-bearing on the card, not defensive
  * tidiness: the card body is itself a button that adds the item (FR-021), so
@@ -18,21 +38,40 @@ const GROUP: CSSProperties = { gap: 'var(--space-2)' };
 
 const KEY: CSSProperties = {
   /*
-   * The touch floor is a HEIGHT requirement — Constitution Principle XI states
-   * a minimum height for a primary action button, not a minimum square, and
-   * SC-008 repeats it as a height. So the block size is pinned to
-   * `--size-touch-action` and the inline size follows the word.
+   * The touch floor is a HEIGHT requirement — Constitution Principle XI-a
+   * states a minimum height for a primary action button, not a minimum square,
+   * and SC-008 repeats it as a height. So the block size is pinned to
+   * `--register-button-block` and the inline size follows the word.
    *
-   * That distinction is load-bearing in the order panel. The panel narrowed
-   * from 520 to 460 in revision 2, and a row has to hold a name, a unit price,
-   * two buttons, a quantity and a line total. Pinning the buttons square left
-   * the item name 128 of 445 — truncating "شواية لحم ضاني" to "شواية لحم ضا…",
-   * which is the one string in the row the cashier actually reads. Letting the
-   * words size their own buttons gives the name back roughly a third more room
-   * without dropping below any floor.
+   * `--register-button-block` rather than `--size-touch-action`: the control is
+   * one component serving both registers, and it must not carry the till's
+   * floor into the admin screens at the reference's density (FR-016). The till
+   * block sets that variable to the XI-a floor, so it is met where it applies.
+   *
+   * That distinction is load-bearing in the order panel. The panel holds a
+   * name, a unit price, two buttons, a quantity and a line total across one
+   * fixed track. Pinning the buttons square truncated `شواية لحم ضاني` — the one string in
+   * the row the cashier actually reads. Letting the words size their own
+   * buttons gives the name back roughly a third more room without dropping
+   * below any floor.
    */
-  blockSize: 'var(--size-touch-action)',
-  paddingInline: 'var(--space-4)',
+  blockSize: 'var(--register-button-block)',
+  paddingInline: 'var(--register-control-pad)',
+  borderRadius: 'var(--radius-control)',
+};
+
+const QUIET: CSSProperties = {
+  ...KEY,
+  backgroundColor: 'var(--color-surface)',
+  borderWidth: 'var(--size-hairline)',
+  borderStyle: 'solid',
+  borderColor: 'var(--color-hairline)',
+};
+
+const ACCENT: CSSProperties = {
+  ...KEY,
+  backgroundColor: 'var(--color-accent)',
+  color: 'var(--color-surface)',
 };
 
 interface QtyStepperProps {
@@ -41,7 +80,12 @@ interface QtyStepperProps {
   onDecrement: () => void;
   /** Item name, so each control says which line it changes to a screen reader. */
   label: string;
-  /** Card variant sits on a plate and inherits its ink; panel variant does not. */
+  /**
+   * Which surface the control sits on. `panel` is the ordinary case — a card or
+   * the order panel, both raised near-white. `plate` is retained for a control
+   * sitting directly on a category tint, where the foreground is inherited from
+   * the tint's paired ink rather than named here.
+   */
   tone: 'plate' | 'panel';
   /**
    * The `data-figure` name for the quantity.
@@ -80,13 +124,15 @@ export function QtyStepper({
     text: string,
     onClick: () => void,
     control: string,
-    disabled = false,
+    style: CSSProperties,
+    tint: string,
+    isDisabled: boolean,
   ) => (
     <button
       type="button"
       data-control={control}
       aria-label={`${text} ${label}`}
-      disabled={disabled}
+      disabled={isDisabled}
       onClick={(event) => {
         event.stopPropagation();
         onClick();
@@ -94,8 +140,8 @@ export function QtyStepper({
       // Pointer-down too: the card's own handler must not fire on the press
       // that precedes the click.
       onPointerDown={(event) => event.stopPropagation()}
-      className={`font-body text-footer-label flex items-center justify-center disabled:opacity-40 ${face}`}
-      style={KEY}
+      className={`font-body text-footer-label flex items-center justify-center disabled:opacity-40 ${tint}`}
+      style={style}
     >
       {text}
     </button>
@@ -103,7 +149,7 @@ export function QtyStepper({
 
   return (
     <div className="flex items-center justify-between" style={GROUP}>
-      {button('أقل', onDecrement, 'decrement', disabled || qty === 0)}
+      {button('أقل', onDecrement, 'decrement', QUIET, face, disabled || qty === 0)}
       {/* Fixed minimum width and tabular figures: going from 9 to 10 must not
         * widen this cell and shove the two buttons sideways (FR-015). */}
       <span
@@ -112,7 +158,7 @@ export function QtyStepper({
       >
         {qty}
       </span>
-      {button('أكثر', onIncrement, 'increment', disabled)}
+      {button('أكثر', onIncrement, 'increment', ACCENT, '', disabled)}
     </div>
   );
 }

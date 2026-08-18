@@ -25,13 +25,26 @@ import { Action } from './FormKit';
  *   - **It never takes focus and never steals a tap.**
  */
 
+/*
+ * T062 — the notice strip, on the redesigned surface.
+ *
+ * The alert edge is RETAINED at its full weight while the surface around it
+ * softened, and that asymmetry is the point: a failed print and an overdue
+ * backup are the two things on this screen that must not read as decoration.
+ * The strip gains the card radius and the hairline so it belongs to the
+ * redesign; it does not gain a shadow, because it sits IN the layout rather
+ * than over it.
+ */
 const STRIP: CSSProperties = {
   blockSize: 'var(--size-touch-action)',
   paddingInline: 'var(--space-5)',
   gap: 'var(--space-4)',
   backgroundColor: 'var(--color-surface-raised)',
+  borderRadius: 'var(--radius-control)',
+  borderWidth: 'var(--size-hairline)',
+  borderStyle: 'solid',
+  borderColor: 'var(--color-hairline)',
   borderInlineStartWidth: 'var(--size-cat-edge)',
-  borderInlineStartStyle: 'solid',
   borderInlineStartColor: 'var(--color-alert)',
 };
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 
 import { Action, Field, NumberWell, TextWell } from '../components/FormKit';
+import { AddNewTile } from '../components/AddNewTile';
 import { Entry, EntryEmpty, EntryStack } from '../components/EntryList';
 import { FloatingKeypad } from '../components/FloatingKeypad';
 import { ImageSlot } from '../components/ImageSlot';
@@ -162,6 +163,7 @@ export function ItemsScreen() {
             src={resolveImage(draft.imageFilename, dataDir)}
             itemName={draft.name}
             categoryId={draft.categoryId}
+            categoryName={categoryName(draft.categoryId)}
             onPick={(bytes) => void pickImage(bytes)}
             onClear={() => setDraft({ ...draft, imageFilename: null })}
             busy={busy}
@@ -245,6 +247,24 @@ export function ItemsScreen() {
     );
   }
 
+  /*
+   * T071 — one way to add an item, reached from two places on the same screen.
+   *
+   * The header action and the grid's dashed tile do the identical thing, which
+   * is deliberate rather than redundant: the reference puts the tile at the head
+   * of the grid where the eye already is, and keeps the header button where it
+   * is on every other management screen. Sharing one handler is what keeps them
+   * from drifting into two slightly different "new item" states.
+   */
+  const startNewItem = () =>
+    setDraft({
+      id: null,
+      name: '',
+      priceMinor: '',
+      categoryId: categories[0]?.id ?? '',
+      imageFilename: null,
+    });
+
   return (
     <div className="flex h-full flex-col overflow-hidden" style={SCREEN} data-screen="items">
       <div className="flex shrink-0 items-center" style={{ padding: 'var(--space-5)' }}>
@@ -252,15 +272,7 @@ export function ItemsScreen() {
           name="new-item"
           label="صنف جديد"
           disabled={categories.length === 0}
-          onClick={() =>
-            setDraft({
-              id: null,
-              name: '',
-              priceMinor: '',
-              categoryId: categories[0]?.id ?? '',
-              imageFilename: null,
-            })
-          }
+          onClick={startNewItem}
         />
       </div>
 
@@ -275,6 +287,12 @@ export function ItemsScreen() {
           />
         ) : (
           <EntryStack>
+            <AddNewTile
+              name="add-item-tile"
+              label="أضف صنفًا جديدًا"
+              disabled={categories.length === 0}
+              onClick={startNewItem}
+            />
             {items.map((item) => (
               <Entry
                 key={item.id}

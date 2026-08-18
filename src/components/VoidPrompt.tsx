@@ -36,8 +36,27 @@ import type { OrderSummary } from '../lib/ipc';
  * cashier who thinks a void failed will try to void it again.
  */
 
+/*
+ * T058 — the one service surface.
+ *
+ * Every interruption in this application shares this treatment: the raised
+ * plane, the card radius, the hairline, and `--shadow-soft-lg`. Story 4's
+ * requirement is that a cashier meets ONE surface whatever interrupted them,
+ * rather than a different one per interruption.
+ *
+ * `--shadow-soft-lg` is the same shadow at a larger SIZE, not a second
+ * elevation level (contract §1.4). This region does not float — it occupies the
+ * grid track, as the header comment explains — so the larger shadow is doing
+ * the modest job of separating a surface from the plane behind it, not
+ * pretending to a height the layout does not have.
+ */
 const SLAB: CSSProperties = {
   backgroundColor: 'var(--color-surface-raised)',
+  borderRadius: 'var(--radius-card)',
+  borderWidth: 'var(--size-hairline)',
+  borderStyle: 'solid',
+  borderColor: 'var(--color-hairline)',
+  boxShadow: 'var(--shadow-soft-lg)',
   padding: 'var(--space-8)',
   gap: 'var(--space-6)',
 };

@@ -36,16 +36,39 @@ const WINDOW: CSSProperties = {
   paddingInline: 'var(--space-5)',
 };
 
+/*
+ * T050 — the change window, brought onto the redesigned panel.
+ *
+ * This sits permanently on the golden screen rather than inside an
+ * interruption, so it is part of what gate 2 approves. Left in feature 001's
+ * near-black plate it was the one rectangle on the screen that belonged to the
+ * retired direction, and a comparison against `oreder.png` would have had to
+ * name it.
+ *
+ * The mint, not the teal, and not a fill at full strength: this is a FIGURE to
+ * read, not an action to press, and the screen already spends its teal on the
+ * things that are pressed. `--color-primary-tint` carries `--color-ink`, which
+ * keeps the change figure at the highest contrast on the panel — which is the
+ * point of it (FR-015, SC-015).
+ */
 const POSITIVE: CSSProperties = {
   ...WINDOW,
-  backgroundColor: 'var(--color-ink)',
-  color: 'var(--color-surface)',
+  backgroundColor: 'var(--color-primary-tint)',
+  color: 'var(--color-ink)',
+  borderRadius: 'var(--radius-control)',
 };
 
+/*
+ * Underpaid keeps the alert at full strength, and deliberately does NOT soften
+ * with the rest of the redesign. A drawer that is short is the one state on
+ * this screen that must not be missable, and the redesign's job was never to
+ * make a refusal quieter.
+ */
 const UNDERPAID: CSSProperties = {
   ...WINDOW,
   backgroundColor: 'var(--color-alert)',
   color: 'var(--color-surface)',
+  borderRadius: 'var(--radius-control)',
 };
 
 interface ChangeDueProps {

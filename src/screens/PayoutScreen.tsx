@@ -27,8 +27,22 @@ import { isPosError, recordPayout } from '../lib/ipc';
  * courtesy — not the control.
  */
 
+/*
+ * T061 — the one service surface, shared with every other interruption.
+ *
+ * Same raised plane, card radius, hairline and `--shadow-soft-lg` that
+ * `AdminAuthPrompt`, `VoidPrompt` and `BankPaymentEntry` carry. Story 4's
+ * requirement is that a cashier meets one surface whatever interrupted them.
+ * `--shadow-soft-lg` is the single shadow at a larger size, never a second
+ * elevation level (contract §1.4).
+ */
 const SLAB: CSSProperties = {
   backgroundColor: 'var(--color-surface-raised)',
+  borderRadius: 'var(--radius-card)',
+  borderWidth: 'var(--size-hairline)',
+  borderStyle: 'solid',
+  borderColor: 'var(--color-hairline)',
+  boxShadow: 'var(--shadow-soft-lg)',
   padding: 'var(--space-8)',
   gap: 'var(--space-6)',
 };

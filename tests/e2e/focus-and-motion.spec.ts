@@ -208,3 +208,78 @@ test.describe('reduced motion', () => {
     expect(running, 'an animation ran under prefers-reduced-motion: reduce').toEqual([]);
   });
 });
+
+/*
+ * T064 — the elevation vocabulary is TWO VALUES, and they are one shadow at two
+ * sizes (Story 4 scenario 4, contract §1.4).
+ *
+ * The design plan is explicit that `--shadow-soft-lg` is the same shadow at a
+ * larger SIZE and not a second elevation LEVEL, and equally explicit about how
+ * that gets broken: "the most likely way to introduce one is a modal that needs
+ * to feel higher". Story 4 restyled every service surface in this application,
+ * so this is exactly the moment a third value would appear.
+ *
+ * It walks the RENDERED page rather than the stylesheet. A stylesheet check
+ * would pass on a third shadow written as an inline style, which is precisely
+ * how one gets added in a hurry.
+ */
+test.describe('elevation', () => {
+  test('the whole application paints at most the two shadow tokens', async ({
+    page,
+  }) => {
+    await openTill(page);
+    await page.locator('[data-region="grid"] [data-item]').first().waitFor();
+    // The floating keypad is the one surface that genuinely floats, so it is
+    // the most likely place for a third value to be introduced.
+    await openKeypad(page);
+    await page.locator('[data-region="keypad-float"], [data-region="keypad"]').first().waitFor();
+
+    const { allowed, painted } = await page.evaluate(() => {
+      const root = getComputedStyle(document.documentElement);
+      // Resolved through the browser, so the comparison is between computed
+      // values rather than between a token name and a painted result.
+      const resolve = (token: string) => {
+        const probe = document.createElement('div');
+        probe.style.boxShadow = `var(${token})`;
+        document.body.append(probe);
+        const value = getComputedStyle(probe).boxShadow;
+        probe.remove();
+        return value;
+      };
+      void root;
+
+      const seen = new Map<string, string>();
+      for (const el of Array.from(document.querySelectorAll<HTMLElement>('*'))) {
+        const shadow = getComputedStyle(el).boxShadow;
+        if (shadow && shadow !== 'none' && !seen.has(shadow)) {
+          seen.set(shadow, el.tagName + (el.dataset.region ? `[${el.dataset.region}]` : ''));
+        }
+      }
+      return {
+        allowed: [resolve('--shadow-soft'), resolve('--shadow-soft-lg')],
+        painted: Array.from(seen, ([shadow, where]) => ({ shadow, where })),
+      };
+    });
+
+    const stray = painted.filter((p) => !allowed.includes(p.shadow));
+    expect(
+      stray,
+      'a box-shadow was painted that is neither --shadow-soft nor --shadow-soft-lg — ' +
+        'that is a third elevation value, which contract §1.4 forbids: ' +
+        stray.map((s) => `${s.where}: ${s.shadow}`).join(' | '),
+    ).toEqual([]);
+
+    // And the two are one shadow at two sizes rather than two levels: the
+    // larger must not be a darker shadow, only a bigger one. A second LEVEL is
+    // introduced by raising the alpha, not by raising the blur.
+    const alphas = allowed.map((s) => {
+      const found = [...s.matchAll(/rgba?\([^)]*?([\d.]+)\s*\)/g)].map((m) => Number(m[1]));
+      return Math.max(...found, 0);
+    });
+    expect(
+      alphas[1]! - alphas[0]!,
+      'the large shadow is significantly darker than the small one — that is a ' +
+        'second elevation level wearing the size token’s name (contract §1.4)',
+    ).toBeLessThanOrEqual(0.03);
+  });
+});

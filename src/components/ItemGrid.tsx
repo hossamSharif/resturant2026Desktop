@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 
-import type { CategoryId, Item } from '../fixtures/types';
+import type { Category, CategoryId, Item } from '../fixtures/types';
 import { ItemCard } from './ItemCard';
 
 /*
@@ -11,6 +11,16 @@ import { ItemCard } from './ItemCard';
  * changes between the two resolutions; card height, type sizes, and every fixed
  * track stay identical, so the cashier's hands relearn nothing when they move
  * between terminals.
+ *
+ * ---------------------------------------------------------------------------
+ * T044 — THE GUTTER IS THE REGISTER'S, NOT THE REFERENCE'S
+ * ---------------------------------------------------------------------------
+ * `var(--register-gutter)` and `var(--register-card-min)` rather than a spacing
+ * step chosen here. The grid is one component serving both registers, and the
+ * two registers disagree about density on purpose: Constitution XI-a says the
+ * reference's density is explicitly NOT applied at the till, and FR-016 says it
+ * IS applied in administration. The wrapper's `data-register` decides; this
+ * component never branches on it.
  *
  * The grid must look deliberate in both the three-item category and the
  * twenty-eight-item one, which is why the cards are a fixed size in a fixed
@@ -23,8 +33,8 @@ import { ItemCard } from './ItemCard';
  */
 
 const GRID: CSSProperties = {
-  gap: 'var(--space-4)',
-  padding: 'var(--space-5)',
+  gap: 'var(--register-gutter)',
+  padding: 'var(--register-gutter)',
   // Rows do not stretch: a sparse category leaves honest empty space rather
   // than three enormous cards (SC-009).
   gridAutoRows: 'var(--size-card-block)',
@@ -40,6 +50,12 @@ interface ItemGridProps {
    * `TillScreen`'s problem and not this component's.
    */
   items: Item[];
+  /**
+   * The categories, for the card's micro-label and its illustration (X-3c,
+   * design decision D3). Passed down rather than fetched here for the reason
+   * `TillScreen` already fetches them once: two fetches would be two truths.
+   */
+  categories: Category[];
   categoryId: CategoryId;
   search: string;
   /** Item id → quantity currently in the order, for the in-grid stepper. */
@@ -49,8 +65,30 @@ interface ItemGridProps {
   onDecrement: (itemId: string) => void;
 }
 
+/*
+ * A designed zero state, in the interface's voice (SC-020).
+ *
+ * Consistent with the report zero states, and consistent in the way that
+ * matters: it says what happened and what to do about it, in two lines, rather
+ * than apologising or leaving the space blank. A blank grid reads as a broken
+ * screen, and a cashier who thinks the till is broken calls someone.
+ */
+function Empty({ title, hint, region }: { title: string; hint: string; region: string }) {
+  return (
+    <div
+      data-region={region}
+      className="flex h-full flex-col items-center justify-center text-center"
+      style={EMPTY}
+    >
+      <span className="font-display text-card-name text-ink">{title}</span>
+      <span className="font-body text-footer-label text-ink-muted">{hint}</span>
+    </div>
+  );
+}
+
 export function ItemGrid({
   items,
+  categories,
   categoryId,
   search,
   quantities,
@@ -59,27 +97,33 @@ export function ItemGrid({
   onDecrement,
 }: ItemGridProps) {
   const term = search.trim();
-  const shown =
-    term === ''
-      ? items.filter((item) => item.categoryId === categoryId)
-      : items.filter((item) => item.name.includes(term));
+  const searching = term !== '';
+  const shown = searching
+    ? items.filter((item) => item.name.includes(term))
+    : items.filter((item) => item.categoryId === categoryId);
+
+  const nameOf = (id: string) => categories.find((c) => c.id === id)?.name ?? '';
 
   if (shown.length === 0) {
-    // A designed state, not a blank grid (SC-020). It states what happened and
-    // what to do about it, in the interface's voice.
-    return (
-      <div
-        data-region="grid-empty"
-        className="flex h-full flex-col items-center justify-center text-center"
-        style={EMPTY}
-      >
-        <span className="font-display text-card-name text-ink">
-          لا يوجد صنف بهذا الاسم
-        </span>
-        <span className="font-body text-footer-label text-ink-muted">
-          امسح البحث للرجوع إلى القائمة
-        </span>
-      </div>
+    /*
+     * Two zero states, not one, because they are two different situations and
+     * the useful next action differs. A search that found nothing is undone by
+     * clearing the search. A category that is genuinely empty is not — telling
+     * that cashier to clear a search they never typed would send them looking
+     * for a control that is already empty.
+     */
+    return searching ? (
+      <Empty
+        region="grid-empty"
+        title="لا يوجد صنف بهذا الاسم"
+        hint="امسح البحث للرجوع إلى القائمة"
+      />
+    ) : (
+      <Empty
+        region="grid-empty-category"
+        title="لا توجد أصناف في هذه المجموعة"
+        hint="اختر مجموعة أخرى، أو أضف أصنافًا من شاشة الإدارة"
+      />
     );
   }
 
@@ -89,6 +133,7 @@ export function ItemGrid({
         <ItemCard
           key={item.id}
           item={item}
+          categoryName={nameOf(item.categoryId)}
           qty={quantities.get(item.id) ?? 0}
           onAdd={onAdd}
           onIncrement={onIncrement}

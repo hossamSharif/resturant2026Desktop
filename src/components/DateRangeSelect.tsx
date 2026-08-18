@@ -168,12 +168,23 @@ export function DateRangeSelect({
  * The day list
  * ======================================================================== */
 
+/*
+ * T074 — the admin register's density, on the redesigned row.
+ *
+ * `var(--register-control-pad)` rather than a fixed spacing step, and the card
+ * radius and hairline that every other row in this application now carries. The
+ * accent edge stays: it marks the chosen range, which is the same job the
+ * reference's teal edge does on its selected category row.
+ */
 const ENTRY: CSSProperties = {
   blockSize: 'var(--size-line-block)',
-  paddingInline: 'var(--space-5)',
+  paddingInline: 'var(--register-control-pad)',
   backgroundColor: 'var(--color-surface-raised)',
+  borderRadius: 'var(--radius-control)',
+  borderWidth: 'var(--size-hairline)',
+  borderStyle: 'solid',
+  borderColor: 'var(--color-hairline)',
   borderInlineStartWidth: 'var(--size-cat-edge)',
-  borderInlineStartStyle: 'solid',
   borderInlineStartColor: 'var(--color-accent)',
 };
 

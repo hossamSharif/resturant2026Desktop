@@ -60,11 +60,27 @@ const FRAME: CSSProperties = {
   gridTemplateColumns: ['var(--size-nav-inline)', '1fr'].join(' '),
 };
 
+/*
+ * T069 — the reference's admin title row (`manage.png`).
+ *
+ * The reference sets its content header on the page ground with the screen's
+ * name at the inline-start edge and its ONE primary action — a filled teal
+ * button — at the inline-end edge, separated from the content below by a
+ * hairline rather than by a fill.
+ *
+ * That is the same device the till's header and nav rail now use on their own
+ * edges. One grammar for "this is chrome, that is content", across both
+ * registers, which is what makes the two screens read as one application rather
+ * than as a till and a separate admin tool.
+ */
 const TITLE_ROW: CSSProperties = {
   blockSize: 'var(--size-rail-block)',
   paddingInline: 'var(--space-5)',
   gap: 'var(--space-3)',
-  backgroundColor: 'var(--color-surface-raised)',
+  backgroundColor: 'var(--color-surface)',
+  borderBlockEndWidth: 'var(--size-hairline)',
+  borderBlockEndStyle: 'solid',
+  borderBlockEndColor: 'var(--color-hairline)',
 };
 
 interface AdminFrameProps {

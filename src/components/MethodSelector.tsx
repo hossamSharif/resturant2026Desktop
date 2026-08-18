@@ -29,16 +29,33 @@ const OPTION: CSSProperties = {
   paddingInline: 'var(--space-4)',
 };
 
+/*
+ * T051 — a segmented pill row, in the reference's treatment.
+ *
+ * The reference sets its payment methods as a row of rounded segments, the
+ * chosen one filled. That is adopted; what is not adopted is its CONTENT. The
+ * reference offers four methods and this offers exactly two — cash and bank
+ * transfer (FR-004). Card and QR are absent by design and are classified under
+ * exclusions X-1g and X-1h, not missing.
+ *
+ * Every segment carries a text label, never a card glyph or a QR mark
+ * (FR-020).
+ */
 const SELECTED: CSSProperties = {
   ...OPTION,
   backgroundColor: 'var(--color-accent)',
   color: 'var(--color-surface)',
+  borderRadius: 'var(--radius-control)',
 };
 
 const UNSELECTED: CSSProperties = {
   ...OPTION,
   backgroundColor: 'var(--color-surface)',
   color: 'var(--color-ink)',
+  borderRadius: 'var(--radius-control)',
+  borderWidth: 'var(--size-hairline)',
+  borderStyle: 'solid',
+  borderColor: 'var(--color-hairline)',
 };
 
 interface MethodSelectorProps {

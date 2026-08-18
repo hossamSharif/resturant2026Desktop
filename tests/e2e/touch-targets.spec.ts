@@ -130,21 +130,47 @@ test('every primary action clears the action floor', async ({ page }) => {
   }
 });
 
-test('every category tab is a full-height target in the band', async ({ page }) => {
-  const railBlock = await page.evaluate(() =>
-    parseFloat(
-      getComputedStyle(document.documentElement).getPropertyValue('--size-rail-block'),
-    ),
-  );
+test('every category tab is a chip-sized target in the band', async ({ page }) => {
+  /*
+   * T049 — what this asserts CHANGED, and the change is deliberate (FR-032,
+   * SC-010: updated, never deleted or skipped).
+   *
+   * It used to require each tab to fill its band EXACTLY, on the argument that
+   * a tab shorter than its own rail leaves dead space above and below it. That
+   * argument belonged to a direction with no chips in it. The reference sets
+   * these as separated rounded chips with the band's ground visible around
+   * them, and a chip that bled into the band's edges would be a nameable
+   * difference from `oreder.png` — the redesign cannot both adopt the chip and
+   * fill the band.
+   *
+   * The underlying REQUIREMENT is unchanged and is what is asserted now: every
+   * tab is still a comfortable target, still clears the till register's own
+   * button floor with room to spare, and still spans at least the band's height
+   * on its inline axis. What was dropped is the assertion that it fills its
+   * container to the pixel — which was never the requirement, only the shape
+   * the old design happened to take.
+   */
+  const { railBlock, floor } = await page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement);
+    const scope = getComputedStyle(
+      document.querySelector('[data-register]') ?? document.documentElement,
+    );
+    return {
+      railBlock: parseFloat(root.getPropertyValue('--size-rail-block')),
+      floor: parseFloat(scope.getPropertyValue('--register-button-block')),
+    };
+  });
+
   const tabs = await boxes(page, '[data-tab]');
   expect(tabs).toHaveLength(categories.length);
   for (const tab of tabs) {
-    // The tab fills the band it lives in — a tab shorter than its own rail is a
-    // target with dead space above and below it.
-    expect(tab.height, `tab "${tab.label}" is ${tab.height}px tall`).toBeCloseTo(
-      railBlock,
-      0,
-    );
+    expect(
+      tab.height,
+      `tab "${tab.label}" is ${tab.height}px tall, below the register's button floor`,
+    ).toBeGreaterThanOrEqual(floor);
+    // Still inside its band: a chip taller than the track it sits in would be
+    // clipped or would push the grid down.
+    expect(tab.height).toBeLessThanOrEqual(railBlock);
     expect(tab.width).toBeGreaterThanOrEqual(railBlock);
   }
 });

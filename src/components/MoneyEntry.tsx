@@ -43,6 +43,11 @@ const FIGURE: CSSProperties = {
   blockSize: 'var(--size-received-block)',
   paddingInline: 'var(--space-4)',
   backgroundColor: 'var(--color-surface)',
+  // The same field treatment the till's received field takes (T058).
+  borderRadius: 'var(--radius-control)',
+  borderWidth: 'var(--size-hairline)',
+  borderStyle: 'solid',
+  borderColor: 'var(--color-hairline)',
 };
 
 interface MoneyEntryProps {

@@ -464,7 +464,19 @@
   --size-received-block: 68px;
   --size-method-block: 64px;
   --size-panel-title-block: 60px;
-  --size-card-block: 236px;
+  /* T041 — raised from feature 001's figure for the redesigned card.
+   *
+   * Feature 001's card was an image and a caption. The reference's card is a
+   * disc, a category micro-label, a name, a price, and a quantity control, and
+   * at the till those last two carry Constitution XI-a floors that the
+   * reference's own card does not. The old track could not hold that stack: the
+   * name, the price and the stepper alone consumed it, and the disc collapsed
+   * to something that read as a bullet rather than as the image area.
+   *
+   * Chosen against the two things it trades between — the disc large enough to
+   * carry a drawing at arm's length, and enough rows still visible that a
+   * cashier is not scrolling to find a common item. */
+  --size-card-block: 264px;
 
   --size-keypad-inline: 288px;
   --size-key-inline: 67px;
@@ -473,6 +485,16 @@
 
   --size-line-block: 76px;
   --size-cat-edge: 4px;
+
+  /* The hairline width. The COLOUR has been a token since the palette landed;
+   * this is the width it is drawn at, and the two are useless apart — a
+   * component that names one and hardcodes the other has half a token.
+   *
+   * One device pixel, and deliberately not scaled with anything: the hairline
+   * is the thinnest rule the panel can draw, which is what makes it read as an
+   * EDGE between two planes rather than as a drawn line. Widen it and the
+   * reference's soft plane separation turns into a table border. */
+  --size-hairline: 1px;
 
   /* ========================================================================
    * §1.7 — Motion and focus (contract §1.7).

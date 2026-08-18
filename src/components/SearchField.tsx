@@ -21,14 +21,27 @@ import { IconSearch } from './NavIcons';
  * one aperture on this screen is the change window, and it stays the one.
  */
 
+/*
+ * T074 — the reference's search field.
+ *
+ * `oreder.png` and `manage.png` both set search as a fully rounded field on the
+ * ground with a hairline all the way around. Feature 001 drew it as an
+ * underlined well, because that direction had no radius and no hairline to draw
+ * with; both now exist, so the field is drawn the way the reference draws it.
+ *
+ * `--register-button-block` rather than the till's fixed floor: this component
+ * appears in both registers, and the admin header's search is at the
+ * reference's density (FR-016).
+ */
 const FIELD: CSSProperties = {
-  backgroundColor: 'var(--color-surface-raised)',
-  paddingInline: 'var(--space-4)',
+  backgroundColor: 'var(--color-surface)',
+  paddingInline: 'var(--register-control-pad)',
   gap: 'var(--space-3)',
-  blockSize: 'var(--size-touch-action)',
-  borderBlockEndWidth: 'var(--size-cat-edge)',
-  borderBlockEndStyle: 'solid',
-  borderBlockEndColor: 'var(--color-ink-muted)',
+  blockSize: 'var(--register-button-block)',
+  borderRadius: 'var(--radius-pill)',
+  borderWidth: 'var(--size-hairline)',
+  borderStyle: 'solid',
+  borderColor: 'var(--color-hairline)',
 };
 
 interface SearchFieldProps {

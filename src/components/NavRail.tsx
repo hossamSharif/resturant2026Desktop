@@ -27,25 +27,44 @@ import {
  * chrome stays white so it cannot compete with it (design-plan.md §5).
  */
 
+/*
+ * T048 — the reference's sidebar treatment (Story 3 scenario 2).
+ *
+ * The reference paints its sidebar on the page ground rather than on a raised
+ * plane, separates it from the content with a hairline, and marks the active
+ * destination with a MINT FILL carrying the teal. Feature 001 marked it with a
+ * teal edge rule instead, which belonged to a direction that had no fills in it.
+ *
+ * The fill is adopted and the edge is dropped. Two markers for one state is one
+ * too many, and the fill is the one that survives being read at an angle on a
+ * cheap panel — a thin rule at the inline edge of a narrow rail is the first
+ * thing to disappear.
+ */
 const RAIL: CSSProperties = {
   inlineSize: 'var(--size-nav-inline)',
-  backgroundColor: 'var(--color-surface-raised)',
+  backgroundColor: 'var(--color-surface)',
+  borderInlineEndWidth: 'var(--size-hairline)',
+  borderInlineEndStyle: 'solid',
+  borderInlineEndColor: 'var(--color-hairline)',
   paddingBlock: 'var(--space-4)',
+  paddingInline: 'var(--space-2)',
   gap: 'var(--space-2)',
 };
 
 const ITEM: CSSProperties = {
   blockSize: 'var(--size-touch-action)',
   gap: 'var(--space-1)',
+  borderRadius: 'var(--radius-control)',
 };
 
+/*
+ * `--color-primary-tint` is the fill and `--color-accent` is the mark. That is
+ * the reference's own pairing, and it is also the safe one: the mint carries
+ * ink and the teal was contrast-corrected against every surface it lands on.
+ */
 const ACTIVE: CSSProperties = {
+  backgroundColor: 'var(--color-primary-tint)',
   color: 'var(--color-accent)',
-  // The active mark is an edge on the inline-start side — the side facing the
-  // grid — matching the edge grammar the category tiles and order lines use.
-  borderInlineStartWidth: 'var(--size-cat-edge)',
-  borderInlineStartStyle: 'solid',
-  borderInlineStartColor: 'var(--color-accent)',
 };
 
 const IDLE: CSSProperties = {

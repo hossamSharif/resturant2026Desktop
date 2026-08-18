@@ -65,30 +65,54 @@ export function ScreenTitle({ title, children }: ScreenTitleProps) {
  * Actions
  * ======================================================================== */
 
+/*
+ * T052 — every action takes the register's button height, not the till's.
+ *
+ * `--register-button-block` rather than `--size-touch-action`: this is the one
+ * button component both registers use, and hard-coding the till's floor into it
+ * would carry the till's tall button into the administrative screens, where
+ * FR-016 asks for the reference's density instead. The till block defines that
+ * variable AT the XI-a floor, so the floor still holds wherever it applies —
+ * it is met by the register, which is what the register scales are for.
+ */
 const ACTION_BASE: CSSProperties = {
-  blockSize: 'var(--size-touch-action)',
+  blockSize: 'var(--register-button-block)',
   paddingInline: 'var(--space-6)',
+  borderRadius: 'var(--radius-control)',
 };
 
 /**
- * The ink plate. Near-black field, counter-coloured text — 15.17:1, the
- * highest-contrast pairing in the token surface, which is the right place to
- * spend contrast on a cheap panel under fluorescent light (FR-049).
+ * The reference's teal, filled, carrying the counter colour — its own primary
+ * action treatment.
+ *
+ * Feature 001 put a near-black ink plate here and argued it as the highest
+ * contrast pairing available. That argument was sound for a direction with no
+ * accent in it; this one has an accent, and `--color-accent` was contrast
+ * corrected specifically so that white on teal clears AA. Keeping the black
+ * plate would leave the application's single most important control as the one
+ * element that does not belong to the palette (FR-049 is still met: teal on
+ * white is a field, not a tint, and it is visible across the room).
  */
 const ACTION_PRIMARY: CSSProperties = {
   ...ACTION_BASE,
-  backgroundColor: 'var(--color-ink)',
+  backgroundColor: 'var(--color-accent)',
   color: 'var(--color-surface)',
 };
 
 /**
- * Text on the raised ground, with no field at all. The two actions are
- * deliberately NOT visually equal: the confirming one is visible across the
- * room and the dismissing one is not (§A.3, Change 1).
+ * The reference's secondary: an outlined button on the ground, not bare text.
+ * The two actions are deliberately NOT visually equal — the confirming one is
+ * visible across the room and the dismissing one is not (§A.3, Change 1) — but
+ * the reference gives its secondary an edge, and an edge is what makes it
+ * findable as a control rather than as a caption.
  */
 const ACTION_QUIET: CSSProperties = {
   ...ACTION_BASE,
+  backgroundColor: 'var(--color-surface)',
   color: 'var(--color-ink-muted)',
+  borderWidth: 'var(--size-hairline)',
+  borderStyle: 'solid',
+  borderColor: 'var(--color-hairline)',
 };
 
 interface ActionProps {

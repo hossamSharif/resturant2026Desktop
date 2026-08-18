@@ -615,11 +615,11 @@
     "confidence": "specified — the reference has no measurable shadow"
   },
   "size-card-block": {
-    "value": "236px",
-    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "value": "264px",
+    "source": "specs/003-visual-redesign/design-plan-003.md §2",
     "at": null,
-    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
-    "confidence": "retained"
+    "method": "derived from the card's own content stack, not extracted. The reference cannot settle this track: its card carries a photograph and a compact stepper, and the till card carries a Constitution XI-a quantity control at the 60px button floor plus a two-line Arabic name. The figure is the sum of the fixed bands (padding, the two-line name box, the price row, the button floor and the gaps between them) plus a disc large enough to read at arm's length, rounded to the spacing rhythm. Raised from feature 001's 236px, which predates the micro-label and the price row.",
+    "confidence": "derived"
   },
   "size-cat-edge": {
     "value": "4px",
@@ -634,6 +634,13 @@
     "at": null,
     "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
     "confidence": "retained"
+  },
+  "size-hairline": {
+    "value": "1px",
+    "source": "design/reference/oreder.png",
+    "at": null,
+    "method": "derived, not sampled. The reference separates planes by a fill step with the thinnest possible rule at the boundary; at the reference's 2x downscale that rule is entirely inside the antialiasing, so no width could be read from it honestly. One device pixel is the floor the panel can draw and the only width at which the rule reads as an edge rather than as a border. Pairs with --color-hairline, which was extracted.",
+    "confidence": "derived"
   },
   "size-header-block": {
     "value": "64px",

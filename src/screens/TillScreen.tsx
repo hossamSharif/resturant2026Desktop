@@ -509,6 +509,7 @@ export function TillScreen({
         {interruption === 'none' && !commitRefusal ? (
           <ItemGrid
             items={items}
+            categories={categories}
             categoryId={selected ?? ''}
             search={search}
             quantities={quantities}
@@ -651,7 +652,15 @@ export function TillScreen({
       {/* Order panel — pinned inline-end, fixed width, never content-sized. */}
       <aside
         className="grid overflow-hidden bg-surface-raised"
-        style={PANEL_TRACKS}
+        style={{
+          ...PANEL_TRACKS,
+          // The same hairline the header and the nav rail use on their own
+          // edges. Three regions of chrome, one device separating each of them
+          // from the content.
+          borderInlineStartWidth: 'var(--size-hairline)',
+          borderInlineStartStyle: 'solid',
+          borderInlineStartColor: 'var(--color-hairline)',
+        }}
         data-region="panel"
       >
         <OrderPanelTitle

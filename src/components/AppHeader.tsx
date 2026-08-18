@@ -36,9 +36,21 @@ import { SearchField } from './SearchField';
  * what (FR-037), that is the worst possible thing to get wrong.
  */
 
+/*
+ * T048 — the reference's header treatment.
+ *
+ * On the page ground with a hairline beneath it, not on a raised plane. The
+ * reference separates its header from the content by a rule rather than by a
+ * fill, and that is the same device the nav rail now uses on its own edge — one
+ * grammar for "this is chrome, that is content", used on both edges of the
+ * frame rather than a fill on one and a rule on the other.
+ */
 const HEADER: CSSProperties = {
   blockSize: 'var(--size-header-block)',
-  backgroundColor: 'var(--color-surface-raised)',
+  backgroundColor: 'var(--color-surface)',
+  borderBlockEndWidth: 'var(--size-hairline)',
+  borderBlockEndStyle: 'solid',
+  borderBlockEndColor: 'var(--color-hairline)',
   paddingInline: 'var(--space-5)',
   gap: 'var(--space-6)',
 };

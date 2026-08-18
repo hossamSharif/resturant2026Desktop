@@ -35,6 +35,13 @@ const FIELD: CSSProperties = {
   blockSize: 'var(--size-received-block)',
   paddingInline: 'var(--space-5)',
   backgroundColor: 'var(--color-surface)',
+  // T058 — the reference's field treatment: the ground, the control radius and
+  // the hairline. The same three the keypad keys and the method pills take, so
+  // "a place a figure goes" looks the same everywhere on the payment area.
+  borderRadius: 'var(--radius-control)',
+  borderWidth: 'var(--size-hairline)',
+  borderStyle: 'solid',
+  borderColor: 'var(--color-hairline)',
   gap: 'var(--space-4)',
 };
 

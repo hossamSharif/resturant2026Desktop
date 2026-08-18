@@ -52,6 +52,10 @@ const KEYPAD: CSSProperties = {
 const KEY: CSSProperties = {
   backgroundColor: 'var(--color-surface)',
   color: 'var(--color-ink)',
+  borderRadius: 'var(--radius-control)',
+  borderWidth: 'var(--size-hairline)',
+  borderStyle: 'solid',
+  borderColor: 'var(--color-hairline)',
 };
 
 /**
@@ -60,8 +64,10 @@ const KEY: CSSProperties = {
  * completes this" looks the same wherever it appears.
  */
 const KEY_CONFIRM: CSSProperties = {
-  backgroundColor: 'var(--color-ink)',
+  ...KEY,
+  backgroundColor: 'var(--color-accent)',
   color: 'var(--color-surface)',
+  borderColor: 'var(--color-accent)',
 };
 
 export type KeypadMode = 'money' | 'pin';

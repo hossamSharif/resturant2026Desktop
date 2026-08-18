@@ -35,10 +35,40 @@ async function floors(page: Page) {
   return page.evaluate(() => {
     const root = getComputedStyle(document.documentElement);
     const px = (name: string) => parseFloat(root.getPropertyValue(name));
+
+    /*
+     * T052 — the ACTION floor is the REGISTER'S, and this is what changed.
+     *
+     * Feature 001 had one button height for the whole application, so reading
+     * `--size-touch-action` from the root answered for every screen. Feature
+     * 003 has two registers by requirement, not by preference: Constitution
+     * XI-a puts the till's primary action at 60px because it is touched
+     * standing, one-handed, at speed, and XI-b/FR-016 puts administration at
+     * the reference's density instead, because it is used sitting down with a
+     * mouse.
+     *
+     * So a single global floor now asserts the wrong thing on half the screens:
+     * held at 60px it fails every administrative screen for meeting its own
+     * requirement, and lowered to 40px it stops guarding the till, which is the
+     * screen the floor exists for.
+     *
+     * The assertion is therefore read from the screen's own `[data-register]`
+     * ancestor — the one element that decides which register a screen is in
+     * (FR-012). Each screen is measured against the floor that actually governs
+     * it, and neither register can drift without failing.
+     */
+    const registered = document.querySelector('[data-register]');
+    const scope = getComputedStyle(registered ?? document.documentElement);
+    const action = parseFloat(scope.getPropertyValue('--register-button-block'));
+
     return {
       card: px('--size-touch-card'),
-      action: px('--size-touch-action'),
+      // A screen with no register ancestor is itself a defect FR-012 covers,
+      // but it must not silently disable this check — fall back to the till's
+      // floor, which is the stricter of the two.
+      action: Number.isFinite(action) ? action : px('--size-touch-action'),
       key: px('--size-touch-key'),
+      register: registered?.getAttribute('data-register') ?? 'none',
     };
   });
 }
@@ -74,7 +104,7 @@ async function controls(page: Page, selector: string) {
 for (const screen of SCREENS) {
   test(`${screen.id} — every control clears the action floor`, async ({ page }) => {
     await openScreen(page, screen);
-    const { action } = await floors(page);
+    const { action, register } = await floors(page);
 
     const found = await controls(page, 'button, [role="button"], a[href]');
     expect(found.length, `${screen.id} has no interactive control at all`).toBeGreaterThan(
@@ -84,7 +114,7 @@ for (const screen of SCREENS) {
     const short = found.filter((b) => b.height < action);
     expect(
       short,
-      `${screen.id}: control(s) below the ${action}px height floor — ` +
+      `${screen.id} (${register} register): control(s) below the ${action}px height floor — ` +
         short.map((s) => `"${s.label}" ${Math.round(s.height)}px`).join('; '),
     ).toEqual([]);
 

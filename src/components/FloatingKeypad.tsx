@@ -48,17 +48,28 @@ const PAD: CSSProperties = {
   padding: 'var(--space-4)',
   backgroundColor: 'var(--color-surface-raised)',
   /*
-   * The pad's rim. A white slab floating over white cards has no edge at all,
-   * and the two obvious fixes are both banned: a drop shadow by §0, and a
-   * hairline rule by §0 as well. So the edge is a colour field — the same
-   * --size-cat-edge weight the category tiles, the item cards, the order lines
-   * and the search field already use, in ink. It reads as the rim of a physical
-   * keypad rather than as a border around a dialog, and unlike a shadow it
-   * survives a cheap panel viewed at an angle (FR-049).
+   * T063 — the pad's rim, rebuilt on the premise that actually changed.
+   *
+   * This used to be a heavy ink edge, and the reason given was that the two
+   * obvious alternatives were BANNED: a drop shadow by feature 001's §0, and a
+   * hairline rule by §0 as well. Feature 003 retires both prohibitions — the
+   * redesign's whole elevation vocabulary is one soft shadow paired with a
+   * hairline — so the constraint that produced the ink rim no longer exists.
+   *
+   * This is the one surface in the application that genuinely floats over the
+   * layout, which makes it the one place `--shadow-soft-lg` is doing its
+   * literal job rather than a decorative one. The hairline goes with it, as it
+   * always does.
+   *
+   * The FR-049 concern the ink rim was answering is still real — a shadow this
+   * soft is not what defines the edge on a cheap panel at an angle. The
+   * hairline is, and the shadow only separates the pad from what it covers.
    */
-  borderWidth: 'var(--size-cat-edge)',
+  borderRadius: 'var(--radius-card)',
+  borderWidth: 'var(--size-hairline)',
   borderStyle: 'solid',
-  borderColor: 'var(--color-ink)',
+  borderColor: 'var(--color-hairline)',
+  boxShadow: 'var(--shadow-soft-lg)',
 };
 
 interface FloatingKeypadProps {
