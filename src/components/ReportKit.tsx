@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-import { Amount } from './Amount';
+import { Amount, Ltr } from './Amount';
 
 /*
  * Pass C's report pattern (design-plan-002.md §C.1.2, §C.3 — APPROVED
@@ -242,13 +242,12 @@ export function ReportLine({
           data-figure={name}
         />
       ) : count !== undefined ? (
-        <bdi
-          dir="ltr"
+        <Ltr
           data-figure={name}
-          className="font-numeric text-line-amount tabular-nums text-ink"
+          className="text-line-amount text-ink"
         >
           {count}
-        </bdi>
+        </Ltr>
       ) : (
         // A line whose whole content is its label — a void's reason and who
         // authorized it. The slot stays, empty, so the lines above and below
@@ -296,13 +295,12 @@ export function TallyRow({
       style={{ gap: 'var(--space-4)' }}
       data-hour={hour}
     >
-      <bdi
-        dir="ltr"
-        className="font-numeric text-footer-label tabular-nums shrink-0"
+      <Ltr
+        className="text-footer-label shrink-0"
         style={{ color: 'var(--color-ink-muted)', inlineSize: 'var(--space-8)' }}
       >
         {label}
-      </bdi>
+      </Ltr>
 
       {/* The bar's track is bare counter — no well, no outline, nothing drawn
         * where there is no ink. An hour with no trade is an empty row, not an
@@ -325,14 +323,13 @@ export function TallyRow({
         quietMarker
         data-figure={`tally-amount-${hour}`}
       />
-      <bdi
-        dir="ltr"
+      <Ltr
         data-figure={`tally-orders-${hour}`}
-        className="font-numeric text-footer-label tabular-nums shrink-0"
+        className="text-footer-label shrink-0"
         style={{ color: 'var(--color-ink-muted)', inlineSize: 'var(--space-8)' }}
       >
         {orders}
-      </bdi>
+      </Ltr>
     </div>
   );
 }

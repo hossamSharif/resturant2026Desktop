@@ -80,14 +80,14 @@ precede it. After the first token lands, the baseline is unrecoverable.
 
 **Purpose**: the shared mechanisms every story reads from — register wrapper, LTR primitive, RTL direction provider. **No visual value is decided here**; values arrive in US1 behind gate 1.
 
-- [ ] T013 Run `node scripts/extract-reference-tokens.mjs` and commit `design/reference/extracted-tokens.json` as the FR-008 evidence file, verifying byte-for-byte reproducibility on a second run
-- [ ] T014 Add the register wrapper to `src/App.tsx` — a single layout element carrying `data-register="till" | "admin"`, chosen per screen, with a comment stating FR-012's "a screen in doubt is a till screen" (design decision D1)
-- [ ] T015 Wrap the tree in Radix `DirectionProvider` with `dir="rtl"` in `src/App.tsx`, and record in a comment why the document-root `dir` attribute alone is insufficient for portalled surfaces (research R4, FR-029)
-- [ ] T016 Generalise `src/components/Amount.tsx` into the **single** LTR-isolating primitive covering amounts, times, and reference numbers, using `dir="ltr"` with `unicode-bidi: isolate` and `font-variant-numeric: tabular-nums` at that boundary only (FR-018, FR-025, design decision D4)
-- [ ] T017 Update `tests/e2e/rtl-logical.spec.ts` to assert the T016 primitive is the **only** LTR element in the rendered tree on every registered screen, and that no decimal separator appears in any monetary display or input (FR-018, SC-014)
-- [ ] T018 Add `tests/e2e/no-physical-computed.spec.ts` — a runtime scan over computed styles on every registered screen asserting zero physical directional properties on the **rendered** page, separate from the source check (SC-003)
-- [ ] T019 Add `tests/e2e/no-network.spec.ts` — Playwright route interception asserting zero outbound requests across a full session, which is also what proves the fonts are bundled (FR-026, SC-007)
-- [ ] T020 Add `tests/e2e/layout-shift.spec.ts` — layout-shift measurement on data load, iterated from `tests/e2e/helpers/screens.ts`, asserting zero shift per screen (FR-024, SC-017)
+- [X] T013 Run `node scripts/extract-reference-tokens.mjs` and commit `design/reference/extracted-tokens.json` as the FR-008 evidence file, verifying byte-for-byte reproducibility on a second run
+- [X] T014 Add the register wrapper to `src/App.tsx` — a single layout element carrying `data-register="till" | "admin"`, chosen per screen, with a comment stating FR-012's "a screen in doubt is a till screen" (design decision D1)
+- [X] T015 Wrap the tree in Radix `DirectionProvider` with `dir="rtl"` in `src/App.tsx`, and record in a comment why the document-root `dir` attribute alone is insufficient for portalled surfaces (research R4, FR-029)
+- [X] T016 Generalise `src/components/Amount.tsx` into the **single** LTR-isolating primitive covering amounts, times, and reference numbers, using `dir="ltr"` with `unicode-bidi: isolate` and `font-variant-numeric: tabular-nums` at that boundary only (FR-018, FR-025, design decision D4)
+- [X] T017 Update `tests/e2e/rtl-logical.spec.ts` to assert the T016 primitive is the **only** LTR element in the rendered tree on every registered screen, and that no decimal separator appears in any monetary display or input (FR-018, SC-014)
+- [X] T018 Add `tests/e2e/no-physical-computed.spec.ts` — a runtime scan over computed styles on every registered screen asserting zero physical directional properties on the **rendered** page, separate from the source check (SC-003)
+- [X] T019 Add `tests/e2e/no-network.spec.ts` — Playwright route interception asserting zero outbound requests across a full session, which is also what proves the fonts are bundled (FR-026, SC-007)
+- [X] T020 Add `tests/e2e/layout-shift.spec.ts` — layout-shift measurement on data load, iterated from `tests/e2e/helpers/screens.ts`, asserting zero shift per screen (FR-024, SC-017)
 
 **Checkpoint**: the register mechanism, the LTR primitive, and the four mechanism-specific verifications exist. User Story 1 may begin.
 

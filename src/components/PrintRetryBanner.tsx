@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 
 import { Action } from './FormKit';
+import { Ltr } from './Amount';
 
 /*
  * The print retry banner (FR-076, FR-077, SC-021).
@@ -83,9 +84,9 @@ export function PrintRetryBanner({
         */}
       <span className="font-body text-line text-ink">
         لم تُطبع{' '}
-        <bdi dir="ltr" data-figure="failed-print-count" className="font-numeric tabular-nums">
+        <Ltr data-figure="failed-print-count" >
           {failedCount}
-        </bdi>{' '}
+        </Ltr>{' '}
         من المستندات. البيع مسجّل ولم يتأثر.
       </span>
 

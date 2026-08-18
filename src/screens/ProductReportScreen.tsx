@@ -10,6 +10,7 @@ import {
 import { isPosError, productReport } from '../lib/ipc';
 import type { ProductReport } from '../lib/ipc';
 import type { DateRange } from '../components/DateRangeSelect';
+import { Ltr } from '../components/Amount';
 
 /*
  * The product report (FR-084, FR-085).
@@ -103,14 +104,14 @@ export function ProductReportScreen({ range, userId }: ProductReportScreenProps)
             {best.nameAtSale}{' '}
             {/* The count, LTR in Western digits (FR-095) and not an `<Amount>`
               * — it is a quantity, and the label above already says so. */}
-            <bdi dir="ltr" className="font-numeric tabular-nums">
+            <Ltr>
               {best.qty}
-            </bdi>
+            </Ltr>
           </>
         ) : (
-          <bdi dir="ltr" className="font-numeric tabular-nums">
+          <Ltr>
             0
-          </bdi>
+          </Ltr>
         )}
       </Answer>
 

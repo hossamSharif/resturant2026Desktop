@@ -10,9 +10,9 @@ description: "Task list template for feature implementation"
 
 **Tests**: The examples below include test tasks. Tests are OPTIONAL in general - only include them if explicitly requested in the feature specification. **Exception (Constitution XIV, non-negotiable)**: money arithmetic, shift reconciliation, and order state machine tasks always carry unit tests, written before the implementation task.
 
-**Constitution gates** (`.specify/memory/constitution.md` v1.1.0) — carry these into the task list, not just the checklist below:
+**Constitution gates** (`.specify/memory/constitution.md` v1.2.0) — carry these into the task list, not just the checklist below:
 
-- Any task creating or reshaping UI MUST be preceded by a `frontend-design` token-plan task (XIII) and followed by a Playwright screenshot-critique task (XIV).
+- Any task creating or reshaping UI MUST declare its register — till (XI-a) or admin (XI-b) — be preceded by a `frontend-design` token-plan task whose second pass critiques divergence from the reference (XIII), and be followed by a task producing a written itemised comparison against the reference (XIII) plus the Playwright screenshot critique (XIV).
 - Any task touching schema MUST produce a new forward-only versioned migration file (XV).
 - Any task touching data access MUST put the SQL in a Rust domain-level command, with the whole transaction inside that one command. A task that issues SQL from the frontend, or adds a command taking an SQL string, is a violation of Principle I.
 - Every task ends with `pnpm build` and `cargo build` passing (XIV).
@@ -164,7 +164,8 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] TXXX Security hardening
 - [ ] TXXX Run quickstart.md validation
 - [ ] TXXX RTL/logical-property audit across touched UI (Constitution X)
-- [ ] TXXX Touch-target audit: cards ≥ 90px, primary buttons ≥ 60px (Constitution XI)
+- [ ] TXXX Register audit: every touched screen assigned a register; till screens meet cards ≥ 90px / buttons ≥ 60px / keypad; all screens carry text labels and hold at 1366×768 and 1920×1080 (Constitution XI)
+- [ ] TXXX Reference-fidelity comparison: written list of differences in radius, shadow, spacing, type weight, and colour, empty before completion (Constitution XIII)
 - [ ] TXXX Playwright screenshot critique against design-brief.md (Constitution XIV)
 - [ ] TXXX Verify `pnpm build` and `cargo build` both pass (Constitution XIV)
 

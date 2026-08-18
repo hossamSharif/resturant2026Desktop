@@ -4,6 +4,7 @@ import type { CSSProperties } from 'react';
 import { Action, Field, TextWell } from './FormKit';
 import { listBankAccounts } from '../lib/ipc';
 import type { BankAccount } from '../lib/ipc';
+import { Ltr } from './Amount';
 
 /*
  * Choosing the bank destination and its reference (FR-054, FR-055).
@@ -123,9 +124,9 @@ export function BankPaymentEntry({
                 }}
               >
                 <span className="font-display text-card-name">{account.displayName}</span>
-                <bdi dir="ltr" className="font-numeric text-footer-label tabular-nums">
+                <Ltr className="text-footer-label">
                   {account.accountIdentifier}
-                </bdi>
+                </Ltr>
               </button>
             );
           })

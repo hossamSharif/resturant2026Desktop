@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 
-import { Amount } from '../components/Amount';
+import { Amount, Ltr } from '../components/Amount';
 import { Action } from '../components/FormKit';
 import { MoneyEntry, entryToMinor } from '../components/MoneyEntry';
 import { closeShift, isPosError } from '../lib/ipc';
@@ -317,13 +317,12 @@ function Handover({
           <span className="font-body text-line text-ink">طلبات ملغاة</span>
           {/* A count, not money — so it is not an <Amount>. It still runs LTR
             * in Western digits (FR-095). */}
-          <bdi
-            dir="ltr"
+          <Ltr
             data-figure="void-count"
-            className="font-numeric text-line-amount tabular-nums text-ink"
+            className="text-line-amount text-ink"
           >
             {closure.voidCount}
-          </bdi>
+          </Ltr>
         </div>
       </section>
 

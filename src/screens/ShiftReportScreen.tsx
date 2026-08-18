@@ -11,7 +11,7 @@ import { isPosError, listShifts, shiftReport } from '../lib/ipc';
 import type { PrintSettings } from '../lib/receipt/print';
 import { printShiftReport } from '../lib/receipt/shiftReport';
 import type { ShiftReport, ShiftSummary } from '../lib/ipc';
-import { Amount } from '../components/Amount';
+import { Amount, Ltr } from '../components/Amount';
 import type { DateRange } from '../components/DateRangeSelect';
 
 /*
@@ -253,15 +253,15 @@ export function ShiftReportScreen({
       <ReportGroup heading="الوردية" name="who">
         <p className="font-body text-footer-label" style={{ color: 'var(--color-ink-muted)' }}>
           فُتحت {report.openedBy} —{' '}
-          <bdi dir="ltr" className="font-numeric tabular-nums">
+          <Ltr>
             {report.openedAt.replace('T', ' ')}
-          </bdi>
+          </Ltr>
           {report.closedAt ? (
             <>
               {' · '}أُقفلت {report.closedBy} —{' '}
-              <bdi dir="ltr" className="font-numeric tabular-nums">
+              <Ltr>
                 {report.closedAt.replace('T', ' ')}
-              </bdi>
+              </Ltr>
             </>
           ) : null}
         </p>
@@ -385,12 +385,11 @@ export function ShiftPicker({
               className="flex shrink-0 items-center"
               style={PICKER_ENTRY}
             >
-              <bdi
-                dir="ltr"
-                className="font-numeric text-line-amount tabular-nums text-ink"
+              <Ltr
+                className="text-line-amount text-ink"
               >
                 {shift.openedAt.replace('T', ' ')}
-              </bdi>
+              </Ltr>
               <span className="font-body text-line text-ink">{shift.openedBy}</span>
               <span
                 className="font-body text-footer-label ms-auto"

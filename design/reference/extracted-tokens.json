@@ -72,7 +72,7 @@
     "note": "Primary text, from the \"Foodies Menu\" section heading — the largest dark run on either reference."
   },
   "color-ink-muted": {
-    "value": "#8F949D",
+    "value": "#71767F",
     "source": "oreder.png",
     "at": [
       168,
@@ -80,8 +80,9 @@
       60,
       8
     ],
-    "method": "darkest over the region [x, y, w, h] — darkest at 181,337",
-    "note": "The category micro-label above an item name (\"Lunch\"), which is the reference's quietest text."
+    "method": "derived from the sampled #8F949D, which clears only 3.05:1 against #FFFFFF and so fails WCAG AA at body size. Darkened along its own OKLCH lightness axis in 0.005 steps, hue and chroma held, until it cleared 4.5:1 — 20 step(s), 4.57:1.",
+    "note": "A DECLARED DIVERGENCE from the reference, for gate 1. The reference is a marketing mockup read on a good monitor; this runs on a cheap panel at arm’s length under fluorescent light. design-plan-003.md §1.2 says every ink-on-surface pairing clears AA and that the reference’s low-contrast look is exactly where that check earns its keep. The sampled value is kept at reference-ink-muted-sampled.",
+    "divergence": "contrast"
   },
   "color-primary-tint": {
     "value": "#C1EAE5",
@@ -96,40 +97,6 @@
     "note": "The reference's mint, from the first order-line card. Also the active category chip fill."
   },
   "color-surface": {
-    "value": "#F6F8FA",
-    "source": "manage.png",
-    "at": [
-      25,
-      160,
-      110,
-      12
-    ],
-    "method": "modal over the region [x, y, w, h] — 551/1320 px",
-    "note": "The reference's near-white. It is the recessed fill throughout — the card image area, the active sidebar row, the search field — while the page itself is painted flat white. Three independent regions agree on it, which is why it is read as the ground rather than as one component.",
-    "corroborated": [
-      {
-        "source": "oreder.png",
-        "at": [
-          60,
-          108,
-          70,
-          16
-        ],
-        "value": "#F6F8FA"
-      },
-      {
-        "source": "oreder.png",
-        "at": [
-          165,
-          290,
-          20,
-          10
-        ],
-        "value": "#F6F8FA"
-      }
-    ]
-  },
-  "color-surface-raised": {
     "value": "#FFFFFF",
     "source": "oreder.png",
     "at": [
@@ -139,10 +106,73 @@
       60
     ],
     "method": "modal over the region [x, y, w, h] — 399/600 px",
-    "note": "Cards and panels. Flat white, sampled in the gutter between two item cards."
+    "note": "The screen ground, sampled in the gutter between two item cards. The reference paints its page flat white and RECESSES its cards, which is the opposite of the usual arrangement and is read here as-is rather than inverted — see color-surface-raised.",
+    "corroborated": [
+      {
+        "source": "manage.png",
+        "at": [
+          300,
+          60,
+          200,
+          20
+        ],
+        "value": "#FFFFFF"
+      }
+    ]
+  },
+  "color-surface-raised": {
+    "value": "#F6F8FA",
+    "source": "oreder.png",
+    "at": [
+      165,
+      290,
+      20,
+      10
+    ],
+    "method": "modal over the region [x, y, w, h] — 169/200 px",
+    "note": "Cards and panels: the reference's near-white, used for the item card, the active sidebar row, and the search field alike. Three independent regions agree on it. **It is DARKER than color-surface, and that is not a mistake.** The token name says \"cards and panels sitting above the ground\" and this is what the reference puts there; following the name into a lighter value would mean inverting the reference’s two planes and then reporting the inversion as a nameable difference at gate 2. The contract is explicit that names are the contract and values are not.",
+    "corroborated": [
+      {
+        "source": "manage.png",
+        "at": [
+          25,
+          160,
+          110,
+          12
+        ],
+        "value": "#F6F8FA"
+      },
+      {
+        "source": "oreder.png",
+        "at": [
+          60,
+          108,
+          70,
+          16
+        ],
+        "value": "#F6F8FA"
+      }
+    ]
+  },
+  "color-tint-iris": {
+    "value": "#DAE0FD",
+    "source": "oreder.png",
+    "at": null,
+    "method": "OKLCH(L 0.912, C 0.039, H 275.4) — the mean lightness and chroma of the three tints sampled from the reference's order-line cards, at a hue placed to maximise the minimum separation between any two members of the family, given the three sampled hues. The whole family sits at one perceived weight, because tintForCategory assigns arbitrarily and a family of uneven weight would make one category read as an alert and another as disabled.",
+    "family": {
+      "order": 5,
+      "of": 8,
+      "hue": 275.4
+    }
+  },
+  "color-tint-iris-ink": {
+    "value": "#5E637C",
+    "source": null,
+    "at": null,
+    "method": "the tint's own hue and chroma darkened along OKLCH lightness in 0.005 steps until it cleared 4.5:1 against the tint — 81 step(s), 4.52:1. Derived per tint rather than shared, so the pairing holds by construction on every member of the family including any added later."
   },
   "color-tint-lavender": {
-    "value": "#E8D4ED",
+    "value": "#EEDAF3",
     "source": "oreder.png",
     "at": [
       470,
@@ -150,11 +180,21 @@
       40,
       20
     ],
-    "method": "modal over the region [x, y, w, h] — 732/800 px",
-    "note": "Order-line card 3."
+    "method": "OKLCH(L 0.912, C 0.039, H 319.5) — the mean lightness and chroma of the three tints sampled from the reference's order-line cards, at this tint's own sampled hue. The whole family sits at one perceived weight, because tintForCategory assigns arbitrarily and a family of uneven weight would make one category read as an alert and another as disabled.",
+    "family": {
+      "order": 6,
+      "of": 8,
+      "hue": 319.5
+    }
+  },
+  "color-tint-lavender-ink": {
+    "value": "#6F5E74",
+    "source": null,
+    "at": null,
+    "method": "the tint's own hue and chroma darkened along OKLCH lightness in 0.005 steps until it cleared 4.5:1 against the tint — 81 step(s), 4.52:1. Derived per tint rather than shared, so the pairing holds by construction on every member of the family including any added later."
   },
   "color-tint-mint": {
-    "value": "#C1EAE5",
+    "value": "#C6EBE6",
     "source": "oreder.png",
     "at": [
       200,
@@ -162,11 +202,21 @@
       40,
       20
     ],
-    "method": "modal over the region [x, y, w, h] — 782/800 px",
-    "note": "Order-line card 1. The tint family the redesign extends is mint / peach / lavender."
+    "method": "OKLCH(L 0.912, C 0.039, H 187.4) — the mean lightness and chroma of the three tints sampled from the reference's order-line cards, at this tint's own sampled hue. The whole family sits at one perceived weight, because tintForCategory assigns arbitrarily and a family of uneven weight would make one category read as an alert and another as disabled.",
+    "family": {
+      "order": 3,
+      "of": 8,
+      "hue": 187.4
+    }
+  },
+  "color-tint-mint-ink": {
+    "value": "#4A6B67",
+    "source": null,
+    "at": null,
+    "method": "the tint's own hue and chroma darkened along OKLCH lightness in 0.005 steps until it cleared 4.5:1 against the tint — 82 step(s), 4.58:1. Derived per tint rather than shared, so the pairing holds by construction on every member of the family including any added later."
   },
   "color-tint-peach": {
-    "value": "#FFE2DE",
+    "value": "#FBD9D4",
     "source": "oreder.png",
     "at": [
       335,
@@ -174,8 +224,86 @@
       40,
       20
     ],
-    "method": "modal over the region [x, y, w, h] — 776/800 px",
-    "note": "Order-line card 2."
+    "method": "OKLCH(L 0.912, C 0.039, H 27.1) — the mean lightness and chroma of the three tints sampled from the reference's order-line cards, at this tint's own sampled hue. The whole family sits at one perceived weight, because tintForCategory assigns arbitrarily and a family of uneven weight would make one category read as an alert and another as disabled.",
+    "family": {
+      "order": 0,
+      "of": 8,
+      "hue": 27.1
+    }
+  },
+  "color-tint-peach-ink": {
+    "value": "#7A5D59",
+    "source": null,
+    "at": null,
+    "method": "the tint's own hue and chroma darkened along OKLCH lightness in 0.005 steps until it cleared 4.5:1 against the tint — 81 step(s), 4.52:1. Derived per tint rather than shared, so the pairing holds by construction on every member of the family including any added later."
+  },
+  "color-tint-rose": {
+    "value": "#F8D8E4",
+    "source": "oreder.png",
+    "at": null,
+    "method": "OKLCH(L 0.912, C 0.039, H 353.3) — the mean lightness and chroma of the three tints sampled from the reference's order-line cards, at a hue placed to maximise the minimum separation between any two members of the family, given the three sampled hues. The whole family sits at one perceived weight, because tintForCategory assigns arbitrarily and a family of uneven weight would make one category read as an alert and another as disabled.",
+    "family": {
+      "order": 7,
+      "of": 8,
+      "hue": 353.3
+    }
+  },
+  "color-tint-rose-ink": {
+    "value": "#785C67",
+    "source": null,
+    "at": null,
+    "method": "the tint's own hue and chroma darkened along OKLCH lightness in 0.005 steps until it cleared 4.5:1 against the tint — 81 step(s), 4.52:1. Derived per tint rather than shared, so the pairing holds by construction on every member of the family including any added later."
+  },
+  "color-tint-sage": {
+    "value": "#D8E8CE",
+    "source": "oreder.png",
+    "at": null,
+    "method": "OKLCH(L 0.912, C 0.039, H 133.9) — the mean lightness and chroma of the three tints sampled from the reference's order-line cards, at a hue placed to maximise the minimum separation between any two members of the family, given the three sampled hues. The whole family sits at one perceived weight, because tintForCategory assigns arbitrarily and a family of uneven weight would make one category read as an alert and another as disabled.",
+    "family": {
+      "order": 2,
+      "of": 8,
+      "hue": 133.9
+    }
+  },
+  "color-tint-sage-ink": {
+    "value": "#5B6952",
+    "source": null,
+    "at": null,
+    "method": "the tint's own hue and chroma darkened along OKLCH lightness in 0.005 steps until it cleared 4.5:1 against the tint — 82 step(s), 4.56:1. Derived per tint rather than shared, so the pairing holds by construction on every member of the family including any added later."
+  },
+  "color-tint-sand": {
+    "value": "#F0E0C5",
+    "source": "oreder.png",
+    "at": null,
+    "method": "OKLCH(L 0.912, C 0.039, H 80.5) — the mean lightness and chroma of the three tints sampled from the reference's order-line cards, at a hue placed to maximise the minimum separation between any two members of the family, given the three sampled hues. The whole family sits at one perceived weight, because tintForCategory assigns arbitrarily and a family of uneven weight would make one category read as an alert and another as disabled.",
+    "family": {
+      "order": 1,
+      "of": 8,
+      "hue": 80.5
+    }
+  },
+  "color-tint-sand-ink": {
+    "value": "#71634B",
+    "source": null,
+    "at": null,
+    "method": "the tint's own hue and chroma darkened along OKLCH lightness in 0.005 steps until it cleared 4.5:1 against the tint — 81 step(s), 4.51:1. Derived per tint rather than shared, so the pairing holds by construction on every member of the family including any added later."
+  },
+  "color-tint-sky": {
+    "value": "#C9E7F8",
+    "source": "oreder.png",
+    "at": null,
+    "method": "OKLCH(L 0.912, C 0.039, H 231.4) — the mean lightness and chroma of the three tints sampled from the reference's order-line cards, at a hue placed to maximise the minimum separation between any two members of the family, given the three sampled hues. The whole family sits at one perceived weight, because tintForCategory assigns arbitrarily and a family of uneven weight would make one category read as an alert and another as disabled.",
+    "family": {
+      "order": 4,
+      "of": 8,
+      "hue": 231.4
+    }
+  },
+  "color-tint-sky-ink": {
+    "value": "#4D6877",
+    "source": null,
+    "at": null,
+    "method": "the tint's own hue and chroma darkened along OKLCH lightness in 0.005 steps until it cleared 4.5:1 against the tint — 82 step(s), 4.57:1. Derived per tint rather than shared, so the pairing holds by construction on every member of the family including any added later."
   },
   "radius-card": {
     "value": "12px",
@@ -218,6 +346,18 @@
       1
     ],
     "method": "the gaps between consecutive item-card fills along row y=320 — [14, 13, 13, 12, 12, 13, 15] reference pixels — taking the minimum, ×2. The minimum rather than the mean: a wider gap is a card whose fill was interrupted by its own plate image, not a wider gutter."
+  },
+  "reference-ink-muted-sampled": {
+    "value": "#8F949D",
+    "source": "oreder.png",
+    "at": [
+      168,
+      330,
+      60,
+      8
+    ],
+    "method": "darkest over the region [x, y, w, h] — darkest at 181,337",
+    "note": "The category micro-label above an item name (\"Lunch\"), which is the reference's quietest text."
   },
   "reference-item-card": {
     "value": "174×98px",
@@ -274,5 +414,47 @@
         "height": 513
       }
     }
+  },
+  "reference-tint-family": {
+    "value": "peach sand sage mint sky iris lavender rose",
+    "source": "oreder.png",
+    "at": null,
+    "method": "the ordered tint-name list — the modulus tintForCategory hashes into. Ordered by hue. Changing this order re-assigns every category's tint, so it is part of the contract rather than a formatting choice."
+  },
+  "reference-tint-lavender-sampled": {
+    "value": "#E8D4ED",
+    "source": "oreder.png",
+    "at": [
+      470,
+      150,
+      40,
+      20
+    ],
+    "method": "modal over the region [x, y, w, h] — 732/800 px",
+    "note": "Order-line card 3."
+  },
+  "reference-tint-mint-sampled": {
+    "value": "#C1EAE5",
+    "source": "oreder.png",
+    "at": [
+      200,
+      150,
+      40,
+      20
+    ],
+    "method": "modal over the region [x, y, w, h] — 782/800 px",
+    "note": "Order-line card 1. The tint family the redesign extends is mint / peach / lavender."
+  },
+  "reference-tint-peach-sampled": {
+    "value": "#FFE2DE",
+    "source": "oreder.png",
+    "at": [
+      335,
+      150,
+      40,
+      20
+    ],
+    "method": "modal over the region [x, y, w, h] — 776/800 px",
+    "note": "Order-line card 2."
   }
 }

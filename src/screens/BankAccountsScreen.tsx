@@ -11,6 +11,7 @@ import {
 } from '../lib/ipc';
 import type { BankAccount } from '../lib/ipc';
 import { useActingUserId } from '../lib/session';
+import { Ltr } from '../components/Amount';
 
 /*
  * Bank accounts — where a transfer lands (FR-023, FR-024, FR-025).
@@ -114,9 +115,9 @@ export function BankAccountsScreen() {
                 name={account.id}
                 label={account.displayName}
                 detail={
-                  <bdi dir="ltr" className="font-numeric tabular-nums">
+                  <Ltr>
                     {account.accountIdentifier}
-                  </bdi>
+                  </Ltr>
                 }
                 isActive={account.isActive}
                 onSelect={() =>

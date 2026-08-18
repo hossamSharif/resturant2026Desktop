@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 
 import { Action } from './FormKit';
+import { Ltr } from './Amount';
 
 /*
  * T219 — date selection for the daily sales and product reports
@@ -235,13 +236,12 @@ export function DayPicker({
             {/* The ISO date, LTR in Western digits like every other numeral
               * (FR-095). It is what the report is actually keyed on, so it is
               * shown rather than hidden behind the friendly form. */}
-            <bdi
-              dir="ltr"
-              className="font-numeric text-footer-label tabular-nums"
+            <Ltr
+              className="text-footer-label"
               style={{ color: 'var(--color-ink-muted)' }}
             >
               {iso}
-            </bdi>
+            </Ltr>
           </button>
         ))}
       </div>

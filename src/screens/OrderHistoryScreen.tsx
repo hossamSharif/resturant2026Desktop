@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 
-import { Amount } from '../components/Amount';
+import { Amount, Ltr } from '../components/Amount';
 import { Action, ScreenTitle } from '../components/FormKit';
 import { ReceiptPreview } from '../components/ReceiptPreview';
 import { VoidPrompt } from '../components/VoidPrompt';
@@ -241,9 +241,9 @@ function ReprintSlab({
     >
       <h1 className="font-display text-total text-ink">
         فاتورة الطلب{' '}
-        <bdi dir="ltr" className="font-numeric tabular-nums">
+        <Ltr>
           {order.orderNumber}
-        </bdi>
+        </Ltr>
       </h1>
 
       <ReceiptPreview canvas={canvas} name={`order-${order.orderNumber}`} />
@@ -306,13 +306,12 @@ function Entry({
       }}
     >
       {/* The order number the customer was told. LTR, Western digits (FR-095). */}
-      <bdi
-        dir="ltr"
+      <Ltr
         data-figure={`order-number-${order.orderNumber}`}
-        className="font-numeric text-line-amount tabular-nums text-ink"
+        className="text-line-amount text-ink"
       >
         {order.orderNumber}
-      </bdi>
+      </Ltr>
 
       {/* The status slot exists in EVERY entry, occupied or empty, so voiding
         * one does not move the figures beside it (§A.1.1). */}

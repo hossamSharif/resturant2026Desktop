@@ -258,24 +258,34 @@ const COLOURS = [
   {
     token: 'color-surface',
     note:
-      "The reference's near-white. It is the recessed fill throughout — the " +
-      'card image area, the active sidebar row, the search field — while the ' +
-      'page itself is painted flat white. Three independent regions agree on ' +
-      'it, which is why it is read as the ground rather than as one component.',
-    source: 'manage.png',
-    at: [25, 160, 110, 12],
-    method: 'modal',
-    corroborated: [
-      { source: 'oreder.png', at: [60, 108, 70, 16] },
-      { source: 'oreder.png', at: [165, 290, 20, 10] },
-    ],
-  },
-  {
-    token: 'color-surface-raised',
-    note: 'Cards and panels. Flat white, sampled in the gutter between two item cards.',
+      'The screen ground, sampled in the gutter between two item cards. The ' +
+      'reference paints its page flat white and RECESSES its cards, which is ' +
+      'the opposite of the usual arrangement and is read here as-is rather ' +
+      'than inverted — see color-surface-raised.',
     source: 'oreder.png',
     at: [250, 300, 10, 60],
     method: 'modal',
+    corroborated: [{ source: 'manage.png', at: [300, 60, 200, 20] }],
+  },
+  {
+    token: 'color-surface-raised',
+    note:
+      "Cards and panels: the reference's near-white, used for the item card, " +
+      'the active sidebar row, and the search field alike. Three independent ' +
+      'regions agree on it. ' +
+      '**It is DARKER than color-surface, and that is not a mistake.** The ' +
+      'token name says "cards and panels sitting above the ground" and this ' +
+      'is what the reference puts there; following the name into a lighter ' +
+      'value would mean inverting the reference’s two planes and then ' +
+      'reporting the inversion as a nameable difference at gate 2. The ' +
+      'contract is explicit that names are the contract and values are not.',
+    source: 'oreder.png',
+    at: [165, 290, 20, 10],
+    method: 'modal',
+    corroborated: [
+      { source: 'manage.png', at: [25, 160, 110, 12] },
+      { source: 'oreder.png', at: [60, 108, 70, 16] },
+    ],
   },
   {
     token: 'color-ink',
@@ -593,6 +603,327 @@ for (const entry of SIZES) {
       `[${gaps.join(', ')}] reference pixels — taking the minimum, ×${scale}. ` +
       `The minimum rather than the mean: a wider gap is a card whose fill was ` +
       `interrupted by its own plate image, not a wider gutter.`,
+  };
+}
+
+/* ===========================================================================
+ * Derived values
+ *
+ * Three values the redesign needs that no single coordinate can supply, each
+ * computed FROM the sampled ones by a stated rule. They are recorded here, in
+ * the same evidence file, for the same reason the samples are: FR-008 bans an
+ * estimated value, and "derived by this rule from that coordinate" is the only
+ * other kind of value that is auditable.
+ *
+ * The arithmetic runs in OKLCH rather than HSL. HSL's "lightness" is not
+ * perceptual — `hsl(60 60% 70%)` and `hsl(240 60% 70%)` differ by a factor of
+ * four in how bright they look — so laying a tint family out in HSL at constant
+ * L and S produces a family whose yellow shouts and whose blue disappears. That
+ * is exactly the failure §1.3 of the design plan warns about: assignment is
+ * arbitrary with respect to category meaning, so a family that is not evenly
+ * weighted will make one category look like an error state and another like a
+ * disabled control. OKLCH holds perceived lightness and chroma constant across
+ * the hue circle, which is what "the same hue-and-saturation register" means.
+ * ======================================================================== */
+
+/* --- sRGB ↔ OKLCH ---------------------------------------------------------
+ * Björn Ottosson's OKLab, the standard matrices. Written out rather than
+ * pulled in, because a colour-space dependency for forty lines of arithmetic
+ * is a supply-chain surface this build does not need.
+ * ------------------------------------------------------------------------ */
+
+const srgbToLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const linearToSrgb = (c) =>
+  c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055;
+
+function hexToOklch(hex) {
+  const [r, g, b] = [1, 3, 5]
+    .map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map(srgbToLinear);
+
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.629978687 * b);
+
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+  const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+
+  const C = Math.hypot(a, bb);
+  const H = ((Math.atan2(bb, a) * 180) / Math.PI + 360) % 360;
+  return { L, C, H };
+}
+
+function oklchToHex({ L, C, H }) {
+  const a = C * Math.cos((H * Math.PI) / 180);
+  const b = C * Math.sin((H * Math.PI) / 180);
+
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+
+  const channels = [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ].map((c) => Math.min(255, Math.max(0, Math.round(linearToSrgb(c) * 255))));
+
+  return toHex(channels);
+}
+
+/* --- WCAG, so the derivation can be driven by the floor it has to clear --- */
+
+const relativeLuminance = (hex) => {
+  const [r, g, b] = [1, 3, 5]
+    .map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map(srgbToLinear);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+
+const contrast = (a, b) => {
+  const [hi, lo] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
+/** WCAG AA at body size. Not a target — a floor. */
+const AA = 4.5;
+
+/**
+ * Darken a colour along its own OKLCH lightness axis until it clears `floor`
+ * against `ground`, keeping hue and chroma.
+ *
+ * The search walks in fixed 0.005 steps from the colour's own lightness, so the
+ * answer is a pure function of the input and reproduces byte-for-byte. Hue and
+ * chroma are held because the point is to keep the reference's colour and give
+ * it the contrast the reference did not have — changing the hue would be
+ * choosing a different colour and calling it a correction.
+ */
+function darkenToClear(hex, ground, floor = AA) {
+  const { L, C, H } = hexToOklch(hex);
+  for (let steps = 0; steps <= 200; steps++) {
+    const candidate = oklchToHex({ L: L - steps * 0.005, C, H });
+    if (contrast(candidate, ground) >= floor) {
+      return { value: candidate, steps, ratio: contrast(candidate, ground) };
+    }
+  }
+  throw new Error(`${hex} cannot be darkened to ${floor}:1 against ${ground}`);
+}
+
+/* --- 1. The AA-corrected muted ink ---------------------------------------- */
+{
+  const sampled = out['color-ink-muted'].value;
+  const ground = out['color-surface'].value;
+  const before = contrast(sampled, ground);
+  const { value, steps, ratio } = darkenToClear(sampled, ground);
+
+  // The raw sample is kept under its own name so the correction can be checked
+  // against what was actually on the reference, not only asserted.
+  out['reference-ink-muted-sampled'] = { ...out['color-ink-muted'] };
+  out['color-ink-muted'] = {
+    value,
+    source: out['reference-ink-muted-sampled'].source,
+    at: out['reference-ink-muted-sampled'].at,
+    method:
+      `derived from the sampled ${sampled}, which clears only ` +
+      `${before.toFixed(2)}:1 against ${ground} and so fails WCAG AA at body ` +
+      `size. Darkened along its own OKLCH lightness axis in 0.005 steps, hue ` +
+      `and chroma held, until it cleared ${AA}:1 — ${steps} step(s), ` +
+      `${ratio.toFixed(2)}:1.`,
+    note:
+      'A DECLARED DIVERGENCE from the reference, for gate 1. The reference is ' +
+      'a marketing mockup read on a good monitor; this runs on a cheap panel ' +
+      'at arm’s length under fluorescent light. design-plan-003.md §1.2 ' +
+      'says every ink-on-surface pairing clears AA and that the reference’s ' +
+      'low-contrast look is exactly where that check earns its keep. The ' +
+      'sampled value is kept at reference-ink-muted-sampled.',
+    divergence: 'contrast',
+  };
+}
+
+/* --- 2. The category tint family ------------------------------------------
+ *
+ * The reference shows three tints. The client creates categories we have never
+ * seen, so the family has to cover the hue circle — and it has to do so at ONE
+ * weight, because `tintForCategory` assigns arbitrarily and every tint will sit
+ * behind every kind of category name eventually.
+ *
+ * So the three sampled tints set the register — the mean of their OKLCH
+ * lightness and chroma — and eight semantic names are laid around the circle at
+ * that exact lightness and chroma. Nothing is picked by eye. The three
+ * reference hues keep their own names and their own places in the circle; the
+ * five added ones fill the gaps.
+ * ------------------------------------------------------------------------ */
+{
+  const anchors = ['mint', 'peach', 'lavender'].map((name) => ({
+    name,
+    ...hexToOklch(out[`color-tint-${name}`].value),
+  }));
+
+  const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
+  // Rounded, so the register is a stated number rather than a float tail.
+  const L = Math.round(mean(anchors.map((a) => a.L)) * 1000) / 1000;
+  const C = Math.round(mean(anchors.map((a) => a.C)) * 1000) / 1000;
+
+  /*
+   * The five added hues are PLACED, not picked.
+   *
+   * The three sampled hues divide the circle into three arcs. Five hues are
+   * distributed into those arcs greedily — each one going to whichever arc
+   * currently has the widest spacing — and then spread evenly inside their
+   * arc. That maximises the minimum separation between any two tints in the
+   * family, which is the property that actually matters: two tints closer
+   * together than the eye can separate are two categories the cashier cannot
+   * tell apart, and picking hues by eye is how that happens.
+   */
+  const FAMILY_SIZE = 8;
+  const sortedAnchors = [...anchors].sort((a, b) => a.H - b.H);
+  const arcs = sortedAnchors.map((anchor, i) => {
+    const next = sortedAnchors[(i + 1) % sortedAnchors.length];
+    const span = (next.H - anchor.H + 360) % 360;
+    return { from: anchor.H, span, inserted: 0 };
+  });
+
+  for (let placed = 0; placed < FAMILY_SIZE - sortedAnchors.length; placed++) {
+    let widest = arcs[0];
+    for (const arc of arcs) {
+      if (arc.span / (arc.inserted + 1) > widest.span / (widest.inserted + 1)) {
+        widest = arc;
+      }
+    }
+    widest.inserted += 1;
+  }
+
+  /** Every hue in the family, anchors and additions, in circle order. */
+  const hues = [];
+  for (const arc of arcs) {
+    hues.push({ H: Math.round(arc.from * 10) / 10, anchored: true });
+    for (let i = 1; i <= arc.inserted; i++) {
+      const H = (arc.from + (arc.span * i) / (arc.inserted + 1)) % 360;
+      hues.push({ H: Math.round(H * 10) / 10, anchored: false });
+    }
+  }
+  hues.sort((a, b) => a.H - b.H);
+
+  /*
+   * Names, by hue band. Every one is a colour and none of them carries a state
+   * meaning — that is the §1.3 constraint doing its work. A `red` or a `grey`
+   * in this list would make one arbitrary category look like an error and
+   * another like a disabled control.
+   *
+   * The list ORDER is part of the contract: `tintForCategory` hashes into it,
+   * so re-ordering it re-assigns every category's tint.
+   */
+  const BANDS = [
+    { name: 'sand', at: 80 },
+    { name: 'sage', at: 134 },
+    { name: 'sky', at: 231 },
+    { name: 'iris', at: 275 },
+    { name: 'rose', at: 353 },
+  ];
+
+  const circular = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+
+  /*
+   * The three sampled hues keep the names they were sampled under — they ARE
+   * mint, peach and lavender, and renaming one because a band centre happened
+   * to sit closer would be renaming the reference. The five added hues take the
+   * five remaining names.
+   *
+   * The assignment is optimal rather than greedy. Walking the hues in order and
+   * taking each one's nearest free name looks correct and is not: an early hue
+   * takes a name a later one needed far more, and the last hue ends up with
+   * whatever is left — which is how a pink ends up called `butter`. Eight names
+   * is 120 permutations of the five free ones, so the total-distance minimum is
+   * simply computed.
+   */
+  const anchoredNames = new Map(
+    sortedAnchors.map((a) => [Math.round(a.H * 10) / 10, a.name]),
+  );
+  const free = hues.filter(({ H }) => !anchoredNames.has(H)).map(({ H }) => H);
+
+  const permutations = (items) =>
+    items.length <= 1
+      ? [items]
+      : items.flatMap((item, i) =>
+          permutations([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [
+            item,
+            ...rest,
+          ]),
+        );
+
+  let best = null;
+  for (const order of permutations(BANDS)) {
+    const cost = free.reduce((sum, H, i) => sum + circular(order[i].at, H), 0);
+    if (!best || cost < best.cost) best = { cost, order };
+  }
+
+  const assigned = new Map(free.map((H, i) => [H, best.order[i].name]));
+  const FAMILY = hues.map(({ H }) => ({
+    name: anchoredNames.get(H) ?? assigned.get(H),
+    H,
+  }));
+
+  // A family whose two closest members are indistinguishable is a family that
+  // fails its own purpose, so the run stops rather than emitting one.
+  for (let i = 0; i < FAMILY.length; i++) {
+    for (let j = i + 1; j < FAMILY.length; j++) {
+      const separation = circular(FAMILY[i].H, FAMILY[j].H);
+      if (separation < 24) {
+        throw new Error(
+          `tint hues ${FAMILY[i].name} (${FAMILY[i].H}) and ${FAMILY[j].name} ` +
+            `(${FAMILY[j].H}) are ${separation.toFixed(1)}° apart — below the 24° floor`,
+        );
+      }
+    }
+  }
+
+  const family = [];
+  for (const { name, H } of FAMILY) {
+    const anchor = anchors.find((a) => a.name === name);
+    const value = oklchToHex({ L, C, H });
+    const ink = darkenToClear(value, value, AA);
+
+    const sampledEntry = anchor ? out[`color-tint-${name}`] : null;
+    if (sampledEntry) out[`reference-tint-${name}-sampled`] = { ...sampledEntry };
+
+    out[`color-tint-${name}`] = {
+      value,
+      source: 'oreder.png',
+      at: sampledEntry ? sampledEntry.at : null,
+      method:
+        `OKLCH(L ${L}, C ${C}, H ${H}) — the mean lightness and chroma of the ` +
+        `three tints sampled from the reference's order-line cards, at ` +
+        (anchor
+          ? `this tint's own sampled hue.`
+          : `a hue placed to maximise the minimum separation between any two ` +
+            `members of the family, given the three sampled hues.`) +
+        ` The whole family sits at one perceived weight, because ` +
+        `tintForCategory assigns arbitrarily and a family of uneven weight ` +
+        `would make one category read as an alert and another as disabled.`,
+      family: { order: family.length, of: FAMILY.length, hue: H },
+    };
+    out[`color-tint-${name}-ink`] = {
+      value: ink.value,
+      source: null,
+      at: null,
+      method:
+        `the tint's own hue and chroma darkened along OKLCH lightness in ` +
+        `0.005 steps until it cleared ${AA}:1 against the tint — ` +
+        `${ink.steps} step(s), ${ink.ratio.toFixed(2)}:1. Derived per tint ` +
+        `rather than shared, so the pairing holds by construction on every ` +
+        `member of the family including any added later.`,
+    };
+    family.push(name);
+  }
+
+  out['reference-tint-family'] = {
+    value: family.join(' '),
+    source: 'oreder.png',
+    at: null,
+    method:
+      `the ordered tint-name list — the modulus tintForCategory hashes ` +
+      `into. Ordered by hue. Changing this order re-assigns every category's ` +
+      `tint, so it is part of the contract rather than a formatting choice.`,
   };
 }
 

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { CSSProperties } from 'react';
 
 import { AdminAuthPrompt } from './AdminAuthPrompt';
-import { Amount } from './Amount';
+import { Amount, Ltr } from './Amount';
 import { Action, Field, TextWell } from './FormKit';
 import { isPosError, voidOrder } from '../lib/ipc';
 import type { OrderSummary } from '../lib/ipc';
@@ -97,9 +97,9 @@ export function VoidPrompt({ order, userId, onVoided, onCancel }: VoidPromptProp
           }}
         >
           الطلب رقم{' '}
-          <bdi dir="ltr" className="font-numeric tabular-nums">
+          <Ltr>
             {order.orderNumber}
-          </bdi>{' '}
+          </Ltr>{' '}
           بمبلغ <Amount minor={order.totalMinor} data-figure="void-total" />. الإلغاء
           يحتاج تصريح مدير، ويبقى الطلب في السجل مسجّلًا كملغي.
         </p>

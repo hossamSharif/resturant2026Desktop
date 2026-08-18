@@ -1,6 +1,53 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 1.1.0 → 1.2.0
+Rationale: MINOR, as directed by the amendment request. Two articles are
+replaced. Article XI splits one sizing rule into two registers — the till
+register restates v1.1.0's rules verbatim, so nothing already built under XI is
+invalidated; the admin register is added guidance. Article XIII keeps the
+`frontend-design` two-pass requirement and the quality floor, and changes the
+second pass's criterion from genericness to reference divergence, tightening
+verification into a written comparison. No principle is removed, and no
+compliant existing artifact becomes non-compliant.
+
+Driver: feature 003, the reference-led redesign. It is presentation-only and
+adds no capability, so Article XVI's exclusions are untouched.
+
+Modified principles:
+  XI.  Touch-First Interface → XI. Two Interface Registers
+       (till register XI-a preserves the prior rules; admin register XI-b added;
+        text-label rule and 1366×768 / 1920×1080 fit made explicit for both)
+  XIII. Design Quality → XIII. Design Fidelity
+       (critique criterion changed from genericness to reference divergence;
+        written itemised comparison replaces screenshot critique as the
+        completion bar; hardcoded-value prohibition made explicit)
+
+Unchanged: Articles I–X, XII, XIV–XVI, including Article XVI's exclusions, and
+the Additional Constraints, Development Workflow, and Governance sections apart
+from the gate wording noted below.
+
+Added sections: none
+Removed sections: none
+
+Templates requiring updates:
+  ✅ .specify/templates/plan-template.md   — XI gate split per register;
+                                             XIII gate reworded to fidelity
+  ✅ .specify/templates/tasks-template.md  — XIII pre/post task wording; the
+                                             touch-target audit task scoped to
+                                             the till register
+  ✅ .specify/templates/spec-template.md   — reviewed; no change required
+                                             (technology-agnostic by design)
+  ✅ design-brief.md (repo root)           — already carries the reference and
+                                             the written-comparison rule
+  ✅ CLAUDE.md                             — Principle XIII reference remains
+                                             accurate under the new title
+
+Follow-up TODOs: none.
+
+--------------------------------------------------------------------------
+PRIOR REPORT — v1.1.0
+==================
 Version change: 1.0.0 → 1.1.0
 Rationale: MINOR. Principle I's data access mechanism is redefined from
 `tauri-plugin-sql` to `rusqlite` inside the Rust layer, and a new rule is added
@@ -226,13 +273,38 @@ destroyed audit trail.
 - The Arabic font is bundled with the app, never inherited from the operating
   system.
 
-### XI. Touch-First Interface
+### XI. Two Interface Registers
 
-- Item cards: minimum 90px on the shorter side. Primary action buttons: minimum
-  60px height. The 44px web guideline is insufficient here.
+Every screen belongs to exactly one register. The registers share identical
+colour, radius, shadow, and type tokens. They differ only in size and density.
+
+**XI-a. Till register** — the till screen, payment, order history, shift open
+and close, payout, PIN entry, and every modal reached during service.
+
+- Item cards: minimum 90px on the shorter side.
+- Primary action buttons: minimum 60px height.
 - An on-screen numeric keypad is available for every numeric input. Physical
   keyboard presence is never assumed.
 - The change-due figure is the largest text on the payment screen.
+- The reference's density is explicitly NOT applied here.
+
+**XI-b. Admin register** — category, item, user, and bank account management,
+settings, and the three reports.
+
+- The reference's density applies directly. Compact cards, ~40px buttons, and
+  dense tables are permitted.
+- Mouse and keyboard MAY be assumed.
+
+A screen in doubt is a till screen.
+
+Unchanged for both registers: every interactive control carries a text label,
+icon-only controls are a defect, and every screen holds without clipping at
+1366×768 and 1920×1080.
+
+**Rationale**: A touch till and a mouse-driven administrative screen cannot
+share a density. One sizing rule applied to the whole application either
+starves the till of touch targets or bloats the admin screens past the
+reference.
 
 ### XII. Images
 
@@ -243,19 +315,27 @@ destroyed audit trail.
   fallback is a category-coloured tile with the item name set large, designed as
   a first-class state — not a broken-image placeholder.
 
-### XIII. Design Quality
+### XIII. Design Fidelity
 
-- Any task that creates or reshapes UI **MUST** load the `frontend-design` skill
-  before writing code, and MUST follow its two-pass process: produce a token plan
-  (palette, type, layout, signature), critique it against the brief for
-  genericness, revise, then build to the revised plan.
-- `design-brief.md` in the repo root is the binding brief. Colour and type
-  decisions derive from the agreed token plan, not from ad-hoc choices during
-  implementation.
-- Tailwind's default palette and default type scale are not the design. Tokens
-  are defined once and referenced.
-- Quality floor, always: visible keyboard focus, `prefers-reduced-motion`
+- `design-brief.md` in the repository root is binding. It carries a visual
+  reference, and **fidelity to that reference is the standard**.
+- Any task creating or reshaping UI **MUST** load the `frontend-design` skill
+  before writing code. Its two-pass process applies with the second pass
+  changed: critique for **divergence from the reference**, not for genericness.
+  Generic is no longer a defect; differing from the reference is.
+- Tokens are defined once and referenced. No screen introduces a hardcoded
+  colour, font size, radius, shadow, or spacing value.
+- Verification is a **written comparison**: capture the screen, place it beside
+  the reference, and list the specific differences in radius, shadow, spacing,
+  type weight, and colour. A UI task is not complete while that list is
+  non-empty. "Looks good" is not a verification.
+- Quality floor, unchanged: visible keyboard focus, `prefers-reduced-motion`
   respected, no layout shift on data load.
+
+**Rationale**: Feature 003 supplies a reference, so the agent no longer invents
+a visual direction. Inventing one when a reference exists produces drift, and
+drift is not detectable by a subjective critique — only by an itemised
+comparison.
 
 ### XIV. Testing
 
@@ -346,4 +426,4 @@ MAJOR — a principle is removed or redefined in a backward-incompatible way.
 MINOR — a principle or section is added, or guidance is materially expanded.
 PATCH — clarifications, wording, and typo fixes with no change in meaning.
 
-**Version**: 1.1.0 | **Ratified**: 2026-08-14 | **Last Amended**: 2026-08-15
+**Version**: 1.2.0 | **Ratified**: 2026-08-14 | **Last Amended**: 2026-08-18

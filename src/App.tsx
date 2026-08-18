@@ -1,4 +1,6 @@
 import { useEffect, useReducer, useState } from 'react';
+import type { ReactNode } from 'react';
+import { DirectionProvider } from '@radix-ui/react-direction';
 
 import './styles/theme.css';
 import { AdminFrame } from './components/AdminFrame';
@@ -82,11 +84,77 @@ const ROUTES = {
 
 type Destination = keyof typeof ROUTES;
 
-export default function App() {
+/* ===========================================================================
+ * T014, T015 — the register wrapper and the direction provider
+ * ======================================================================== */
+
+/**
+ * Which sizing register a screen is in (Constitution XI, contract §2).
+ *
+ * XI-a is the till: standing up, one hand, glancing. XI-b is administration:
+ * sitting down, both hands, reading.
+ */
+type Register = 'till' | 'admin';
+
+/**
+ * The single `data-register` ancestor every screen has exactly one of (FR-012).
+ *
+ * Design decision D1: the register is chosen per screen HERE, at the one place
+ * that already knows which screen is being rendered, rather than by each screen
+ * declaring its own. A screen that declared its own could declare two, or none,
+ * and the failure would be an inherited value from the wrong register — which
+ * looks like a spacing bug rather than like a missing attribute.
+ *
+ * **A screen in doubt is a till screen** (FR-012). Sign-in, the first-run
+ * wizard, the startup and failure states, and every interruption reached from
+ * the till are all till screens: they are touched standing at the counter, and
+ * sizing one of them down because it happens to be administrative in character
+ * would put an admin-sized control under a thumb.
+ *
+ * The wrapper carries no visual value of its own. `--register-*` is defined in
+ * `theme.css` under `[data-register]` and consumed through `var()`; a component
+ * never branches on the register (contract §2).
+ */
+function Register({
+  as: register,
+  className,
+  children,
+}: {
+  as: Register;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <SessionProvider>
-      <Shell />
-    </SessionProvider>
+    <div data-register={register} className={className}>
+      {children}
+    </div>
+  );
+}
+
+export default function App() {
+  /*
+   * T015 — `DirectionProvider` wraps the whole tree (research R4, FR-029).
+   *
+   * `index.html` already sets `dir="rtl"` on the document root, and for
+   * anything rendered in place that is enough — direction inherits down the
+   * DOM. It is NOT enough for a portalled surface. A primitive library's
+   * dialog, popover, or tooltip renders into a container appended to
+   * `document.body`, OUTSIDE this tree, so it inherits the body's direction
+   * rather than the application's — and the primitives themselves read
+   * direction from this React context, not from the DOM, precisely because
+   * they cannot rely on where they were mounted.
+   *
+   * Without this provider a dialog introduced under FR-028 would compute its
+   * own side, alignment, and arrow placement as if the layout ran
+   * left-to-right, and it would do so only for portalled surfaces — which is
+   * the kind of bug that reproduces on one screen and nowhere else.
+   */
+  return (
+    <DirectionProvider dir="rtl">
+      <SessionProvider>
+        <Shell />
+      </SessionProvider>
+    </DirectionProvider>
   );
 }
 
@@ -172,22 +240,28 @@ function Shell() {
     // Renders nothing rather than a spinner: nothing on this screen animates on
     // load (FR-099, SC-016), and these are local IPC calls against a file on
     // the same machine.
-    return <div data-screen="starting" className="h-screen w-screen bg-surface" />;
+    return (
+      <Register as="till">
+        <div data-screen="starting" className="h-screen w-screen bg-surface" />
+      </Register>
+    );
   }
 
   if (phase.name === 'failed') {
     return (
-      <div
-        data-screen="startup-failed"
-        className="flex h-screen w-screen items-center justify-center bg-surface"
-      >
-        <p
-          className="font-body text-line text-ink"
-          style={{ maxInlineSize: 'var(--size-panel-inline)' }}
+      <Register as="till">
+        <div
+          data-screen="startup-failed"
+          className="flex h-screen w-screen items-center justify-center bg-surface"
         >
-          {phase.message}
-        </p>
-      </div>
+          <p
+            className="font-body text-line text-ink"
+            style={{ maxInlineSize: 'var(--size-panel-inline)' }}
+          >
+            {phase.message}
+          </p>
+        </div>
+      </Register>
     );
   }
 
@@ -205,12 +279,14 @@ function Shell() {
      * system has — the person who just created the account.
      */
     return (
-      <FirstRunScreen
-        onComplete={(admin) => {
-          signIn({ userId: admin.id, name: admin.name, role: admin.role });
-          void start();
-        }}
-      />
+      <Register as="till">
+        <FirstRunScreen
+          onComplete={(admin) => {
+            signIn({ userId: admin.id, name: admin.name, role: admin.role });
+            void start();
+          }}
+        />
+      </Register>
     );
   }
 
@@ -220,13 +296,15 @@ function Shell() {
    */
   if (!session) {
     return (
-      <SignInScreen
-        restaurantName={restaurantName}
-        onSignedIn={(next) => {
-          signIn(next);
-          setDestination('order');
-        }}
-      />
+      <Register as="till">
+        <SignInScreen
+          restaurantName={restaurantName}
+          onSignedIn={(next) => {
+            signIn(next);
+            setDestination('order');
+          }}
+        />
+      </Register>
     );
   }
 
@@ -248,7 +326,13 @@ function Shell() {
   };
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-surface">
+    <Register
+      // The till destination is the only non-administrative one, and it is the
+      // default a cashier is sent back to. Every other destination is reached
+      // sitting down, from the rail, by an administrator.
+      as={resolved === 'order' ? 'till' : 'admin'}
+      className="flex h-screen w-screen flex-col overflow-hidden bg-surface"
+    >
       {backupWarning ? (
         <BackupBanner
           reason={backupWarning}
@@ -403,7 +487,7 @@ function Shell() {
           </AdminFrame>
         )}
       </div>
-    </div>
+    </Register>
   );
 }
 

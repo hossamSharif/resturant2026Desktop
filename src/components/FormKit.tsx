@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { Ltr } from './Amount';
 
 /*
  * Pass A's form and action grammar (design-plan-002.md §A.1.2, §A.3 —
@@ -268,9 +269,9 @@ export function NumberWell({
       className="flex w-full items-center justify-between"
       style={{ ...WELL, ...(focused ? WELL_FOCUS : undefined) }}
     >
-      <bdi dir="ltr" className="font-numeric text-received tabular-nums">
+      <Ltr className="text-received">
         {value === '' ? '0' : value}
-      </bdi>
+      </Ltr>
       {suffix ? (
         <span className="font-body text-footer-label" style={{ color: 'var(--color-ink-muted)' }}>
           {suffix}

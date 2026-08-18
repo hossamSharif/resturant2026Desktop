@@ -47,9 +47,9 @@ Complexity Tracking below.
 | VIII | Order-level discounts only; over-threshold requires admin PIN; gross/discount/net reported separately | |
 | IX | Single canvas renderer for preview and print; printing decoupled from and after commit | |
 | X | RTL default; CSS logical properties only; bundled Arabic font; numerals LTR | |
-| XI | Cards ≥ 90px, primary buttons ≥ 60px; on-screen keypad for every numeric input | |
+| XI | Every screen assigned to a register. Till (XI-a): cards ≥ 90px, primary buttons ≥ 60px, on-screen keypad for every numeric input. Admin (XI-b): reference density permitted. Both: text label on every control, no clipping at 1366×768 and 1920×1080 | |
 | XII | Images as files (filename in DB), WebP ≤ 400×400; no-image tile is a designed state | |
-| XIII | UI work loads `frontend-design`, two-pass token plan, derives from `design-brief.md` | |
+| XIII | UI work loads `frontend-design`; second pass critiques divergence from the `design-brief.md` reference; no hardcoded colour/size/radius/shadow/spacing; completion requires a written itemised comparison against the reference | |
 | XIV | Unit tests written first for money/shift/state machine; Playwright screenshot critique; `pnpm build` + `cargo build` | |
 | XV | Nightly backup retained 30 days; forward-only versioned migrations | |
 | XVI | Contains nothing from the v1 out-of-scope list | |

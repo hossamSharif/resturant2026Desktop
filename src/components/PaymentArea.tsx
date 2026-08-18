@@ -5,6 +5,7 @@ import { changeDueMinor, receivedMinor } from '../lib/orderReducer';
 import { ChangeDue } from './ChangeDue';
 import { MethodSelector } from './MethodSelector';
 import { ReceivedField } from './ReceivedField';
+import { Ltr } from './Amount';
 
 /*
  * The payment area (FR-046, design-plan.md §3 revision 2).
@@ -189,14 +190,13 @@ function BankField({
       {/* The reference runs LTR in Western digits, like every other numeral
         * inside the RTL layout (FR-095). */}
       {complete ? (
-        <bdi
-          dir="ltr"
+        <Ltr
           data-figure="bank-reference"
-          className="font-numeric text-footer-label tabular-nums"
+          className="text-footer-label"
           style={{ color: 'var(--color-ink-muted)' }}
         >
           {referenceNo}
-        </bdi>
+        </Ltr>
       ) : null}
     </button>
   );

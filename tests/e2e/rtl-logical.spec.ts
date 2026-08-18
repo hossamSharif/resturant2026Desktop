@@ -29,49 +29,44 @@ import { SCREENS, openScreen } from './helpers/screens';
  */
 
 /*
- * The four things that legitimately run LTR inside an RTL document. There are
- * no others, and the list is written as an explicit selector rather than as
- * "anything carrying dir=ltr" precisely so that adding a fourth is a decision
- * somebody makes in this file.
+ * T017 (feature 003, FR-018, SC-014) — the list is now THREE, and one of them
+ * is a component rather than a shape.
  *
- * 1. `bdi` — an isolated numeral run. FR-095 requires amounts, times, and
- *    reference numbers LTR in Western digits, and the codebase has exactly one
- *    mechanism for it: `<bdi dir="ltr">`, created by `src/components/Amount.tsx`
- *    for money and used directly by the report kit, the form kit, and the
- *    payment area for counts and times.
+ * Feature 002's version allowed any `<bdi>` and any `[data-figure][dir="ltr"]`.
+ * That was a shape, not a mechanism: every call site was free to hand-write its
+ * own `<bdi dir="ltr" className="font-numeric tabular-nums">`, and fifteen of
+ * them did. FR-018 asks for ONE LTR-isolating primitive, so the selector now
+ * names the primitive's own marker and nothing that merely resembles it.
  *
- *    `<bdi>` is the right element and not merely a convention: its whole purpose
- *    is bidirectional ISOLATION, so a numeral inside one cannot reorder the
- *    Arabic around it and the Arabic outside cannot reorder the numeral. A
- *    `<span dir="ltr">` gets the direction without the isolation, and a
- *    `direction: ltr` on a container that also holds a label reverses the label.
+ * 1. `[data-ltr]` — the marker stamped by `<Ltr>` in `src/components/Amount.tsx`
+ *    and by nothing else. It is the single mechanism for an isolated
+ *    left-to-right run: amounts, times, counts, reference numbers, paths.
  *
- * 2. `[data-region="keypad"]` — a digit grid. `7 8 9 / 4 5 6 / 1 2 3 / 0` is
- *    read left-to-right by everybody who has ever used a phone or a calculator,
- *    including in Arabic. Mirroring it would put `9 8 7` under the reader's
- *    thumb, which is a mis-key waiting to happen on a device where the whole
- *    point is speed. `src/components/Keypad.tsx` says so at its declaration.
+ *    `<bdi>` remains the element it renders, and for the right reason — its
+ *    whole purpose is bidirectional ISOLATION, so a numeral inside one cannot
+ *    reorder the Arabic around it and the Arabic outside cannot reorder the
+ *    numeral. A `<span dir="ltr">` gets the direction without the isolation,
+ *    and a `direction: ltr` on a container that also holds a label reverses the
+ *    label. But the ELEMENT is no longer what this spec accepts. A raw
+ *    `<bdi dir="ltr">` written at a call site now fails here, which is what
+ *    makes the primitive single rather than merely recommended.
+ *
+ * 2. `[data-region="keypad"]` — a digit GRID, not a numeral run.
+ *    `7 8 9 / 4 5 6 / 1 2 3 / 0` is read left-to-right by everybody who has ever
+ *    used a phone or a calculator, including in Arabic. Mirroring it would put
+ *    `9 8 7` under the reader's thumb, which is a mis-key waiting to happen on
+ *    a device where the whole point is speed. `src/components/Keypad.tsx` says
+ *    so at its declaration.
  *
  * 3. `[data-region="pin"]` — the PIN squares, which fill left-to-right because
- *    they stand for the digits being keyed and those are entered LTR.
+ *    they stand for the digits being keyed and those are entered LTR. Also a
+ *    layout rather than a run.
  *
- * 4. `[data-figure][dir="ltr"]` — a figure that declares its own direction.
- *    That is the settings screen's data directory, whose whole content is a
- *    Windows path the operator has to select and copy; there is no Arabic
- *    inside it to isolate from, so `dir` on the span is the honest declaration
- *    and a `<bdi>` would add nothing.
- *
- *    The `[dir="ltr"]` qualifier is what keeps this from being a hole: a figure
- *    that merely INHERITS LTR from a mirrored ancestor does not match, and the
- *    mirrored ancestor is itself a finding.
- *
- * Every island is documented at its source, and the keypad and PIN are part of
- * the layer 1 test contract — so these are exceptions the design made, not
- * accidents this spec is accommodating. Anything else running LTR is the
- * mirror-image bug this test exists to catch.
+ * Both grids are part of the layer 1 test contract, and neither is a text run
+ * the primitive could own. Anything else running LTR is the mirror-image bug
+ * this test exists to catch.
  */
-const LTR_ALLOWED =
-  'bdi, [data-region="keypad"], [data-region="pin"], [data-figure][dir="ltr"]';
+const LTR_ALLOWED = '[data-ltr], [data-region="keypad"], [data-region="pin"]';
 
 test('the document itself runs RTL', async ({ page }) => {
   await openScreen(page, SCREENS[0]!);
@@ -126,6 +121,70 @@ for (const screen of SCREENS) {
       ltr,
       `${screen.id}: ${ltr.length} element(s) run LTR outside a sanctioned island — ` +
         ltr.map((e) => `${e.tag}[${e.label}] "${e.text}"`).join('; '),
+    ).toEqual([]);
+  });
+}
+
+/*
+ * T017 — no decimal separator, anywhere a figure is shown or entered
+ * (FR-018, SC-014).
+ *
+ * One minor unit is one whole pound. The comma is a thousands separator and
+ * there is no decimal separator in this application at all — not in a total,
+ * not in a report figure, not in an entry well, and not on the keypad.
+ *
+ * It is asserted HERE, beside the LTR island rule, because the two are the same
+ * decision seen from two sides: the primitive is where a figure's direction and
+ * its formatting are both settled, so if a separator ever appears it appears
+ * inside one of these runs. Scanning the runs is scanning the money path.
+ *
+ * `.` and `٫` (U+066B, the Arabic decimal separator) both count. A figure
+ * carrying either is a figure that came from somewhere other than `formatSDG`.
+ *
+ * **Scoped to MONEY**, and the scoping is the interesting part. Scanning every
+ * LTR run for a digit-dot-digit reports the settings screen's printer address,
+ * `192.168.1.50:9100` — which is a network address, is entirely correct, and
+ * has nothing to do with SC-014. A check that cries wolf on a correct value is
+ * a check somebody deletes. So a run counts as monetary if it carries the
+ * currency marker, or if it is a bare figure — digits, thousands commas, and
+ * nothing else structural. An address, a path, a port, and a date all fail both
+ * tests, and a total, a subtotal, and an entry well pass one or the other.
+ */
+
+/** What `formatSDG` appends to every amount. */
+const CURRENCY_MARKER = 'ج.س';
+
+for (const screen of SCREENS) {
+  test(`${screen.id} — no monetary figure carries a decimal separator`, async ({
+    page,
+  }) => {
+    await openScreen(page, screen);
+
+    const offenders = await page
+      .locator('[data-ltr], input')
+      .evaluateAll((els, marker) =>
+        els
+          .map((el) => ({
+            label:
+              el.getAttribute('data-figure') ??
+              el.getAttribute('data-control') ??
+              el.tagName,
+            text: ((el as HTMLInputElement).value ?? el.textContent ?? '').trim(),
+          }))
+          .filter(({ text }) => {
+            const monetary =
+              text.includes(marker) || /^[-−]?[\d,]+$|^[-−]?[\d,]*[.٫][\d,]*$/.test(text);
+            // A separator only matters between digits. A full stop ending a
+            // sentence of Arabic guidance beside a control is not a figure.
+            return monetary && /\d[.٫]\d/.test(text);
+          }),
+        CURRENCY_MARKER,
+      );
+
+    expect(
+      offenders,
+      `${screen.id}: ${offenders.length} monetary figure(s) carry a decimal separator — ` +
+        offenders.map((o) => `${o.label}="${o.text}"`).join('; '),
     ).toEqual([]);
   });
 }

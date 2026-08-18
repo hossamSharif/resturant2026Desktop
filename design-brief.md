@@ -1,155 +1,167 @@
-# Design brief — Restaurant POS
+# Design brief — Restaurant POS (v2)
 
-Binding brief for all UI work. The `frontend-design` skill must be
-loaded before any UI task, and its output measured against this
-document.
+**Replaces the v1 brief entirely.** The v1 brief asked for an invented
+visual direction and judged the result on originality. This brief has a
+reference, and the result is judged on fidelity to it.
+
+Reference images live at `design/reference/`. They are the target.
 
 ---
 
-## The subject
+## What changed and why
 
-A point-of-sale terminal for a restaurant. Not a dashboard, not a
-website, not a SaaS admin panel. It is an **instrument** — a tool
-operated at speed by the same person for eight hours, in a room with
-noise and pressure and a queue.
+v1 told the agent to avoid "card grids with soft shadows, muted greys, a
+lone accent colour." The reference is exactly that, executed well. The
+prohibition is lifted. Generic is no longer the failure mode —
+**divergence from the reference is.**
 
-The nearest honest reference is not other software. It is a cash
-register, a kitchen ticket rail, a chef's mise en place: everything in
-a fixed position, reachable without looking, unchanging between shifts.
+The old success test was "does this look like something only this
+product would look like." The new test is "place a screenshot beside the
+reference; can you name a difference in palette, radius, shadow,
+spacing, or type weight." If you can, it isn't done.
 
-## Who uses it
+## What is being taken from the reference
 
-A cashier who did not choose this software, was trained on it in
-twenty minutes, and reads Arabic. They will use maybe six controls,
-thousands of times. They are not exploring. They are executing.
+The **visual language only**: colour, geometry, elevation, typography,
+spacing rhythm, and component shape.
 
-And once a day, the owner, who wants one question answered: how much
-came in, and does the cash in the drawer match.
+**Not the information architecture.** The reference is a table-service
+dashboard with tax, tips, order statuses, and card payments. This
+product is counter-service with cash and bank transfer. Nothing visible
+in the reference that this application does not already do gets built.
 
-## The single job
+## What is being kept from v1
 
-The till screen has one job: **take an order and settle it in as few
-taps as possible, with zero ambiguity about the amount owed and the
-change due.**
+These were right and are unchanged:
 
-Everything else on that screen is subordinate to it.
+- Arabic-first, RTL. The reference is left-to-right; **the layout is
+  mirrored, not copied.** Sidebar on the inline-start edge, which in RTL
+  is the right. Order panel on the inline-end edge, which is the left.
+- Western Arabic numerals, running LTR within the RTL layout.
+- Every control carries a text label. Icon-only is a defect.
+- Fixed positions. Controls do not move between states.
+- The image-less item card is a first-class designed state, not a
+  fallback.
+- Change due is the loudest element on the payment screen.
 
-## Non-negotiable constraints
+---
 
-- **Arabic-first, RTL.** Not a translated LTR layout. Designed RTL from
-  the first wireframe.
-- **Touch.** Item cards ≥90px, primary buttons ≥60px tall.
-- **Fixed positions.** Controls never move, reflow, or reorder between
-  states. Muscle memory is the primary interaction model.
-- **Change due is the loudest element** on the payment screen.
-- **Works with no item images.** The image-less state is a designed
-  state, not a degraded one.
-- **Legible at arm's length**, at an angle, under fluorescent light,
-  on a cheap panel with poor contrast.
+## Two registers
 
-## Where the design should be spent
+The reference is a mouse-driven dashboard. The till is used by touch, at
+speed, all day. One size scale cannot serve both, so there are two —
+sharing identical colour, radius, shadow, and type tokens, differing
+only in size and density.
 
-Two moments carry this product:
+**Till register** — till screen, payment, order history, shift open and
+close, payout, PIN entry, all modals reached during service.
 
-1. **The item grid.** Category identity should be immediately readable
-   without reading — the cashier finds a drink by where and how it looks
-   before they parse the label. This is the surface that needs a real
-   idea, especially given many items will have no photograph.
+- Item cards ≥90px on the shorter side. Primary buttons ≥60px tall.
+- On-screen numeric keypad for every numeric input.
+- Comfortable spacing. The reference's density is explicitly *not*
+  applied here.
 
-2. **The payment moment.** Total, received, change. This is where an
-   error costs the owner money. It should feel like a different register
-   from the rest of the app — quieter, larger, unmistakable.
+**Admin register** — categories, items, users, bank accounts, settings,
+and the three reports.
 
-The signature element belongs in one of these two places, not scattered.
+- The reference's density applies directly. Cards may be small, buttons
+  ~40px, tables dense.
+- Used with a mouse by the owner, not by a cashier mid-service.
 
-## What to avoid
+A screen belongs to exactly one register. When in doubt, it is till.
 
-- The three AI-default looks named in the skill. This brief leaves the
-  palette free; do not spend that freedom on cream-and-terracotta,
-  black-with-acid-accent, or hairline broadsheet.
-- Stock SaaS dashboard vocabulary: card grids with soft shadows, muted
-  greys, a lone accent colour on primary buttons.
-- Default Tailwind palette and default type scale. Define tokens.
-- Decorative animation. Motion is permitted only where it confirms an
-  action — an item landing in the order panel, a payment settling.
-  Nothing ambient, nothing on load.
-- Iconography without labels. Staff turnover is high; nothing should
-  require prior knowledge.
-- Density borrowed from desktop web. This is closer to an appliance
-  than a webpage.
+---
+
+## Token targets
+
+Approximate values read from the reference. **Verify with an eyedropper
+against the source images before committing them.**
+
+**Colour**
+- Primary teal — around `#0FA396`. Buttons, active states, prices, logo.
+- Primary tint — around `#E4F5F2`. Active sidebar item, active category
+  chip background.
+- Surface — pure white. Cards, sidebar, panels.
+- Canvas — around `#F7F8F9`. The page behind the cards.
+- Ink — around `#1A1D1F`. Headings and item names.
+- Muted — around `#9AA0A6`. The small label above an item name, counts,
+  secondary text.
+- Hairline — around `#EEF0F2`. Card borders and dividers.
+- Category tints — the mint, peach, and lavender family visible on the
+  reference's status cards, extended to cover every category. These
+  replace feature 001's category ramp.
+
+**Geometry**
+- Cards: radius around 12px.
+- Chips, pills, and search fields: fully rounded.
+- Buttons: radius around 8px.
+
+**Elevation**
+- One shadow: very soft, low opacity, short offset. Paired with a 1px
+  hairline border. Both together — the border is what makes it crisp.
+- No second elevation level. Modals use the same shadow, larger.
+
+**Type — Rubik**, self-hosted, subset, full Arabic coverage, tabular
+figures enabled wherever amounts appear.
+- Section heading: ~20px semibold.
+- Item name: ~14px semibold ink.
+- Micro-label above the item name: ~10px muted, and in this product that
+  label is the **category name**.
+- Price: ~14px bold, primary teal.
+- Counts inside chips: small, in a filled circular badge.
+
+**Spacing** — generous. Roughly 24px gutters between cards, 16px inside
+them. The reference's whitespace is a large part of why it reads as
+considered; compressing it is the fastest way to lose the look.
+
+---
+
+## Component shapes to match
+
+- **Sidebar**: white, full height, icon plus label, active item on the
+  primary tint with teal text and a teal icon.
+- **Category chips**: pill, white with hairline border, a small
+  illustration, the name, and a count badge. Active state fills with
+  primary tint and the badge turns teal.
+- **Item card**: image or designed fallback on top, micro-label, name,
+  then a row with the price on one side and the quantity stepper on the
+  other. The stepper is an outlined circular minus, the number, and a
+  filled teal circular plus.
+- **Order panel**: white, quantity prefix on each line (`2x`), price
+  aligned to the inline-end edge, a totals block, then payment method as
+  a segmented pill row, then the primary action button in full-width
+  teal.
+- **Empty-state tile**: dashed hairline border with a centred teal plus,
+  used for "add new" in the admin register.
+
+---
+
+## The photography problem
+
+The reference derives most of its quality from professional food
+photography. This client will supply few images or none.
+
+**The image-less card must therefore be designed to a standard the
+reference never had to meet.** Use the category tint as the card's image
+area, with a small illustration and the item name set large. A grid
+where two thirds of cards use this treatment must still look
+deliberate — not like a grid of failures.
+
+This is the hardest single requirement in the redesign, and the one to
+solve first, because it determines whether the whole look survives
+contact with the client's actual data.
 
 ## Copy
 
-Arabic, plain, active. Name things as the staff name them, not as the
-schema does. A button says what happens when it is pressed, and the
-confirmation uses the same word. Errors state what went wrong and what
-to do; they do not apologize.
+Unchanged from v1. Arabic, plain, active. Buttons say what happens when
+pressed, and the confirmation uses the same word.
 
-## Deliverable for the first design pass
+## Verification
 
-Before writing component code, produce and get agreement on:
+For every screen: capture a Playwright screenshot, place it beside the
+corresponding reference image, and write down the specific differences —
+radius, shadow depth, label size, spacing, type weight, colour. Fix
+them. Repeat until the list is empty.
 
-- **Palette** — 4–6 named hex values, with the reasoning tied to this
-  brief. Include the category-identity system.
-- **Type** — display, body, and numeric faces. The numeric face matters
-  more than usual here; amounts are read at a glance under pressure.
-  Must have full Arabic coverage.
-- **Layout** — ASCII wireframe of the till screen at 1366×768 and at
-  1920×1080.
-- **Signature** — the one element this interface is remembered by.
-
-Then critique that plan for genericness, revise, and state what changed
-and why. Only then build.
-
----
-
-## Amendment — 2026-08-15: the reference screenshot
-
-The owner supplied a reference screenshot of a light, teal-accented POS
-layout and asked for its design to be applied. This amendment records
-what that does and does not change, so a later reader does not have to
-reconstruct it.
-
-**What it changes.** The palette moves to a light ground. Nothing above
-forbids that — this brief has always left the palette free, and it names
-*cream*-and-terracotta as the default to avoid, not light grounds in
-general. Four structural ideas from the reference are adopted: a top
-header, a nav rail, category tiles carrying item counts, and quantity
-steppers on the item cards.
-
-**What it does not change.** Every line in *What to avoid* still binds,
-and the reference screenshot breaks most of them. It is a stock SaaS
-dashboard: rounded cards, soft shadows, muted greys, a lone teal accent
-on the primary button, pastel category chips, web density. **It is a
-reference for structure, not for vocabulary.** Specifically:
-
-- **Rounded corners and drop shadows do not come across.** Zero radius
-  and no shadow remain absolute.
-- **Pastel category chips do not come across.** Category plates stay
-  saturated fields with knocked-out light text. Lightening them into
-  tints on white *is* the reference, and the reference is a dashboard.
-- **A light ground must not warm toward cream.** The separation from
-  AI-default #1 is that the ground is cool and green-cast rather than
-  warm and paper-like. That separation is narrow and load-bearing.
-- **Hairline rules stay banned.** With zero radius and a light ground,
-  two of AI-default #3's three markers are already present; the absence
-  of rules is the only thing holding the design away from it.
-- **The header is the weakest region and is on probation.** A wordmark,
-  a search field and a user block across the top is dashboard furniture
-  and the till worked without it. It is thin, it is white, it carries no
-  colour, its search is a real filter rather than decoration, and it has
-  no notification bell. If the built screen reads generic, look there
-  first.
-
-**Two things in the reference are not built.** Its `Print` / `Place
-Order` buttons implement tendering and printing, which are out of scope
-and for which no action exists — shipping them inert would be a lie in
-the interface. Its table concept is out of scope for v1 under
-Constitution Principle XVI, confirmed directly by the owner.
-
-**One trade is not settleable here.** A white screen under fluorescent
-light on a glossy panel produces more veiling glare than a dark one. The
-light system carries higher contrast ratios throughout, which is headroom
-to lose, but *Legible at arm's length … on a cheap panel with poor
-contrast* is a hardware claim and it must be checked on the real
-terminal, not on a development monitor.
+That written comparison replaces v1's genericness critique. "Looks
+good" is not a verification.

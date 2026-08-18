@@ -12,6 +12,7 @@ import {
   setSetting,
 } from '../lib/ipc';
 import type { BackupFile, Settings } from '../lib/ipc';
+import { Ltr } from '../components/Amount';
 
 /*
  * The settings screen (FR-007, FR-008).
@@ -263,28 +264,27 @@ export function SettingsScreen({ userId }: SettingsScreenProps) {
                     : `آخر ${backups.length} نسخة`}
                 </span>
                 {backups.slice(0, 5).map((file) => (
-                  <span
-                    key={file.path}
-                    data-backup={file.date}
-                    className="font-numeric text-footer-label tabular-nums"
-                    dir="ltr"
-                  >
+                  <Ltr key={file.path} data-backup={file.date} className="text-footer-label">
                     {file.date}
-                  </span>
+                  </Ltr>
                 ))}
               </div>
             </Group>
 
             <Group heading="مجلد البيانات">
               {/* FR-012 step 2. Selectable, because the operator has to copy it. */}
-              <span
+              {/* A Windows path: no Arabic inside it to isolate FROM, but it
+                * still runs LTR, and it goes through the one primitive rather
+                * than declaring its own direction — a second mechanism for
+                * "this run is LTR" is exactly what T016 removed. `font-body`
+                * overrides the numeric face: a path is prose, not a figure. */}
+              <Ltr
                 data-figure="data-directory"
-                dir="ltr"
                 className="font-body text-footer-label select-all"
                 style={{ color: 'var(--color-ink-muted)' }}
               >
                 {dataDir}
-              </span>
+              </Ltr>
             </Group>
 
             {notice ? (
