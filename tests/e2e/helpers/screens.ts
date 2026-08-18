@@ -326,6 +326,47 @@ export const SCREENS: ScreenCase[] = [
   },
 
   /* --- Story 5: selling ------------------------------------------------ */
+
+  /*
+   * T005 — the till screen and the cash payment screen (FR-033, FR-033a).
+   *
+   * These two were absent from this registry through features 001 and 002, and
+   * so were the only screens the six cross-cutting checks never ran against.
+   * The till screen is the golden screen; the cash payment screen is the one a
+   * cashier touches on every sale. That they were the gap is not a coincidence
+   * — they were reached mid-flow rather than by a nav click, and every other
+   * entry here was written from the nav.
+   *
+   * They are registered BEFORE their redesign, on purpose. What the checks
+   * report against them now is the size of the gap (T006), and FR-033b puts
+   * every one of those failures in scope rather than letting the redesign
+   * absorb them.
+   */
+  {
+    id: 'till',
+    // An item card in the grid: the till frame paints before the catalogue
+    // arrives, so waiting on the frame would measure a screen mid-fetch.
+    ready: '[data-region="grid"] [data-item]',
+    open: async (page) => {
+      await installMockIpc(page, {}, defaultSeed());
+      await openTill(page, 'cashier');
+    },
+  },
+  {
+    id: 'cash-payment',
+    // The change window only exists once a tender has been keyed, which is the
+    // state the payment screen is actually used in.
+    ready: '[data-region="change-window"]',
+    open: async (page) => {
+      await installMockIpc(page, {}, defaultSeed());
+      await openTill(page, 'cashier');
+      await seedOrder(page, [ITEM, 'shai-naanaa']);
+      await openKeypad(page);
+      // Over the total, so the change figure is a real number rather than the
+      // underpaid state — SC-015's claim is about the change due.
+      for (const digit of '9999') await page.locator(`[data-key="${digit}"]`).click();
+    },
+  },
   {
     id: 'bank-payment',
     ready: '[data-screen="bank-payment"]',
