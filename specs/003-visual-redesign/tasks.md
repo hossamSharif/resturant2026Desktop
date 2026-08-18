@@ -125,7 +125,7 @@ precede it. After the first token lands, the baseline is unrecoverable.
 
 ### 🚦 GATE 1 — HARD STOP
 
-- [ ] T037 [US1] Submit the token surface for human approval and update Gate 1's status line in `design-plan-003.md` to `APPROVED` with approver and date. **No component code for a gated pass may be written until this line reads APPROVED** (FR-036, FR-037, SC-010a)
+- [X] T037 [US1] Submit the token surface for human approval and update Gate 1's status line in `design-plan-003.md` to `APPROVED` with approver and date. **No component code for a gated pass may be written until this line reads APPROVED** (FR-036, FR-037, SC-010a)
 
 **Checkpoint**: Story 1 complete and Gate 1 APPROVED. Stories 2 and 3 may begin. **Do not proceed past T037 on an unapproved gate.**
 

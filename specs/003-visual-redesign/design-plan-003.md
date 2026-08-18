@@ -18,10 +18,19 @@ component code for a gated pass may be written until that pass's status reads
 ### Gate 1 — Token surface (Story 1)
 
 ```
-STATUS: PENDING APPROVAL
-Approved by: —
-Date: —
+STATUS: APPROVED
+Approved by: hossamSharif
+Date: 2026-08-18
 ```
+
+Approved as submitted, including the four declared divergences the §3 critique
+puts on the record — the three contrast corrections (`--color-ink-muted`,
+`--color-accent`, `--color-alert`) and the retention of Vazirmatn for
+`--font-numeric` — and the two decisions the critique flagged as most worth
+pushing back on: the surface pair read from the reference as-is
+(`--color-surface-raised` darker than `--color-surface`), and both radii taken
+from `design-brief.md` because the corner-arc measurement could not resolve them
+at the reference's scale.
 
 **Covers**: the palette with its extraction evidence, the category tint family,
 the radius scale, the single shadow, the type scale and family decision, and both
