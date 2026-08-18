@@ -52,10 +52,12 @@ const BASELINE = 'specs/003-visual-redesign/baseline';
 /** Every `[data-figure]` on the current screen, by name, text normalised. */
 async function figuresOnScreen(page: Page): Promise<Record<string, string>> {
   const pairs = await page.locator('[data-figure]').evaluateAll((nodes) =>
-    nodes.map((node) => [
-      node.getAttribute('data-figure') ?? '',
-      (node as HTMLElement).innerText.replace(/\s+/g, ' ').trim(),
-    ]),
+    nodes.map(
+      (node): [string, string] => [
+        node.getAttribute('data-figure') ?? '',
+        (node as HTMLElement).innerText.replace(/\s+/g, ' ').trim(),
+      ],
+    ),
   );
   // Sorted, so the JSON is stable against DOM ordering that the redesign is
   // allowed to change. Equality after the redesign is about the figures, not

@@ -13,6 +13,13 @@ import tseslint from 'typescript-eslint';
 // --- Layer 1: Tailwind arbitrary-value syntax -------------------------------
 // text-[14px], bg-[#fff], w-[240px], p-[3px]. Every one of these is a value
 // that exists outside theme.css, which is exactly what FR-007 forbids.
+//
+// T010 (feature 003, contract §4.1) required this extended to `rounded-[…]`
+// and `shadow-[…]`. It already covers them: the utility name is matched as
+// `[a-zA-Z][\w-]*`, not as an enumeration, so every arbitrary value is caught
+// by construction and no new radius or shadow utility can slip past it.
+// Verified against `rounded-[12px]`, `shadow-[0_1px_2px_rgba(0,0,0,.06)]` and
+// `hover:rounded-[8px]` rather than assumed from reading the pattern.
 const ARBITRARY_VALUE = /(?:^|[\s:])-?[a-zA-Z][\w-]*-\[[^\]]*\]/;
 
 // --- Layer 2: physical directions -------------------------------------------
@@ -34,8 +41,18 @@ const PHYSICAL_UTILITY_EXACT = new Set([
   'justify-right',
 ]);
 
+//
+// T011 (feature 003, FR-017, contract §4.2): the rule is already `error`, and
+// this pattern is now the same set `scripts/check-tokens.mjs` applies to plain
+// CSS files, so a physical property fails the build whether it is written in a
+// stylesheet or in a template literal inside a component.
+//
+// The CSS half lives in check-tokens.mjs rather than here for one reason: this
+// config has no CSS parser, and every `.css` file sits in its `ignores` list.
+// Both run inside `pnpm build`, so FR-017's "MUST fail the build" holds either
+// way; splitting it is a layering detail, not a weakening.
 const PHYSICAL_CSS_PROPERTY =
-  /\b(?:margin-left|margin-right|padding-left|padding-right|border-left|border-right|border-top-left-radius|border-top-right-radius|border-bottom-left-radius|border-bottom-right-radius)\b|\btext-align\s*:\s*(?:left|right)\b/;
+  /(?<![\w-])(?:margin|padding|border|inset|scroll-margin|scroll-padding)-(?:left|right)(?:-[a-z]+)?\b|(?<![\w-])border-(?:top|bottom)-(?:left|right)-radius\b|(?:text-align|float|clear|transform-origin)\s*:\s*(?:left|right)\b/;
 
 const PHYSICAL_STYLE_KEYS = new Set([
   'marginLeft',

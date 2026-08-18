@@ -1,0 +1,278 @@
+{
+  "color-accent": {
+    "value": "#1BA09C",
+    "source": "oreder.png",
+    "at": [
+      660,
+      510,
+      60,
+      12
+    ],
+    "method": "modal over the region [x, y, w, h] — 120/720 px",
+    "note": "The reference's teal, from the Place Order button. The same value backs the app logo and the admin add-new plus.",
+    "corroborated": [
+      {
+        "source": "manage.png",
+        "at": [
+          160,
+          510,
+          100,
+          14
+        ],
+        "value": "#1BA09C"
+      }
+    ]
+  },
+  "color-alert": {
+    "value": "#CE430D",
+    "source": "oreder.png",
+    "at": [
+      380,
+      172,
+      30,
+      10
+    ],
+    "method": "darkest over the region [x, y, w, h] — darkest at 399,180",
+    "note": "The \"Wait List\" status pill, whose extent (x 380..409, y 172..181) was scanned before the box was written. Darkest rather than modal: the pill is 30×10 reference pixels carrying white text, so most of it is antialiasing between the fill and the glyphs — and every one of those blends is lighter than the fill, which makes the darkest pixel the fill itself. A modal over the same box returns whichever blend happened to repeat most."
+  },
+  "color-hairline": {
+    "value": "#F2F2F2",
+    "source": "oreder.png",
+    "at": [
+      140,
+      290,
+      8,
+      20
+    ],
+    "method": "darkest over the region [x, y, w, h] — darkest at 144,290",
+    "note": "The 1px edge between the flat white page and the near-white recessed fill, crossed by a 20-row scan. The reference has no darker rule than this anywhere: separation is carried by the fill, not by a border.",
+    "corroborated": [
+      {
+        "source": "manage.png",
+        "at": [
+          136,
+          290,
+          8,
+          20
+        ],
+        "value": "#F2F3F3"
+      }
+    ]
+  },
+  "color-ink": {
+    "value": "#0F0F0F",
+    "source": "oreder.png",
+    "at": [
+      155,
+      206,
+      60,
+      14
+    ],
+    "method": "darkest over the region [x, y, w, h] — darkest at 183,212",
+    "note": "Primary text, from the \"Foodies Menu\" section heading — the largest dark run on either reference."
+  },
+  "color-ink-muted": {
+    "value": "#8F949D",
+    "source": "oreder.png",
+    "at": [
+      168,
+      330,
+      60,
+      8
+    ],
+    "method": "darkest over the region [x, y, w, h] — darkest at 181,337",
+    "note": "The category micro-label above an item name (\"Lunch\"), which is the reference's quietest text."
+  },
+  "color-primary-tint": {
+    "value": "#C1EAE5",
+    "source": "oreder.png",
+    "at": [
+      200,
+      150,
+      40,
+      20
+    ],
+    "method": "modal over the region [x, y, w, h] — 782/800 px",
+    "note": "The reference's mint, from the first order-line card. Also the active category chip fill."
+  },
+  "color-surface": {
+    "value": "#F6F8FA",
+    "source": "manage.png",
+    "at": [
+      25,
+      160,
+      110,
+      12
+    ],
+    "method": "modal over the region [x, y, w, h] — 551/1320 px",
+    "note": "The reference's near-white. It is the recessed fill throughout — the card image area, the active sidebar row, the search field — while the page itself is painted flat white. Three independent regions agree on it, which is why it is read as the ground rather than as one component.",
+    "corroborated": [
+      {
+        "source": "oreder.png",
+        "at": [
+          60,
+          108,
+          70,
+          16
+        ],
+        "value": "#F6F8FA"
+      },
+      {
+        "source": "oreder.png",
+        "at": [
+          165,
+          290,
+          20,
+          10
+        ],
+        "value": "#F6F8FA"
+      }
+    ]
+  },
+  "color-surface-raised": {
+    "value": "#FFFFFF",
+    "source": "oreder.png",
+    "at": [
+      250,
+      300,
+      10,
+      60
+    ],
+    "method": "modal over the region [x, y, w, h] — 399/600 px",
+    "note": "Cards and panels. Flat white, sampled in the gutter between two item cards."
+  },
+  "color-tint-lavender": {
+    "value": "#E8D4ED",
+    "source": "oreder.png",
+    "at": [
+      470,
+      150,
+      40,
+      20
+    ],
+    "method": "modal over the region [x, y, w, h] — 732/800 px",
+    "note": "Order-line card 3."
+  },
+  "color-tint-mint": {
+    "value": "#C1EAE5",
+    "source": "oreder.png",
+    "at": [
+      200,
+      150,
+      40,
+      20
+    ],
+    "method": "modal over the region [x, y, w, h] — 782/800 px",
+    "note": "Order-line card 1. The tint family the redesign extends is mint / peach / lavender."
+  },
+  "color-tint-peach": {
+    "value": "#FFE2DE",
+    "source": "oreder.png",
+    "at": [
+      335,
+      150,
+      40,
+      20
+    ],
+    "method": "modal over the region [x, y, w, h] — 776/800 px",
+    "note": "Order-line card 2."
+  },
+  "radius-card": {
+    "value": "12px",
+    "source": "oreder.png",
+    "at": [
+      161,
+      276,
+      92
+    ],
+    "method": "corner-arc: the inline-start inset of the item card image area's fill, row by row down its top edge — [1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1] — giving an arc of 1 reference pixels, ×2 = 2.0px. That is at or below the 2px antialiasing floor of this 2× downscale, so the measurement cannot resolve the arc and design-brief.md's stated 12px governs. Recorded as low confidence rather than as a measured value.",
+    "confidence": "low — brief value governs at gate 1",
+    "measuredArcPx": 1
+  },
+  "radius-control": {
+    "value": "8px",
+    "source": "oreder.png",
+    "at": [
+      631,
+      509,
+      110
+    ],
+    "method": "corner-arc: the inline-start inset of the Place Order primary button's fill, row by row down its top edge — [2, 2, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1] — giving an arc of unresolved. That is at or below the 2px antialiasing floor of this 2× downscale, so the measurement cannot resolve the arc and design-brief.md's stated 8px governs. Recorded as low confidence rather than as a measured value.",
+    "confidence": "low — brief value governs at gate 1",
+    "measuredArcPx": -1
+  },
+  "radius-pill": {
+    "value": "9999px",
+    "source": null,
+    "at": null,
+    "method": "not measured. A pill is fully rounded by definition — the segmented payment row and the count badges in both references are capsules, whose radius is half their own height rather than a scale value.",
+    "confidence": "definitional"
+  },
+  "reference-gutter": {
+    "value": "24px",
+    "source": "oreder.png",
+    "at": [
+      150,
+      320,
+      410,
+      1
+    ],
+    "method": "the gaps between consecutive item-card fills along row y=320 — [14, 13, 13, 12, 12, 13, 15] reference pixels — taking the minimum, ×2. The minimum rather than the mean: a wider gap is a card whose fill was interrupted by its own plate image, not a wider gutter."
+  },
+  "reference-item-card": {
+    "value": "174×98px",
+    "source": "oreder.png",
+    "at": [
+      162,
+      279,
+      87,
+      49
+    ],
+    "method": "extent of the fill along row y=320 (162..248) and column x=163 (279..327), 87×49 reference pixels ×2.",
+    "note": "The item card image area — the region an image-less card fills with its category tint (FR-030, US2)."
+  },
+  "reference-nav-active": {
+    "value": "208×40px",
+    "source": "oreder.png",
+    "at": [
+      33,
+      105,
+      104,
+      20
+    ],
+    "method": "extent of the fill along row y=110 (33..136) and column x=130 (105..124), 104×20 reference pixels ×2.",
+    "note": "The active sidebar row."
+  },
+  "reference-primary-button": {
+    "value": "200×36px",
+    "source": "oreder.png",
+    "at": [
+      634,
+      509,
+      100,
+      18
+    ],
+    "method": "extent of the fill along row y=511 (634..733) and column x=640 (509..526), 100×18 reference pixels ×2.",
+    "note": "The Place Order button. The admin register takes this height; the till register does not (FR-013 floors it at 60px)."
+  },
+  "reference-scale": {
+    "value": 2,
+    "source": "oreder.png + manage.png",
+    "at": null,
+    "method": "the application window's bounds scanned out of the mockup's teal backdrop at the image midlines — 722px wide in both references — against a 1444px design canvas. Every geometry value below is a reference-image measurement multiplied by this.",
+    "measuredWindow": {
+      "oreder.png": {
+        "x0": 24,
+        "y0": 31,
+        "width": 722,
+        "height": 514
+      },
+      "manage.png": {
+        "x0": 20,
+        "y0": 33,
+        "width": 722,
+        "height": 513
+      }
+    }
+  }
+}
