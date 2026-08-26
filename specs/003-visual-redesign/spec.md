@@ -324,7 +324,11 @@ baseline, and an empty period renders a designed zero state.
 - **FR-019**: The reference's LTR layout MUST be mirrored, not copied — sidebar
   on the inline-start edge, order panel on the inline-end edge.
 - **FR-020**: Every interactive control MUST carry a text label. Icon-only
-  controls are a defect.
+  controls are a defect, **except** the arithmetic, directional and
+  single-line destructive controls that Ruling A in `design-plan-003.md`
+  permits (stepper keys, band scroll arrows, order-line delete). Those MUST
+  still carry an `aria-label` and MUST sit inside a region whose purpose is
+  stated in words on screen. No other control may drop its label.
 - **FR-021**: Every screen MUST render without clipping or horizontal scrolling
   at 1366×768 and at 1920×1080.
 - **FR-022**: Keyboard focus MUST be visibly indicated on every interactive

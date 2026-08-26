@@ -55,9 +55,19 @@ test('an empty shift gets a designed zero state, not a blank (FR-091)', async ({
   page,
 }) => {
   await openHistory(page);
-  await expect(page.locator('[data-region="order-entries"]')).toContainText(
-    'لم تُسجَّل طلبات في هذه الوردية بعد',
-  );
+
+  /*
+   * T081 — the value here is UPDATED, not deleted and not skipped (FR-032,
+   * SC-010). The zero state was a single grey sentence and is now a designed
+   * block: a title and the next thing that will happen, the same two-line shape
+   * every other zero state in the feature uses. The assertion is correspondingly
+   * stronger than it was — it names the block by region and checks both lines,
+   * where before it checked one string anywhere in the stack.
+   */
+  const zero = page.locator('[data-region="report-zero-orders"]');
+  await expect(zero).toBeVisible();
+  await expect(zero).toContainText('لم تُسجَّل طلبات بعد');
+  await expect(zero).toContainText('أول طلب في هذه الوردية سيظهر هنا');
 });
 
 test('a void needs a reason and an administrator (FR-064)', async ({ page }) => {

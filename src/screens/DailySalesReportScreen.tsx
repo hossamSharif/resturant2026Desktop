@@ -5,6 +5,7 @@ import {
   ReportColumn,
   ReportGroup,
   ReportLine,
+  ReportZero,
 } from '../components/ReportKit';
 import { dailySalesReport, isPosError } from '../lib/ipc';
 import type { DailySalesReport } from '../lib/ipc';
@@ -34,6 +35,23 @@ import type { DateRange } from '../components/DateRangeSelect';
  * for a figure whose misreading FR-046 exists to prevent. The net is already on
  * the screen, one group up, for anyone who wants the answer rather than the
  * split.
+ *
+ * ---------------------------------------------------------------------------
+ * T079, T081 — WHAT FEATURE 003 CHANGED HERE, AND WHAT IT COULD NOT
+ * ---------------------------------------------------------------------------
+ * The surface moved to the reference's language and the structure did not. All
+ * three of this screen's FR-005 guarantees are the same lines in the same
+ * order: gross, discounts, and net are three distinct lines under `الحساب`,
+ * and cash and each bank account are separate lines under `من أين جاء` with
+ * nothing summing them.
+ *
+ * The zero state (T081) is an ADDITION, never a replacement. Every figure below
+ * still renders its honest 0, because `baseline/report-figures.json` records
+ * `gross`, `net`, `cash`, `discounts`, `average-ticket` and `order-count` for
+ * the `empty` and `all-voided` periods and `baseline-equality.spec.ts` asserts
+ * each one still appears (SC-009). A zero state that swapped the column out
+ * would delete them. What changes is that the two places which previously held
+ * a bare grey sentence now hold a designed block in the interface's voice.
  */
 
 interface DailySalesReportScreenProps {
@@ -94,6 +112,27 @@ export function DailySalesReportScreen({ range, userId }: DailySalesReportScreen
         }
       />
 
+      {/*
+        * The period-level zero state (T081, US6 scenario 2 and 3).
+        *
+        * `orderCount === 0` covers BOTH cases the spec names: a period with no
+        * sales, and a period in which every order was voided. They are the same
+        * state here because `daily_sales_report` reads `v_active_orders` — a
+        * voided order is already excluded by the view, which is why the count
+        * is zero on an all-voided day and why no filtering happens in this
+        * file. The hint differs, because the useful next action differs: on a
+        * genuinely quiet period there is another period to try, and on an
+        * all-voided one there is a shift report that says who voided what.
+        */}
+      {report.orderCount === 0 ? (
+        <ReportZero
+          tone="period"
+          name="period"
+          title="لا مبيعات في هذه الفترة"
+          hint="جرّب فترة أخرى، أو راجع تقرير الوردية لتفاصيل الطلبات الملغاة."
+        />
+      ) : null}
+
       {/* FR-087 — three lines, always, in the order the arithmetic runs. */}
       <ReportGroup heading="الحساب" name="totals">
         <ReportLine label="الإجمالي قبل الخصم" minor={report.grossMinor} name="gross" />
@@ -106,9 +145,11 @@ export function DailySalesReportScreen({ range, userId }: DailySalesReportScreen
       <ReportGroup heading="من أين جاء" name="sources">
         <ReportLine label="نقدًا" minor={report.cashMinor} name="cash" />
         {report.bankByAccount.length === 0 ? (
-          <p className="font-body text-line" style={{ color: 'var(--color-ink-muted)' }}>
-            لا توجد تحويلات بنكية في هذه الفترة.
-          </p>
+          <ReportZero
+            name="bank"
+            title="لا توجد تحويلات بنكية"
+            hint="كل ما دخل في هذه الفترة كان نقدًا."
+          />
         ) : (
           report.bankByAccount.map((account) => (
             <ReportLine

@@ -266,6 +266,7 @@ export const SCREENS: ScreenCase[] = [
       await installMockIpc(page, {}, defaultSeed());
       await page.goto('/');
       await page.locator('[data-user="u-admin"]').click();
+      await page.locator('[data-action="confirm-user"]').click();
     },
   },
 
@@ -493,6 +494,29 @@ export const SCREENS: ScreenCase[] = [
     open: async (page) => {
       const { seedDay } = await fixtures();
       await installMockIpc(page, {}, seedDay());
+      await admin(page, 'reports', 'products');
+    },
+  },
+  {
+    id: 'product-report-zero',
+    ready: '[data-screen="product-report"]',
+    open: async (page) => {
+      /*
+       * T081/T084 — the product report's designed zero state.
+       *
+       * Registered because the registry is the ONE enumeration every
+       * cross-cutting spec iterates (FR-033): viewport fit, touch targets, text
+       * labels, Western digits, focus and motion, and RTL all reach this screen
+       * through this entry and nowhere else. Daily sales already had a zero
+       * entry and the shift report has its all-voided one; the product report's
+       * was the gap, and a zero state nothing is checked against is a zero state
+       * that can be quietly broken.
+       *
+       * `defaultSeed()` has a catalogue and no trading, which is exactly the
+       * empty period — both the products group and the hourly tally are empty
+       * under it, so the entry covers both of this screen's zero blocks.
+       */
+      await installMockIpc(page, {}, defaultSeed());
       await admin(page, 'reports', 'products');
     },
   },

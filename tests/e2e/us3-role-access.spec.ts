@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { defaultSeed, installMockIpc } from './helpers/mockIpc';
-import { openTill } from './helpers/seed';
+import { openTill, signInAs } from './helpers/seed';
 
 /*
  * T119 — role access (FR-033, FR-034, FR-035, SC-009).
@@ -65,9 +65,16 @@ test('a destination held over from an admin session does not survive a cashier (
   await page.locator('[data-nav="logout"]').click();
   await expect(page.locator('[data-screen="sign-in"]')).toBeVisible();
 
-  await page.locator('[data-user="u-cashier"]').click();
-  for (const digit of '1122') await page.locator(`[data-key="${digit}"]`).click();
-  await page.locator('[data-key="done"]').click();
+  /*
+   * The shared helper, not a hand-rolled sign-in.
+   *
+   * This spelled the flow out — tap the name, key the PIN, press done — which
+   * was fine until the flow gained a step. `signInAs` grew the confirm tap and
+   * this did not, so it sat clicking a keypad that was not on screen yet. The
+   * helper is the one place the sequence is written down; a spec that repeats
+   * it is a second copy that drifts silently.
+   */
+  await signInAs(page, 'cashier');
 
   // Lands on the till, not on the settings screen the previous session left.
   await expect(page.locator('[data-region="grid"]')).toBeVisible();

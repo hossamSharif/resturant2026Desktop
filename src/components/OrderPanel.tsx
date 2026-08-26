@@ -22,6 +22,8 @@ interface OrderPanelProps {
   lines: OrderLine[];
   onIncrement: (itemId: string) => void;
   onDecrement: (itemId: string) => void;
+  /** Story 7, Ruling B. Optional so a spec may mount the list read-only. */
+  onRemove?: (itemId: string) => void;
 }
 
 interface OrderPanelTitleProps {
@@ -70,11 +72,34 @@ export function OrderPanelTitle({ count, onEditDiscount }: OrderPanelTitleProps)
             type="button"
             data-action="open-discount"
             onClick={onEditDiscount}
-            className="font-display text-nav whitespace-nowrap"
+            className="font-display text-footer-label whitespace-nowrap"
             style={{
-              blockSize: 'var(--size-touch-action)',
+              /*
+               * A BUTTON, and it looks like one now.
+               *
+               * It used to be muted text on the raised panel — the quiet action
+               * treatment from §A.3 Change 1, on the reasoning that a discount
+               * is not what a cashier reaches for at speed and that giving it a
+               * plate would put a second near-black block beside `أتمم البيع`.
+               *
+               * The first half of that still holds and the second no longer
+               * does: the settle action moved to its own row at the block-end
+               * of the payment area (Ruling C), so there is nothing here for a
+               * plate to compete with. What the quiet treatment actually
+               * produced was a control that did not read as a control at all —
+               * a word in the title row that a cashier had no reason to think
+               * was pressable.
+               *
+               * So it takes the accent as a TINT rather than a fill:
+               * `--color-primary-tint` carries `--color-ink`, which makes it
+               * unmistakably a button while leaving the solid teal to the one
+               * action that completes a sale.
+               */
+              blockSize: 'var(--register-button-block)',
               paddingInline: 'var(--space-4)',
-              color: 'var(--color-ink-muted)',
+              borderRadius: 'var(--radius-control)',
+              backgroundColor: 'var(--color-primary-tint)',
+              color: 'var(--color-ink)',
             }}
           >
             خصم
@@ -96,7 +121,12 @@ export function OrderPanelTitle({ count, onEditDiscount }: OrderPanelTitleProps)
   );
 }
 
-export function OrderLineList({ lines, onIncrement, onDecrement }: OrderPanelProps) {
+export function OrderLineList({
+  lines,
+  onIncrement,
+  onDecrement,
+  onRemove,
+}: OrderPanelProps) {
   return (
     <div
       className="flex flex-col overflow-y-auto overflow-x-hidden"
@@ -112,6 +142,7 @@ export function OrderLineList({ lines, onIncrement, onDecrement }: OrderPanelPro
             line={line}
             onIncrement={onIncrement}
             onDecrement={onDecrement}
+            onRemove={onRemove}
           />
         ))
       )}

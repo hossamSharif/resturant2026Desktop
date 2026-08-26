@@ -161,7 +161,22 @@ export function Action({
       className="font-display text-nav whitespace-nowrap disabled:opacity-40"
       style={{
         ...(variant === 'primary' ? ACTION_PRIMARY : ACTION_QUIET),
-        ...(fixed ? { minInlineSize: 'var(--size-keypad-inline)' } : undefined),
+        /*
+         * The reserved action track (`fixed`), so a label that changes
+         * between two words cannot resize its button and shift the
+         * figures beside it.
+         *
+         * `--size-action-track` rather than `--size-keypad-inline`,
+         * which this used to borrow. The two were never the same idea —
+         * one is how wide a twelve-key pad has to be, the other is how
+         * much room a button reserves — and borrowing meant the button
+         * could only ever be as narrow as a keypad. At the base width
+         * the new token IS the old value, so nothing moves at either
+         * binding resolution; below 1280 it narrows, which is what lets
+         * two of these sit side by side in the order-history row when
+         * the interruption column is 560 wide.
+         */
+        ...(fixed ? { minInlineSize: 'var(--size-action-track)' } : undefined),
       }}
     >
       {label}

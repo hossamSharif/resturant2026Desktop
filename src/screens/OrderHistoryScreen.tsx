@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 
 import { Amount, Ltr } from '../components/Amount';
 import { Action, ScreenTitle } from '../components/FormKit';
+import { ReportZero } from '../components/ReportKit';
 import { ReceiptPreview } from '../components/ReceiptPreview';
 import { VoidPrompt } from '../components/VoidPrompt';
 import { getOrder, isPosError, listShiftOrders } from '../lib/ipc';
@@ -41,20 +42,57 @@ import type { PrintSettings } from '../lib/receipt/print';
  *   - **not hidden behind a filter.** There is no "show voided" toggle.
  *   - **not stripped of its amount.** FR-063 wants the order shown as voided,
  *     not erased.
+ *
+ * ---------------------------------------------------------------------------
+ * T080 — THE RESTYLE, AND THE ONE PHRASE IN IT THAT NEEDED READING TWICE
+ * ---------------------------------------------------------------------------
+ * The task reads: *restyle to the admin register, keeping voided rows excluded
+ * by filtering and the void treatment on `--color-alert`.*
+ *
+ * Read naively, the first clause says to filter voided orders OUT OF THIS
+ * SCREEN, and that reading is wrong. It would break FR-063 — history shows
+ * voided orders MARKED, never hidden — which is the requirement this file was
+ * written to satisfy, and it would fail `us5-order-history-void.spec.ts`, which
+ * asserts a voided entry is present, carries `data-voided="true"`, and reads
+ * `ملغي`. Feature 003 is a restyle (FR-027) and SC-018 holds feature 002's
+ * criteria; a story about how reports LOOK does not get to delete a row.
+ *
+ * The clause is about the REPORTS, which is where US6 scenario 3 puts it: the
+ * three reports exclude voided orders by reading `v_active_orders`, and that
+ * exclusion stays a filter rather than becoming a subtraction. This screen is
+ * the documented exception that reads `orders` directly, and it keeps reading
+ * it.
+ *
+ * The second clause is a real change and it is made: the void mark moves from
+ * `--color-ink-muted` to `--color-alert`. Under feature 001's palette the muted
+ * ink was the only thing available that was not a rule; the reference's palette
+ * has an alert colour, and a cancelled sale is the one thing on this screen a
+ * reader is scanning FOR. The word `ملغي` still does the work — the colour
+ * helps the scan, it is not what carries the meaning (FR-020), and the entry's
+ * material change to the counter tone is unchanged.
  */
 
 const ENTRY: CSSProperties = {
   blockSize: 'var(--size-line-block)',
-  paddingInline: 'var(--space-5)',
+  // The admin register's rhythm, from the wrapper rather than from a branch.
+  paddingInline: 'var(--register-control-pad)',
   gap: 'var(--space-5)',
+  borderRadius: 'var(--radius-control)',
+  borderWidth: 'var(--size-hairline)',
+  borderStyle: 'solid',
+  borderColor: 'var(--color-hairline)',
   borderInlineStartWidth: 'var(--size-cat-edge)',
-  borderInlineStartStyle: 'solid',
 };
 
-/** The fixed `ملغي` slot, present in every entry so voiding one moves nothing. */
+/**
+ * The fixed `ملغي` slot, present in every entry so voiding one moves nothing.
+ *
+ * T080 — `--color-alert`. The slot is rendered in every entry whether or not it
+ * has a word in it, so the colour costs an unvoided row nothing.
+ */
 const STATUS_SLOT: CSSProperties = {
   inlineSize: 'var(--size-keypad-inline)',
-  color: 'var(--color-ink-muted)',
+  color: 'var(--color-alert)',
 };
 
 interface OrderHistoryScreenProps {
@@ -148,10 +186,13 @@ export function OrderHistoryScreen({
           */}
         {orders?.length === 0 ? (
           // A designed zero state, and an invitation rather than a report of
-          // absence (FR-091). An empty shift is an ordinary start to a day.
-          <p className="font-body text-line" style={{ color: 'var(--color-ink-muted)' }}>
-            لم تُسجَّل طلبات في هذه الوردية بعد.
-          </p>
+          // absence (FR-091, T081). An empty shift is an ordinary start to a
+          // day, so it does not apologise for being empty.
+          <ReportZero
+            name="orders"
+            title="لم تُسجَّل طلبات بعد"
+            hint="أول طلب في هذه الوردية سيظهر هنا."
+          />
         ) : (
           orders?.map((order) => (
             <Entry
@@ -327,7 +368,6 @@ function Entry({
         <Amount
           minor={order.totalMinor}
           className="text-line-amount"
-          quietMarker
           data-figure={`order-total-${order.orderNumber}`}
         />
         {/*
@@ -356,7 +396,7 @@ function Entry({
         ) : null}
 
         {order.isVoided ? (
-          <span style={{ minInlineSize: 'var(--size-keypad-inline)' }} />
+          <span style={{ minInlineSize: 'var(--size-action-track)' }} />
         ) : (
           <Action
             name={`void-${order.orderNumber}`}

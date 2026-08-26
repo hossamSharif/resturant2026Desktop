@@ -112,6 +112,27 @@ export interface OrderState {
    * transfer hands over nothing — so switching to bank clears it.
    */
   receivedEntry: string;
+  /**
+   * Whether the cashier has keyed anything into the received field yet.
+   *
+   * **This is what makes the exact payment the default.** While it is `false`
+   * the received amount is not `receivedEntry` at all — it is the order total,
+   * so the change window reads zero and the sale can be settled without keying
+   * anything. The overwhelmingly common case at this counter is a customer
+   * handing over the exact amount or the cashier making the change themselves,
+   * and making that case cost four keypresses was making the till slower than
+   * the paper it replaced.
+   *
+   * The moment a digit is pressed the entry becomes the cashier's and stops
+   * tracking the total — see `KEYPAD`. Deleting back to an empty entry hands it
+   * back, so there is no state the cashier can get stuck in.
+   *
+   * Held as a flag rather than by seeding `receivedEntry` with the total,
+   * because a seeded entry is a value that can disagree with its own order:
+   * add a line after seeding and the field would still show the old total,
+   * silently short. A flag cannot drift — the amount is derived on every read.
+   */
+  receivedTouched: boolean;
   /** FR-054 — bank only. Both this and `referenceNo` are required to commit. */
   bankAccountId: string | null;
   referenceNo: string;
@@ -127,6 +148,21 @@ export type OrderAction =
   | { type: 'ADD_ITEM'; item: Item; categoryName: string }
   | { type: 'INCREMENT'; itemId: string }
   | { type: 'DECREMENT'; itemId: string }
+  /**
+   * Story 7 — take the whole line off the order (Ruling B).
+   *
+   * Distinct from `DECREMENT` reaching zero, which is the only removal this
+   * reducer had. That one is a correction of a miscount; this one is "the
+   * customer changed their mind", and it costs one tap instead of six on a
+   * line of six. The two are not the same intent and must not share an action:
+   * a spec that asserts a line survived a decrement would otherwise be
+   * asserting the same code path as one that asserts a line was deleted.
+   *
+   * Removing an absent line is a no-op rather than an error. The panel cannot
+   * offer a delete for a line it is not rendering, so an id that matches
+   * nothing means the state moved underneath a click already in flight.
+   */
+  | { type: 'REMOVE_LINE'; itemId: string }
   | { type: 'SELECT_METHOD'; method: PaymentMethod }
   | { type: 'KEYPAD'; key: string }
   /* T151 — Story 5. */
@@ -148,6 +184,7 @@ export const initialOrderState: OrderState = {
   discountAuthorizedByUserId: null,
   method: 'cash',
   receivedEntry: '',
+  receivedTouched: false,
   bankAccountId: null,
   referenceNo: '',
 };
@@ -202,8 +239,30 @@ export const totalMinor = (state: OrderState): number =>
  * with no decimal separator anywhere in it, because there is nothing below a
  * pound to enter (SC-012a).
  */
-export const receivedMinor = (state: OrderState): number =>
-  state.receivedEntry === '' ? 0 : Number(state.receivedEntry);
+/**
+ * What the cashier was handed.
+ *
+ * Until they key something, this is the ORDER TOTAL — the exact payment is the
+ * default, so `changeDueMinor` reads zero and `أتمم البيع` is live the moment
+ * the order is complete. After they key something it is their entry, whatever
+ * it is, including an amount that is short.
+ *
+ * Derived on every read rather than stored, which is what keeps the default
+ * honest: a line added or removed after the payment area was reached moves the
+ * total, and an untouched received amount moves with it.
+ */
+export const receivedMinor = (state: OrderState): number => {
+  /*
+   * CASH ONLY. A bank payment hands over nothing, so there is no amount to
+   * default and `received_minor` is null in the committed payload either way
+   * (`TillScreen`). Defaulting it here would put the order total into a figure
+   * that means "what the cashier was handed" on a sale where they were handed
+   * a transfer — and it would only take one call site forgetting the method
+   * check for that to reach the database.
+   */
+  if (state.method === 'cash' && !state.receivedTouched) return totalMinor(state);
+  return state.receivedEntry === '' ? 0 : Number(state.receivedEntry);
+};
 
 /**
  * `receivedMinor − totalMinor`. **May be negative**, and the sign is carried
@@ -211,8 +270,26 @@ export const receivedMinor = (state: OrderState): number =>
  * underpayment and gets a genuinely distinct treatment (FR-030), not a
  * formatting variant of a positive one.
  */
-export const changeDueMinor = (state: OrderState): number =>
-  receivedMinor(state) - totalMinor(state);
+export const changeDueMinor = (state: OrderState): number => {
+  /*
+   * A BANK TRANSFER GIVES NO CHANGE, so this is zero for one — not
+   * `0 − total`, which is what it used to be and what made switching method
+   * light the change window red.
+   *
+   * The old behaviour followed from the arithmetic rather than from anything
+   * true about the sale: `receivedMinor` is deliberately zero for a bank
+   * payment (nothing was handed over, and `received_minor` is null in the
+   * payload), so the subtraction produced a shortfall the size of the whole
+   * order. A cashier taking a transfer would tap `بنك` and watch the panel
+   * announce that they were short the entire amount.
+   *
+   * Kept separate from `receivedMinor` rather than fixed by defaulting that
+   * one: what the cashier was handed and what they give back are two different
+   * facts, and only one of them is null on a transfer.
+   */
+  if (state.method !== 'cash') return 0;
+  return receivedMinor(state) - totalMinor(state);
+};
 
 /* ---------------------------------------------------------------------------
  * Keypad entry semantics (data-model.md, asserted by tests/unit/orderReducer)
@@ -306,6 +383,31 @@ export function orderReducer(state: OrderState, action: OrderAction): OrderState
       return { ...state, lines };
     }
 
+    /*
+     * Story 7 — Ruling B. The line goes, whatever its quantity.
+     *
+     * Every figure the panel shows is derived from `lines` on read —
+     * `subtotalMinor`, `appliedDiscountMinor`, `totalMinor` and
+     * `changeDueMinor` are all functions of this array — so removing a line
+     * updates the totals with no further work here. That is the payoff for
+     * never storing a computed figure.
+     *
+     * A percentage discount re-resolves against the new, smaller subtotal,
+     * which is correct: "10% off" is a rule about the order, not a fixed sum
+     * captured when it was applied. An amount discount is capped at the
+     * subtotal by `appliedDiscountMinor`, so deleting down to a cheaper order
+     * cannot produce a negative total.
+     *
+     * The payment entry is deliberately NOT cleared. A cashier who has already
+     * keyed the cash in hand and then removes a line wants to see the change
+     * grow, not to key it again.
+     */
+    case 'REMOVE_LINE':
+      return {
+        ...state,
+        lines: state.lines.filter((line) => line.itemId !== action.itemId),
+      };
+
     case 'SELECT_METHOD': {
       /*
        * Nothing is processed and nothing is recorded here (Principle V) —
@@ -320,12 +422,30 @@ export function orderReducer(state: OrderState, action: OrderAction): OrderState
        */
       if (action.method === state.method) return state;
       return action.method === 'bank'
-        ? { ...state, method: 'bank', receivedEntry: '' }
+        ? { ...state, method: 'bank', receivedEntry: '', receivedTouched: false }
         : { ...state, method: 'cash', bankAccountId: null, referenceNo: '' };
     }
 
-    case 'KEYPAD':
-      return { ...state, receivedEntry: applyMoneyKey(state.receivedEntry, action.key) };
+    /*
+     * The first press REPLACES the default rather than appending to it.
+     *
+     * The field is showing the order total, and a cashier who has been handed
+     * 10,000 for a 5,799 order presses `1` meaning "ten thousand", not
+     * "fifty-seven thousand nine hundred and ninety-one". So the entry starts
+     * empty on the press that claims it, which is also why the default is a
+     * flag over a derived total rather than a seeded `receivedEntry` — there is
+     * nothing to clear.
+     *
+     * Deleting back to empty hands the field back to the default. Without that
+     * the only way out of a cleared field would be to key the total again by
+     * hand, and a cashier who pressed `⌫` one time too many would be staring
+     * at a shortfall they did not create.
+     */
+    case 'KEYPAD': {
+      const from = state.receivedTouched ? state.receivedEntry : '';
+      const receivedEntry = applyMoneyKey(from, action.key);
+      return { ...state, receivedEntry, receivedTouched: receivedEntry !== '' };
+    }
 
     case 'SET_DISCOUNT':
       /*

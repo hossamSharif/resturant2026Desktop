@@ -114,12 +114,26 @@ test('the empty state is present on load, before anything is tapped', async ({
 test('scrolling an overflowing line list leaves the footer and payment area pinned (FR-024)', async ({
   page,
 }) => {
-  // More lines than the list track can show.
-  for (const item of grills.slice(0, 8)) {
+  /*
+   * More lines than the list track can show — and "more" is a bigger number
+   * than it was.
+   *
+   * Eight was enough while the list was two rows tall. Ruling C gave the panel
+   * the category band's row and brought the row height down with everything
+   * else, so the list now shows about six rows at 1366 and eleven at 1920, and
+   * eight lines fit inside it with nothing to scroll. The test failed on
+   * `scrollTop > 0`, which is the premise expiring rather than the panel
+   * breaking.
+   */
+  for (const item of grills.slice(0, 16)) {
     await page.locator(`[data-item="${item.id}"]`).click();
   }
 
   const list = page.locator('[data-region="line-list"]');
+  const scrollable = await list.evaluate((el) => el.scrollHeight - el.clientHeight);
+  expect(scrollable, 'the line list does not overflow, so this asserts nothing').toBeGreaterThan(
+    0,
+  );
   const before = {
     footer: await page.locator('[data-region="panel-footer"]').boundingBox(),
     payment: await page.locator('[data-region="payment"]').boundingBox(),

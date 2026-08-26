@@ -41,11 +41,25 @@ const OPTION: CSSProperties = {
  * Every segment carries a text label, never a card glyph or a QR mark
  * (FR-020).
  */
+/*
+ * The selected segment: an OUTLINE, not a fill (Ruling C).
+ *
+ * The reference marks its chosen method with a teal edge and teal text on the
+ * same white ground as the others — not a solid teal block. This build filled
+ * it, which made the method row the heaviest thing in the payment area and put
+ * it in direct competition with the settle action right underneath it.
+ *
+ * The accent still marks the selection, which is all §A.3 asked for; it marks
+ * it the way the reference does.
+ */
 const SELECTED: CSSProperties = {
   ...OPTION,
-  backgroundColor: 'var(--color-accent)',
-  color: 'var(--color-surface)',
+  backgroundColor: 'var(--color-surface)',
+  color: 'var(--color-accent)',
   borderRadius: 'var(--radius-control)',
+  borderWidth: 'var(--size-hairline)',
+  borderStyle: 'solid',
+  borderColor: 'var(--color-accent)',
 };
 
 const UNSELECTED: CSSProperties = {
@@ -82,7 +96,7 @@ export function MethodSelector({ method, onSelect }: MethodSelectorProps) {
             aria-checked={isSelected}
             data-method={option.method}
             onClick={() => onSelect(option.method)}
-            className="font-body text-key flex flex-1 items-center justify-center"
+            className="font-body text-line flex flex-1 items-center justify-center"
             style={isSelected ? SELECTED : UNSELECTED}
           >
             {option.label}

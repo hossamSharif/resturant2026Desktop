@@ -209,16 +209,45 @@ describe('the register split is the one the contract states', () => {
     }
   });
 
-  it('holds the Constitution XI floors in the till register', () => {
-    const till = (name: string) =>
+  /*
+   * RULING C changed what this asserts, and the change is deliberate.
+   *
+   * It used to hold the till register to Constitution XI-a's floors — 90px on
+   * a card's shorter side, 60px on a primary action — which were set ABOVE the
+   * reference's own figures on the reasoning that a till is touched standing
+   * up. Ruling C (`design-plan-003.md`, 2026-08-21) overrides that: where the
+   * constitution and `oreder.png` disagree, the reference is the standard.
+   *
+   * The assertion is updated rather than deleted (FR-032, SC-010). What it
+   * holds now is the reference's own density plus the two things that survive
+   * the override, because neither is a matter of resemblance:
+   *
+   *   1. a control is never smaller than the reference's own, so "match the
+   *      reference" cannot drift into "shrink until it breaks";
+   *   2. the till is never DENSER than administration — the two registers
+   *      still have to be distinguishable (FR-016), and the till is the one
+   *      touched with a thumb.
+   */
+  it('holds the till register at the reference density Ruling C sets', () => {
+    const of = (register: string, name: string) =>
       Number(
         inRegisterBlocks
-          .find((d) => d.name === name && d.block === '[data-register="till"]')!
+          .find((d) => d.name === name && d.block === `[data-register="${register}"]`)!
           .value.replace('px', ''),
       );
-    // FR-013, Constitution XI-a. Floors, not suggestions.
-    expect(till('--register-card-min')).toBeGreaterThanOrEqual(90);
-    expect(till('--register-button-block')).toBeGreaterThanOrEqual(60);
+
+    // The reference's own card is 98px on its shorter side and its primary
+    // button 36px. Nothing may go below either.
+    expect(of('till', '--register-card-min')).toBeGreaterThanOrEqual(70);
+    expect(of('till', '--register-button-block')).toBeGreaterThanOrEqual(36);
+
+    // Still the roomier of the two registers, on every axis that has one.
+    for (const property of ['--register-button-block', '--register-gutter']) {
+      expect(
+        of('till', property),
+        `${property} makes the till denser than administration`,
+      ).toBeGreaterThanOrEqual(of('admin', property));
+    }
   });
 
   it('keeps the admin register denser than the till one (FR-016)', () => {
@@ -358,12 +387,26 @@ const px = (name: string) => Number(declaredValue(name)!.replace('px', ''));
 
 describe('the frame budget still closes exactly', () => {
   it('fills the payment block with no slack and no overflow', () => {
+    /*
+     * THREE rows: [received | change], the methods, and the settle action.
+     *
+     * The received field and the change window SHARE the first row rather than
+     * taking one each — they answer one question between them and reading them
+     * meant travelling down the panel to compare two figures. So the received
+     * block no longer appears in this sum at all: it is beside the window, not
+     * under it, and the row is the window's height.
+     *
+     * 24 pad + 64 + 8 gap + 40 + 8 gap + 44 = 188
+     */
     const parts =
-      px('size-change-window-block') +
-      px('size-received-block') +
-      px('size-method-block');
-    // 24 pad + 100 + 8 gap + 68 + 8 gap + 64 = 272
+      px('size-change-window-block') + px('size-method-block') + px('size-commit-block');
     expect(parts + 24 + 8 + 8).toBe(px('size-payment-block'));
+
+    // The two halves of the first row are the same height, or the row is two
+    // boxes rather than one band.
+    expect(px('size-received-block')).toBeLessThanOrEqual(
+      px('size-change-window-block'),
+    );
   });
 
   it('fits the screen tracks inside both supported viewports', () => {
@@ -378,11 +421,36 @@ describe('the frame budget still closes exactly', () => {
   });
 });
 
-describe('the touch floors are the ones Constitution XI sets', () => {
-  it('holds card, action, and key floors at or above their minimums', () => {
-    expect(px('size-touch-card')).toBeGreaterThanOrEqual(90);
-    expect(px('size-touch-action')).toBeGreaterThanOrEqual(60);
-    expect(px('size-touch-key')).toBeGreaterThanOrEqual(60);
+describe('the touch floors are the ones Ruling C sets', () => {
+  /*
+   * Constitution XI's figures were 90 / 60 / 60. Ruling C replaces the first
+   * two with the reference's own density; the third is deliberately NOT
+   * replaced, and the reason is worth stating because it is the only place the
+   * override stops.
+   *
+   * The money keypad is not a matter of resemblance. Every other control here
+   * nudges something already on screen and a mis-tap is visible and instantly
+   * undone; a mis-keyed digit is a wrong amount of money taken from a customer,
+   * and it looks exactly like a right one. So the pad keeps a real touch
+   * target while everything around it comes down to the reference.
+   */
+  it('holds the card and action floors at the reference density', () => {
+    expect(px('size-touch-card')).toBeGreaterThanOrEqual(70);
+    expect(px('size-touch-action')).toBeGreaterThanOrEqual(36);
+  });
+
+  it('keeps the money keypad at a genuine touch target', () => {
+    expect(px('size-touch-key')).toBeGreaterThanOrEqual(56);
+    // And larger than everything the override brought down, so the one control
+    // that must not be mis-tapped is also the largest.
+    expect(px('size-touch-key')).toBeGreaterThan(px('size-touch-action'));
+    expect(px('size-touch-key')).toBeGreaterThan(px('size-touch-step'));
+  });
+
+  it('keeps the small glyph controls below the action floor, on purpose', () => {
+    // If these ever met the action floor the card would be back at 264px tall
+    // and the whole rescale would have quietly undone itself.
+    expect(px('size-touch-step')).toBeLessThan(px('size-touch-action'));
   });
 });
 

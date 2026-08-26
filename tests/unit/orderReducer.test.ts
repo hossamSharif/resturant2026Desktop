@@ -217,6 +217,106 @@ describe('quantity edits', () => {
   });
 });
 
+describe('REMOVE_LINE (Story 7, Ruling B)', () => {
+  let base: OrderState;
+  beforeEach(() => {
+    base = run(add(shawarma), add(tea), add(kabab));
+  });
+
+  it('takes the whole line off whatever its quantity', () => {
+    // The distinction from DECREMENT, and the only reason this action exists:
+    // six units go in one press, not six.
+    let s = base;
+    for (let i = 0; i < 5; i++) {
+      s = orderReducer(s, { type: 'INCREMENT', itemId: 'shai-naanaa' });
+    }
+    expect(s.lines[1]?.qty).toBe(6);
+
+    s = orderReducer(s, { type: 'REMOVE_LINE', itemId: 'shai-naanaa' });
+    expect(s.lines.map((l) => l.itemId)).toEqual(['sand-shawarma-lahm', 'kabab-hella']);
+  });
+
+  it('leaves the order of the surviving lines alone (FR-015)', () => {
+    const s = orderReducer(base, { type: 'REMOVE_LINE', itemId: 'shai-naanaa' });
+    expect(s.lines.map((l) => l.itemId)).toEqual(['sand-shawarma-lahm', 'kabab-hella']);
+  });
+
+  it('ignores an id that is not on the order', () => {
+    // The panel cannot render a delete for a line it is not showing, so this
+    // is a click that arrived after the state moved. It must not throw and it
+    // must not clear anything.
+    const s = orderReducer(base, { type: 'REMOVE_LINE', itemId: 'not-a-real-item' });
+    expect(s.lines).toEqual(base.lines);
+  });
+
+  it('empties the order when the last line goes', () => {
+    let s = base;
+    for (const itemId of ['sand-shawarma-lahm', 'shai-naanaa', 'kabab-hella']) {
+      s = orderReducer(s, { type: 'REMOVE_LINE', itemId });
+    }
+    expect(s.lines).toEqual([]);
+    expect(subtotalMinor(s)).toBe(0);
+    expect(totalMinor(s)).toBe(0);
+  });
+
+  it('drops the removed line out of the subtotal and the total', () => {
+    const before = subtotalMinor(base);
+    const teaLine = base.lines.find((l) => l.itemId === 'shai-naanaa')!;
+    const s = orderReducer(base, { type: 'REMOVE_LINE', itemId: 'shai-naanaa' });
+    expect(subtotalMinor(s)).toBe(before - teaLine.unitPriceMinor * teaLine.qty);
+    expect(totalMinor(s)).toBe(subtotalMinor(s));
+  });
+
+  it('re-resolves a percentage discount against the smaller subtotal', () => {
+    // "10% off" is a rule about the order, not a sum captured when it was
+    // applied. A discount that stayed at its old value would grow, in
+    // proportion, every time a line came off.
+    const tenPercent: Discount = { kind: 'percent', value: 10 };
+    let s = orderReducer(base, {
+      type: 'SET_DISCOUNT',
+      discount: tenPercent,
+      authorizedByUserId: null,
+    });
+    const beforeDiscount = appliedDiscountMinor(s);
+
+    s = orderReducer(s, { type: 'REMOVE_LINE', itemId: 'shai-naanaa' });
+    expect(appliedDiscountMinor(s)).toBeLessThan(beforeDiscount);
+    expect(appliedDiscountMinor(s)).toBe(Math.round(subtotalMinor(s) / 10));
+  });
+
+  it('never lets an amount discount outrun the shrinking subtotal', () => {
+    // Deleting down to an order cheaper than a fixed discount must not produce
+    // a negative total. `appliedDiscountMinor` caps it; this is the assertion
+    // that the cap is load-bearing rather than incidental.
+    let s = orderReducer(base, {
+      type: 'SET_DISCOUNT',
+      discount: { kind: 'amount', value: subtotalMinor(base) },
+      authorizedByUserId: 'u-admin',
+    });
+    s = orderReducer(s, { type: 'REMOVE_LINE', itemId: 'sand-shawarma-lahm' });
+
+    expect(appliedDiscountMinor(s)).toBe(subtotalMinor(s));
+    expect(totalMinor(s)).toBe(0);
+    expect(totalMinor(s)).toBeGreaterThanOrEqual(0);
+  });
+
+  it('keeps the cash already keyed, and grows the change instead', () => {
+    // A cashier who has counted the notes in their hand and then removes a
+    // line wants to see the change go up, not to key the amount again.
+    let s = base;
+    for (const key of ['9', '0', '0', '0']) {
+      s = orderReducer(s, { type: 'KEYPAD', key });
+    }
+    const paid = receivedMinor(s);
+    const before = changeDueMinor(s);
+
+    s = orderReducer(s, { type: 'REMOVE_LINE', itemId: 'shai-naanaa' });
+    expect(receivedMinor(s)).toBe(paid);
+    expect(changeDueMinor(s)).toBeGreaterThan(before);
+    expect(changeDueMinor(s)).toBe(paid - totalMinor(s));
+  });
+});
+
 describe('derived figures', () => {
   it('subtotal is the sum of unit price x quantity', () => {
     const s = run(add(shawarma), add(shawarma), add(tea));
@@ -305,6 +405,113 @@ describe('derived figures', () => {
 
     expect(receivedMinor(s)).toBe(totalMinor(s));
     expect(changeDueMinor(s)).toBe(0);
+  });
+});
+
+describe('the received amount defaults to the exact payment', () => {
+  let base: OrderState;
+  beforeEach(() => {
+    base = run(add(shawarma), add(tea), add(kabab));
+  });
+
+  it('reads as the order total before anything is keyed', () => {
+    expect(base.receivedTouched).toBe(false);
+    expect(receivedMinor(base)).toBe(totalMinor(base));
+  });
+
+  it('leaves no change to give, so the sale can be settled untouched', () => {
+    expect(changeDueMinor(base)).toBe(0);
+  });
+
+  it('follows the total when a line is added afterwards', () => {
+    // The reason this is a flag over a seeded entry: a seeded value would still
+    // be the OLD total here, and the sale would commit short without anyone
+    // seeing it.
+    const s = orderReducer(base, { type: 'INCREMENT', itemId: 'shai-naanaa' });
+    expect(receivedMinor(s)).toBe(totalMinor(s));
+    expect(changeDueMinor(s)).toBe(0);
+  });
+
+  it('follows the total when a line is removed afterwards', () => {
+    const s = orderReducer(base, { type: 'REMOVE_LINE', itemId: 'shai-naanaa' });
+    expect(receivedMinor(s)).toBe(totalMinor(s));
+    expect(changeDueMinor(s)).toBe(0);
+  });
+
+  it('follows the total when a discount is applied afterwards', () => {
+    const s = orderReducer(base, {
+      type: 'SET_DISCOUNT',
+      discount: { kind: 'percent', value: 10 } as Discount,
+      authorizedByUserId: null,
+    });
+    expect(receivedMinor(s)).toBe(totalMinor(s));
+    expect(changeDueMinor(s)).toBe(0);
+  });
+
+  it('the first key REPLACES the default rather than appending to it', () => {
+    // A cashier handed 10,000 for a 8,100 order presses 1-0-0-0-0 meaning ten
+    // thousand. Appending would read it as eighty-one thousand and change.
+    let s = base;
+    for (const key of ['1', '0', '0', '0', '0']) {
+      s = orderReducer(s, { type: 'KEYPAD', key });
+    }
+    expect(s.receivedEntry).toBe('10000');
+    expect(receivedMinor(s)).toBe(10_000);
+    expect(changeDueMinor(s)).toBe(10_000 - totalMinor(base));
+  });
+
+  it('stops following the total once it has been keyed', () => {
+    let s = orderReducer(base, { type: 'KEYPAD', key: '9' });
+    expect(s.receivedTouched).toBe(true);
+    s = orderReducer(s, { type: 'INCREMENT', itemId: 'shai-naanaa' });
+    // The entry is the cashier's now. It does not silently grow to cover a
+    // line they added after counting the notes in their hand.
+    expect(receivedMinor(s)).toBe(9);
+    expect(changeDueMinor(s)).toBeLessThan(0);
+  });
+
+  it('accepts an amount that is short, and says so', () => {
+    let s = base;
+    for (const key of ['1', '0', '0']) {
+      s = orderReducer(s, { type: 'KEYPAD', key });
+    }
+    expect(receivedMinor(s)).toBe(100);
+    expect(changeDueMinor(s)).toBe(100 - totalMinor(base));
+  });
+
+  it('hands the field back to the default when it is cleared', () => {
+    // Otherwise a cashier who pressed ⌫ once too many is staring at a
+    // shortfall they did not create, with no way back but keying the total.
+    let s = orderReducer(base, { type: 'KEYPAD', key: '9' });
+    expect(s.receivedTouched).toBe(true);
+
+    s = orderReducer(s, { type: 'KEYPAD', key: 'back' });
+    expect(s.receivedEntry).toBe('');
+    expect(s.receivedTouched).toBe(false);
+    expect(receivedMinor(s)).toBe(totalMinor(base));
+    expect(changeDueMinor(s)).toBe(0);
+  });
+
+  it('does not default a bank payment', () => {
+    // A transfer hands over nothing. `received_minor` is null in the committed
+    // payload for a bank sale, and this is the figure that would have to be
+    // wrong for it not to be.
+    const s = orderReducer(base, { type: 'SELECT_METHOD', method: 'bank' });
+    expect(s.receivedTouched).toBe(false);
+    expect(receivedMinor(s)).toBe(0);
+  });
+
+  it('restores the default when the method comes back to cash', () => {
+    let s = orderReducer(base, { type: 'SELECT_METHOD', method: 'bank' });
+    s = orderReducer(s, { type: 'SELECT_METHOD', method: 'cash' });
+    expect(receivedMinor(s)).toBe(totalMinor(base));
+  });
+
+  it('is untouched again after a sale is committed', () => {
+    let s = orderReducer(base, { type: 'KEYPAD', key: '9' });
+    s = orderReducer(s, { type: 'RESET' });
+    expect(s.receivedTouched).toBe(false);
+    expect(s.receivedEntry).toBe('');
   });
 });
 

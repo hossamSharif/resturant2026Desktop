@@ -151,7 +151,15 @@ for (const screen of SCREENS) {
  * tests, and a total, a subtotal, and an entry well pass one or the other.
  */
 
-/** What `formatSDG` appends to every amount. */
+/**
+ * What `formatSDG` appends to every amount — on PAPER.
+ *
+ * `<Amount>` strips it for the screen, so this no longer identifies an on-screen
+ * figure on its own and the bare-numeral regex beside it is what does the work
+ * here. It is kept because the printed documents still carry it and this spec
+ * walks whatever the registry can reach: a marker appearing in an `[data-ltr]`
+ * run is still a monetary figure, and still must not carry a decimal separator.
+ */
 const CURRENCY_MARKER = 'ج.س';
 
 for (const screen of SCREENS) {

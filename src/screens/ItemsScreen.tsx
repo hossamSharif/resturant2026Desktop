@@ -3,11 +3,12 @@ import type { CSSProperties } from 'react';
 
 import { Action, Field, NumberWell, TextWell } from '../components/FormKit';
 import { AddNewTile } from '../components/AddNewTile';
-import { Entry, EntryEmpty, EntryStack } from '../components/EntryList';
+import { EntryEmpty } from '../components/EntryList';
+import { DishCard, DishGrid } from '../components/DishGrid';
+import { CategoryMedia } from '../components/CategoryMedia';
 import { FloatingKeypad } from '../components/FloatingKeypad';
 import { ImageSlot } from '../components/ImageSlot';
 import { PLATE, categoryVars } from '../lib/categoryStyle';
-import { tintForCategory } from '../lib/categoryTint';
 import { Amount } from '../components/Amount';
 import {
   getDataDirectory,
@@ -169,7 +170,7 @@ export function ItemsScreen() {
             busy={busy}
           />
 
-          <div className="flex flex-1 flex-col" style={{ gap: 'var(--space-5)' }}>
+          <div className="flex min-w-0 flex-1 flex-col" style={{ gap: 'var(--space-5)' }}>
             <Field label="اسم الصنف" refusal={refusal}>
               <TextWell
                 name="item-name"
@@ -193,7 +194,28 @@ export function ItemsScreen() {
 
             <Field label="القسم">
               <div
-                className="flex overflow-x-auto"
+                /*
+                  * WRAPS, rather than scrolling on the inline axis.
+                  *
+                  * It used to be `overflow-x-auto`, which never actually
+                  * scrolled: its flex parent kept the default `min-width: auto`
+                  * and sized itself to the plates, so the row grew past the
+                  * frame and spilled off the inline-end edge instead. Measured
+                  * at 1024 the picker came out wider than the form that held it, starting well off
+                  * screen. The `min-w-0` above is what would have made that
+                  * container scroll.
+                  *
+                  * Wrapping is the better answer once it is a real choice. This
+                  * is a form FIELD, and every category is an equally valid
+                  * answer to it; a scroller hides some of the options behind a
+                  * gesture, while a second line shows all of them. Nothing on
+                  * this screen is sized from the field's height, and the form
+                  * already scrolls on the block axis.
+                  *
+                  * At 1366 and 1920 the plates fit on one line, so this changes
+                  * nothing at either binding resolution.
+                  */
+                className="flex flex-wrap"
                 style={{ gap: 'var(--space-2)' }}
                 data-region="category-picker"
               >
@@ -286,21 +308,36 @@ export function ItemsScreen() {
             }
           />
         ) : (
-          <EntryStack>
+          /*
+           * The catalogue is `manage.png`'s GRID of vertical cards, not a
+           * column of rows. See `DishGrid.tsx` for why this reopens T074's
+           * recorded rejection, and why reopening it is not a contradiction of
+           * the measurement that produced it.
+           */
+          <DishGrid>
             <AddNewTile
               name="add-item-tile"
               label="أضف صنفًا جديدًا"
               disabled={categories.length === 0}
               onClick={startNewItem}
             />
+            {/*
+              * `label` is the dish name ALONE. The row had to concatenate the
+              * category onto it with an em dash to fit one line; the card gives
+              * the category its own line above it, as the reference does.
+              */}
             {items.map((item) => (
-              <Entry
+              <DishCard
                 key={item.id}
                 name={item.id}
-                label={`${item.name} — ${categoryName(item.categoryId)}`}
+                label={item.name}
+                categoryName={categoryName(item.categoryId)}
+                vars={categoryVars(item.categoryId)}
+                media={
+                  <CategoryMedia categoryName={categoryName(item.categoryId)} />
+                }
                 detail={<Amount minor={item.priceMinor} />}
                 isActive={item.isActive}
-                edgeColor={`var(--color-tint-${tintForCategory(item.categoryId)})`}
                 onSelect={() =>
                   setDraft({
                     id: item.id,
@@ -314,11 +351,13 @@ export function ItemsScreen() {
                 {/* Two different facts, two different controls (FR-022,
                   * FR-025). "We ran out tonight" and "we stopped selling this"
                   * are not the same decision. */}
+                {/* No `fixed`: the card's own width is the reserved track
+                  * now, so a changing label cannot move anything. See the note
+                  * on the action row in `DishGrid.tsx`. */}
                 <Action
                   name={`available-${item.id}`}
                   label={item.isAvailable ? 'نفد اليوم' : 'متوفر'}
                   variant="quiet"
-                  fixed
                   onClick={() => {
                     void (async () => {
                       await setItemAvailable(item.id, !item.isAvailable, userId);
@@ -330,7 +369,6 @@ export function ItemsScreen() {
                   name={`toggle-${item.id}`}
                   label={item.isActive ? 'إيقاف' : 'تفعيل'}
                   variant="quiet"
-                  fixed
                   onClick={() => {
                     void (async () => {
                       await setItemActive(item.id, !item.isActive, userId);
@@ -338,9 +376,9 @@ export function ItemsScreen() {
                     })();
                   }}
                 />
-              </Entry>
+              </DishCard>
             ))}
-          </EntryStack>
+          </DishGrid>
         )}
       </div>
     </div>

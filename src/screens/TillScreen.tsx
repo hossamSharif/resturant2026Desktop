@@ -49,12 +49,28 @@ import { ShiftOpenScreen } from './ShiftOpenScreen';
  * and the order panel, pinned inline-end, last. That is the exact mirror of the
  * reference screenshot, which is what RTL means.
  *
- * Why the category band spans the full width rather than sitting inside the
- * content column, as the reference draws it: at 1366, subtracting the nav rail
- * and the panel leaves each of eight tiles narrower than the width research.md
- * R2 already measured and rejected for forcing abbreviated labels — and the
- * tile now has to carry a count as well as a name. FR-016a was amended to
- * require the full-width band so this is not re-derived a third time.
+ * ---------------------------------------------------------------------------
+ * THE PANEL RUNS THE WHOLE SIDE OF THE SCREEN (Ruling C)
+ * ---------------------------------------------------------------------------
+ * It used to start below the category band, because the band spanned the full
+ * width and took the second row from edge to edge. The reference does not do
+ * that: its order panel runs from under the app header to the bottom of the
+ * window, and its menu tabs sit INSIDE the content column beside it.
+ *
+ * That was not only a resemblance problem. The panel's chrome — title, totals,
+ * payment area — is fixed height by design, so every pixel the band took from
+ * the top of the panel came out of the one track that flexes, the line list.
+ * At the band's old height that left the list barely two rows tall, which is
+ * why an order of four items showed one and a half of them and scrolled.
+ *
+ * So the band now spans the nav and grid columns only, and the panel spans the
+ * band's row and the content row together. The list gains the band's full
+ * height and then some, because Ruling C brought the chrome down with it.
+ *
+ * FR-016a required the full-width band, on a measurement about eight tiles
+ * being too narrow inside the content column. That measurement was taken at
+ * Constitution XI-a's density; at the reference's the tiles fit, and the band
+ * scrolls when they do not.
  */
 
 interface TillScreenProps {
@@ -124,7 +140,38 @@ const PANEL_TRACKS: CSSProperties = {
   ].join(' '),
 };
 
-const RAIL_REGION: CSSProperties = { blockSize: 'var(--size-rail-block)' };
+/*
+ * What the flexing track actually gets, at the two binding resolutions:
+ *
+ *   1366×768   768 − 64 header = 704 panel
+ *              704 − 44 title − 84 footer − 244 payment = 332 list ≈ 5.9 rows
+ *   1920×1080 1080 − 64 header = 1016 panel
+ *             1016 − 44 − 84 − 244 = 644 list ≈ 11.5 rows
+ *
+ * Against 176 and 2.3 rows before Ruling C. Two changes bought it and both were
+ * needed: the panel gained the category band's row, and the chrome came down to
+ * the reference's density.
+ */
+
+const RAIL_REGION: CSSProperties = {
+  blockSize: 'var(--size-rail-block)',
+  // Row 2, and the first two columns only — the panel beside it starts at the
+  // header and this must not run underneath it.
+  gridRow: 2,
+  gridColumn: '1 / 3',
+};
+
+/**
+ * The order panel: the band's row AND the content row, at the inline-end.
+ *
+ * Stated explicitly rather than left to auto-placement, because auto-placement
+ * cannot express "two rows tall" — it would drop the panel into the content row
+ * beside the grid and leave the band running behind it.
+ */
+const PANEL_REGION: CSSProperties = {
+  gridRow: '2 / 4',
+  gridColumn: 3,
+};
 
 /**
  * The no-shift frame: header, then everything else. **Two rows, not three** —
@@ -259,6 +306,12 @@ export function TillScreen({
     });
   const increment = (itemId: string) => dispatch({ type: 'INCREMENT', itemId });
   const decrement = (itemId: string) => dispatch({ type: 'DECREMENT', itemId });
+  /*
+   * Story 7 — Ruling B. Distinct from decrementing to zero: this is the whole
+   * line, at one tap, whatever its quantity. Every figure in the panel is
+   * derived from `state.lines`, so nothing else here has to know it happened.
+   */
+  const remove = (itemId: string) => dispatch({ type: 'REMOVE_LINE', itemId });
   // The six-digit entry cap lives in the reducer, not here — a component that
   // enforced it would be a second place the rule could drift (SC-010).
   const press = (key: string) => dispatch({ type: 'KEYPAD', key });
@@ -464,7 +517,7 @@ export function TillScreen({
         * size it" rule the order panel already follows, applied to the one
         * region that now renders from an `await invoke`.
         */}
-      <header className="col-span-full" data-region="rail" style={RAIL_REGION}>
+      <header data-region="rail" style={RAIL_REGION}>
         <CategoryRail
           categories={categories}
           counts={counts}
@@ -653,6 +706,7 @@ export function TillScreen({
       <aside
         className="grid overflow-hidden bg-surface-raised"
         style={{
+          ...PANEL_REGION,
           ...PANEL_TRACKS,
           // The same hairline the header and the nav rail use on their own
           // edges. Three regions of chrome, one device separating each of them
@@ -673,6 +727,7 @@ export function TillScreen({
           lines={state.lines}
           onIncrement={increment}
           onDecrement={decrement}
+          onRemove={remove}
         />
         <PanelFooter state={state} />
         <PaymentArea

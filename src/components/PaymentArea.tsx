@@ -27,27 +27,28 @@ import { Ltr } from './Amount';
  *
  * Budget, inside the reserved --size-payment-block track:
  *
- *   12 pad + 100 window + 8 gap + 68 received + 8 gap + 64 method + 12 pad = 272
+ *   12 pad + 64 [received | change] + 8 + 40 method + 8 + 44 go + 12 pad = 188
+ *
+ * The received field and the change window share ONE row rather than taking one
+ * each, which is where the 56 the track lost went — straight to the line list.
  *
  * ---------------------------------------------------------------------------
- * T167 — WHERE THE COMMIT ACTION WENT, AND WHY IT IS NOT A NEW ROW
+ * THE COMMIT ACTION IS ITS OWN ROW AGAIN (Ruling C)
  * ---------------------------------------------------------------------------
- * Story 5 needed somewhere to press to settle the sale, and the budget above
- * has no room: a fourth row at the touch floor plus its gap is 72, and at
- * 1366×768 the panel has 40 of slack before the line list drops below the two
- * rows `tokens.test.ts` requires of it. Growing `--size-payment-block` would
- * have traded the list for the button.
+ * Story 5 put it in a third cell of the method row, and the reasoning was
+ * arithmetic rather than design: a fourth row at Constitution XI-a's action floor
+ * plus its gap outran the slack the panel had before the line list dropped
+ * below two rows. Growing the payment block would have traded the list
+ * for the button.
  *
- * So the commit action takes a **third cell of the existing method row**:
- * `[ كاش ][ بنك ] [ أتمم البيع ]`, all three at `--size-method-block` — which
- * is 64, clear of the touch floor — and roughly a third of the panel's inline
- * size each. Zero token change, budget unchanged, nothing moves.
+ * Both halves of that constraint are gone. The panel now spans the category
+ * band's row as well as the content row, and Ruling C brought the row heights
+ * down to the reference's, so the list has nearly twice the height it had. A
+ * full-width action costs it one row's worth of that and leaves five.
  *
- * It reads correctly as well as fitting: the row becomes *how, and go* — the
- * two questions a cashier answers last, in the order they answer them. The
- * commit takes the ink plate rather than the accent, so `--color-accent`
- * stays the mark of the SELECTED METHOD and nothing else on this screen
- * (§A.3, Change 1), and the two jobs stay visually distinct inside one row.
+ * So the reference's own arrangement is affordable and is what is built: a
+ * full-width band of method segments, and `أتمم البيع` alone on the last row
+ * where `Place Order` sits.
  *
  * Asserted arithmetically by tests/unit/tokens.test.ts, because a few pixels of
  * drift here would push the method row out of the panel and the failure would
@@ -78,7 +79,7 @@ const AREA: CSSProperties = {
  * (§B.1.0) where there is room for an account list and a reference field.
  */
 const BANK_FIELD: CSSProperties = {
-  blockSize: 'var(--size-received-block)',
+  blockSize: 'var(--size-change-window-block)',
   paddingInline: 'var(--space-4)',
   backgroundColor: 'var(--color-surface)',
   // The received field's treatment, because it occupies the received field's
@@ -119,29 +120,52 @@ export function PaymentArea({
 }: PaymentAreaProps) {
   return (
     <div data-region="payment" className="flex flex-col" style={AREA}>
-      {/* The signature element, full panel width. */}
-      <ChangeDue changeMinor={changeDueMinor(state)} />
-
       {/*
-        * One slot, two occupants, one height. Cash keys an amount; bank names
-        * a destination. Both are "how this is being settled", and the panel
-        * has room for exactly one of them.
+        * WHAT WAS HANDED OVER, AND WHAT GOES BACK — one row, side by side.
+        *
+        * They were stacked, which put a full-width black aperture directly
+        * above a full-width field showing the number that produces it, and made
+        * the cashier's eye travel down to compare two figures that answer one
+        * question. Beside each other they read as the pair they are: received
+        * on the inline-start where the cashier's hand is, change on the
+        * inline-end where the money goes back.
+        *
+        * The bank field takes the received field's half unchanged. Cash keys an
+        * amount; bank names a destination. Both are "how this is being
+        * settled", and the half is sized for either.
         */}
-      {state.method === 'cash' ? (
-        <ReceivedField receivedMinor={receivedMinor(state)} onKey={onKey} />
-      ) : (
-        <BankField
-          accountName={bankAccountName ?? null}
-          referenceNo={state.referenceNo}
-          onEdit={onEditBank}
-        />
-      )}
-
-      {/* How, and go — one row, three cells, `--size-method-block` tall. */}
       <div className="flex" style={{ gap: 'var(--space-2)' }}>
         <div className="flex-1">
-          <MethodSelector method={state.method} onSelect={onSelectMethod} />
+          {state.method === 'cash' ? (
+            <ReceivedField receivedMinor={receivedMinor(state)} onKey={onKey} />
+          ) : (
+            <BankField
+              accountName={bankAccountName ?? null}
+              referenceNo={state.referenceNo}
+              onEdit={onEditBank}
+            />
+          )}
         </div>
+        {/* The signature element. Still the only recession on this screen, and
+          * still carrying `--text-change`, the largest type in the area. */}
+        <div className="flex-1">
+          <ChangeDue changeMinor={changeDueMinor(state)} />
+        </div>
+      </div>
+
+      {/*
+        * HOW — the two methods, across the full width of the panel.
+        *
+        * They shared this row with the settle action while the panel had no
+        * height for a fourth track, which left each of the three about a third
+        * of the panel and the methods reading as two of three equal buttons.
+        * The reference sets its method row as its own full-width band of
+        * segments with the action below it, and the panel now has the room.
+        */}
+      <MethodSelector method={state.method} onSelect={onSelectMethod} />
+
+      {/* GO — full width at the block-end, as the reference sets `Place Order`. */}
+      <div className="flex">
         <button
           type="button"
           data-action="commit-order"
@@ -150,7 +174,7 @@ export function PaymentArea({
           onClick={onCommit}
           className="font-display text-key flex flex-1 items-center justify-center whitespace-nowrap disabled:opacity-40"
           style={{
-            blockSize: 'var(--size-method-block)',
+            blockSize: 'var(--size-commit-block)',
             paddingInline: 'var(--space-4)',
             borderRadius: 'var(--radius-control)',
             /*

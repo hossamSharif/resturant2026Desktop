@@ -12,9 +12,11 @@ import { Keypad } from './Keypad';
  * exactly one signature element.
  *
  * 1. FIXED POSITION. It is not placed by a collision solver and it does not
- *    track the anchor. It sits over the item grid, immediately inline-start of
- *    the order panel, block-end flush with the panel's block-end — the same
- *    rectangle every single time, at both resolutions. Muscle memory is the
+ *    track the anchor. On the till it sits over the item grid, immediately
+ *    inline-start of the order panel, block-end flush with the panel's
+ *    block-end; on the administrative screens, which have no panel, it hugs the
+ *    inline-end edge. One rectangle per register, the same every single time,
+ *    at every width. Muscle memory is the
  *    primary interaction model per design-brief.md, and a pad that appears
  *    somewhere slightly different is worse than no pad. The anchor is passed in
  *    only so dismissal can tell inside from outside.
@@ -39,9 +41,24 @@ import { Keypad } from './Keypad';
 
 const PAD: CSSProperties = {
   position: 'fixed',
-  // Immediately inline-start of the panel — over the grid, never over the
-  // panel's own figures. Logical properties throughout (FR-011).
-  insetInlineEnd: 'calc(var(--size-panel-inline) + var(--space-4))',
+  /*
+   * Immediately inline-start of the order panel — over the grid, never over the
+   * panel's own figures. Logical properties throughout (FR-011).
+   *
+   * `--register-keypad-inset` rather than `calc(--size-panel-inline + …)`
+   * written here, and the difference is not cosmetic: **the administrative
+   * screens have no order panel.** Positioning against the panel's width put
+   * the pad in the middle of a screen that has nothing there to avoid, and once
+   * the narrow frame moved the panel the pad moved with it — onto the item
+   * form's own `حفظ` button at 1024, where it swallowed the click. An
+   * administrator could key a price and then not save it.
+   *
+   * So the offset is what it always was for the till, and the inline-end edge
+   * for administration, chosen by the `[data-register]` wrapper exactly as
+   * contract §2 intends. This component still never branches on its register —
+   * it reads one variable, and the screen's wrapper decides what it means.
+   */
+  insetInlineEnd: 'var(--register-keypad-inset)',
   insetBlockEnd: 'var(--space-4)',
   inlineSize: 'var(--size-keypad-float-inline)',
   blockSize: 'var(--size-keypad-float-block)',

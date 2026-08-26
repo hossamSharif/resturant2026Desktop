@@ -98,6 +98,23 @@ const STACK: CSSProperties = {
  *
  * Recorded in `comparisons/story-5-comparison.md` as a difference from
  * `manage.png` rather than presented as a match.
+ *
+ * ---------------------------------------------------------------------------
+ * SUPERSEDED IN PART — THE GRID WAS BUILT. SEE `DishGrid.tsx`.
+ * ---------------------------------------------------------------------------
+ * Everything above remains true of THIS component and is left standing, because
+ * it is the record of a real measurement: `Entry` in a grid track does squeeze
+ * its name to nothing, and that has not changed.
+ *
+ * What changed is the conclusion. "Therefore no grid" did not survive
+ * re-reading: FR-027 forbids rebuilding working BEHAVIOUR, and a second
+ * PRESENTATION beside this one changes no behaviour at all. `DishGrid.tsx` is
+ * that presentation, and it carries the full argument.
+ *
+ * `Entry` is untouched and keeps its four consumers — categories, users, bank
+ * accounts and the shift picker. That split is the reference's own: `manage.png`
+ * draws its categories as a column of rows and its dishes as a grid of cards, so
+ * the items screen moved and nothing else did.
  */
 
 /** The fixed slot. Always rendered, so a status change moves nothing. */

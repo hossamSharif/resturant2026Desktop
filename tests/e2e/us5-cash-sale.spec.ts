@@ -63,20 +63,40 @@ test('change due is shown before committing (FR-057)', async ({ page }) => {
   expect(poundsFrom(await figure(page, 'change'))).toBe(5_000 - total);
 });
 
-test('the commit action is inert until the cash covers the total (FR-057)', async ({
+test('the commit action is inert while the cash is short (FR-057)', async ({
   page,
 }) => {
+  /*
+   * WHAT CHANGED: the untouched state is no longer a short payment.
+   *
+   * This used to open with "nothing received yet → disabled", which was true
+   * while an untouched received field read as zero. The received amount now
+   * DEFAULTS to the order total — the exact payment is the common case at this
+   * counter and making it cost four keypresses made the till slower than the
+   * paper it replaced — so an order that is complete is settleable the moment
+   * it is complete.
+   *
+   * FR-057 is untouched and is still what this asserts: cash that does not
+   * cover the total cannot settle the sale. It just takes keying a short
+   * amount to get there now, rather than keying nothing.
+   */
   await seedOrder(page, [ITEM]);
 
-  // Nothing received yet.
-  await expect(page.locator('[data-action="commit-order"]')).toBeDisabled();
+  // The exact payment is the default, so the action is live immediately.
+  await expect(page.locator('[data-action="commit-order"]')).toBeEnabled();
 
-  // Underpaid — one pound short of anything the order could cost.
+  // Underpaid — one pound short of anything the order could cost. The first
+  // key REPLACES the default rather than appending to it.
   await openKeypad(page);
   await page.locator('[data-key="1"]').click();
   await expect(page.locator('[data-action="commit-order"]')).toBeDisabled();
 
   for (const digit of '0000') await page.locator(`[data-key="${digit}"]`).click();
+  await expect(page.locator('[data-action="commit-order"]')).toBeEnabled();
+
+  // Clearing the entry hands the field back to the default, so the cashier
+  // cannot get stuck behind a shortfall they deleted their way into.
+  for (let i = 0; i < 5; i++) await page.locator('[data-key="back"]').click();
   await expect(page.locator('[data-action="commit-order"]')).toBeEnabled();
 });
 

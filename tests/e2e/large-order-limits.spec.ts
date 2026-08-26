@@ -66,6 +66,22 @@ test('a six-digit change due neither clips nor widens the panel (SC-010)', async
 
   await seedSubtotalAbove(page, 100_000);
 
+  /*
+   * The shortfall is KEYED now, where it used to arrive by itself.
+   *
+   * An untouched received field used to read zero, so seeding a six-figure
+   * order was enough to put a six-figure shortfall in the window. The received
+   * amount now defaults to the order total (Ruling D), so an untouched order
+   * of any size shows a change of nothing — which is the point of the default
+   * and leaves this test with no six-digit figure to measure.
+   *
+   * One pound received against a six-figure order is the same shortfall the
+   * test always meant, reached deliberately. The first key replaces the
+   * default rather than appending to it.
+   */
+  await openKeypad(page);
+  await page.locator('[data-key="1"]').click();
+
   const change = page.locator('[data-figure="change"]');
   await expect(change).toContainText(/\d{3},\d{3}/);
 

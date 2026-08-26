@@ -133,11 +133,34 @@ test('distinct items accumulate as separate lines, in tap order', async ({ page 
 test('scrolling the grid leaves the rail, panel, and payment area fixed (FR-020)', async ({
   page,
 }) => {
-  // The category with 28 items — the one that actually overflows at 1920.
-  const overflowing = categories.find(
-    (c) => items.filter((i) => i.categoryId === c.id).length > 27,
-  )!;
-  await page.locator(`[data-tab="${overflowing.id}"]`).click();
+  /*
+   * The grid is filled by SEARCH rather than by picking the biggest category,
+   * and the change is Ruling C's doing.
+   *
+   * This used to select the 28-item category, on the note that it "actually
+   * overflows at 1920". At the reference's density it does not: the cards came
+   * down from 264 to 176 and the column count went from six to seven, so
+   * twenty-eight of them now fit on screen with room to spare and the test was
+   * scrolling a grid that had nowhere to go. It failed asserting
+   * `scrollTop > 0` — correctly, because the premise had quietly expired.
+   *
+   * Search filters across ALL categories rather than within one (FR-052), so a
+   * single common letter puts most of the menu in the grid at once. `ا` matches
+   * 66 of the 79 fixture items, which is ten rows at the widest viewport and
+   * more at every other — an overflow that cannot evaporate the next time the
+   * cards get smaller.
+   */
+  await page.locator('[data-control="search"]').fill('ا');
+  await expect
+    .poll(() => page.locator('[data-region="grid"] [data-item]').count())
+    .toBeGreaterThan(40);
+
+  const scrollable = await page
+    .locator('[data-region="grid"]')
+    .evaluate((el) => el.scrollHeight - el.clientHeight);
+  expect(scrollable, 'the grid does not overflow, so this asserts nothing').toBeGreaterThan(
+    0,
+  );
 
   const fixedRegions = ['rail', 'panel', 'panel-footer', 'payment'];
   type Box = { x: number; y: number; width: number; height: number };

@@ -6,6 +6,7 @@ import {
   ReportColumn,
   ReportGroup,
   ReportLine,
+  ReportZero,
 } from '../components/ReportKit';
 import { isPosError, listShifts, shiftReport } from '../lib/ipc';
 import type { PrintSettings } from '../lib/receipt/print';
@@ -46,6 +47,21 @@ import type { DateRange } from '../components/DateRangeSelect';
  * read under pressure, and the single most expensive misreading available in
  * this feature is treating a transfer as cash in the drawer. **No line in this
  * file renders `cash + bank`.**
+ *
+ * ---------------------------------------------------------------------------
+ * T079, T081 — THE RESTYLE
+ * ---------------------------------------------------------------------------
+ * The report is now a card on the page ground and the working is a dense table
+ * at the admin register, and none of that moved a figure: FR-005's three
+ * distinct totals lines and the cash/bank separation are the same lines in the
+ * same order, and `baseline-equality.spec.ts` holds all seventeen of this
+ * screen's recorded figures to their pre-redesign values across all three
+ * periods.
+ *
+ * The zero states are additions and never replacements. This screen is the one
+ * where that matters most: on an all-voided shift `الطلبات الملغاة` is the only
+ * group with content in it, and a zero state that collapsed the column would
+ * hide the single thing the reader opened it to see.
  */
 
 interface ShiftReportScreenProps {
@@ -171,6 +187,34 @@ export function ShiftReportScreen({
         sentence={sentenceFor(report)}
       />
 
+      {/*
+        * The period-level zero state (T081, US6 scenario 2 and 3).
+        *
+        * Keyed on `netMinor === 0` rather than on a count, because that is the
+        * condition `sentenceFor` below already distinguishes and two different
+        * tests for "this shift is empty" is how the sentence and the block
+        * drift apart. The hint splits on the void count for the same reason
+        * daily sales does: on an all-voided shift the useful next action is to
+        * read the void group, and on a genuinely quiet one there is nothing to
+        * read.
+        *
+        * Every group below still renders. On an all-voided shift the void group
+        * is the only one with content in it, and that is the honest shape of
+        * that shift rather than a state to hide.
+        */}
+      {report.netMinor === 0 ? (
+        <ReportZero
+          tone="period"
+          name="period"
+          title="لا مبيعات في هذه الوردية"
+          hint={
+            report.voidCount > 0
+              ? 'كل الطلبات أُلغيت — تفاصيلها في مجموعة الطلبات الملغاة أسفل الشاشة.'
+              : 'النقد في الدرج هو رصيد البداية وما صُرف منه، لا أكثر.'
+          }
+        />
+      ) : null}
+
       {/* --------------------------------------------------------------------
         * The drawer. Bank appears in none of these figures (FR-046).
         * ----------------------------------------------------------------- */}
@@ -189,9 +233,11 @@ export function ShiftReportScreen({
         * ----------------------------------------------------------------- */}
       <ReportGroup heading="تحويلات بنكية — لا تدخل في حساب الدرج" name="bank">
         {report.bankByAccount.length === 0 ? (
-          <p className="font-body text-line" style={{ color: 'var(--color-ink-muted)' }}>
-            لا توجد تحويلات بنكية في هذه الوردية.
-          </p>
+          <ReportZero
+            name="bank"
+            title="لا توجد تحويلات بنكية"
+            hint="كل ما دخل في هذه الوردية كان نقدًا، وهو في الدرج أعلاه."
+          />
         ) : (
           report.bankByAccount.map((account) => (
             <ReportLine
@@ -215,9 +261,11 @@ export function ShiftReportScreen({
 
       <ReportGroup heading="الخصومات" name="discount-lines">
         {report.discounts.length === 0 ? (
-          <p className="font-body text-line" style={{ color: 'var(--color-ink-muted)' }}>
-            لم يُمنح أي خصم في هذه الوردية.
-          </p>
+          <ReportZero
+            name="discounts"
+            title="لم يُمنح أي خصم"
+            hint="سعر كل طلب في هذه الوردية هو سعره في القائمة."
+          />
         ) : (
           report.discounts.map((discount) => (
             <ReportLine
@@ -301,13 +349,26 @@ function sentenceFor(report: ShiftReport): string {
  * The shift picker — administrator only (FR-085, FR-090a)
  * ======================================================================== */
 
+/*
+ * T079 — the picker row, brought to the reference's list row.
+ *
+ * The same shape `EntryList`'s `ENTRY` took at T074: a rounded card on the
+ * raised plane with a hairline, at `var(--register-control-pad)` rather than a
+ * fixed step, keeping the teal inline-start edge as the "this is live" mark.
+ * Two components rather than one because a picker row is a button and an entry
+ * is a row with buttons in it — but they are deliberately the same object to
+ * look at, because they are the same object to a reader.
+ */
 const PICKER_ENTRY = {
   blockSize: 'var(--size-line-block)',
-  paddingInline: 'var(--space-5)',
+  paddingInline: 'var(--register-control-pad)',
   gap: 'var(--space-5)',
   backgroundColor: 'var(--color-surface-raised)',
+  borderRadius: 'var(--radius-control)',
+  borderWidth: 'var(--size-hairline)',
+  borderStyle: 'solid',
+  borderColor: 'var(--color-hairline)',
   borderInlineStartWidth: 'var(--size-cat-edge)',
-  borderInlineStartStyle: 'solid',
   borderInlineStartColor: 'var(--color-accent)',
 } as const;
 
@@ -370,11 +431,13 @@ export function ShiftPicker({
             {refusal}
           </p>
         ) : shifts?.length === 0 ? (
-          // A designed zero state (FR-091). A period with no shifts is an
+          // A designed zero state (FR-091, T081). A period with no shifts is an
           // ordinary answer — the restaurant was shut.
-          <p className="font-body text-line" style={{ color: 'var(--color-ink-muted)' }}>
-            لم تُفتح ورديات في {range.label}.
-          </p>
+          <ReportZero
+            name="shifts"
+            title={`لم تُفتح ورديات في ${range.label}`}
+            hint="اختر فترة أخرى من أعلى الشاشة."
+          />
         ) : (
           shifts?.map((shift) => (
             <button
@@ -406,7 +469,6 @@ export function ShiftPicker({
                 <Amount
                   minor={shift.varianceMinor}
                   className="text-line-amount"
-                  quietMarker
                   data-figure={`shift-variance-${shift.id}`}
                 />
               )}

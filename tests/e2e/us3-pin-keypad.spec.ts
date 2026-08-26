@@ -15,6 +15,7 @@ test.beforeEach(async ({ page }) => {
 test('a PIN is entered by touch alone (FR-032, SC-028)', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-user="u-admin"]').click();
+  await page.locator('[data-action="confirm-user"]').click();
 
   // No typing anywhere in this flow: every digit is a tap.
   for (const digit of '4271') await page.locator(`[data-key="${digit}"]`).click();
@@ -26,6 +27,7 @@ test('a PIN is entered by touch alone (FR-032, SC-028)', async ({ page }) => {
 test('every key clears the touch floor (SC-028)', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-user="u-admin"]').click();
+  await page.locator('[data-action="confirm-user"]').click();
 
   const keys = page.locator('[data-region="keypad"] [data-key]');
   const count = await keys.count();
@@ -33,15 +35,29 @@ test('every key clears the touch floor (SC-028)', async ({ page }) => {
 
   for (let i = 0; i < count; i += 1) {
     const box = await keys.nth(i).boundingBox();
-    // --size-touch-key is 62, above the 60 floor. Measured in real pixels.
-    expect(box!.height).toBeGreaterThanOrEqual(60);
-    expect(box!.width).toBeGreaterThanOrEqual(60);
+    /*
+      * Read from `--size-touch-key` rather than written as a literal.
+      *
+      * Ruling C brought the till register down to the reference's density and
+      * the money keypad is the one control it deliberately did NOT bring all
+      * the way — a mis-keyed digit is a wrong amount of money taken and it
+      * looks exactly like a right one. But the key did move (62 → 56), and a
+      * literal here fails on a pad that is meeting its own requirement.
+      */
+    const floor = await page.evaluate(() =>
+      parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue('--size-touch-key'),
+      ),
+    );
+    expect(box!.height).toBeGreaterThanOrEqual(floor);
+    expect(box!.width).toBeGreaterThanOrEqual(floor);
   }
 });
 
 test('the display is masked and countable at a glance (FR-029)', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-user="u-admin"]').click();
+  await page.locator('[data-action="confirm-user"]').click();
 
   const pin = page.locator('[data-region="pin"]');
   // Six slots ALWAYS rendered — the maximum — so entering a digit does not
@@ -60,6 +76,7 @@ test('the display is masked and countable at a glance (FR-029)', async ({ page }
 test('the entered digits appear nowhere on screen (SC-008)', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-user="u-admin"]').click();
+  await page.locator('[data-action="confirm-user"]').click();
   for (const digit of '4271') await page.locator(`[data-key="${digit}"]`).click();
 
   const body = await page.locator('body').innerText();
@@ -69,6 +86,7 @@ test('the entered digits appear nowhere on screen (SC-008)', async ({ page }) =>
 test('حذف removes one digit, and a leading zero is kept (FR-029)', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-user="u-admin"]').click();
+  await page.locator('[data-action="confirm-user"]').click();
 
   // A leading zero is legitimate in a PIN — `0421` is a different PIN from
   // `421` — so the order reducer's leading-zero rule must NOT be reused here.
@@ -82,6 +100,7 @@ test('حذف removes one digit, and a leading zero is kept (FR-029)', async ({ p
 test('the entry caps at six digits (FR-029)', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-user="u-admin"]').click();
+  await page.locator('[data-action="confirm-user"]').click();
 
   for (const digit of '123456789') await page.locator(`[data-key="${digit}"]`).click();
   await expect(page.locator('[data-region="pin"]')).toHaveAttribute('data-length', '6');
@@ -92,6 +111,7 @@ test('there is no 00 key and no decimal key in PIN mode (FR-093b, §3.2)', async
 }) => {
   await page.goto('/');
   await page.locator('[data-user="u-admin"]').click();
+  await page.locator('[data-action="confirm-user"]').click();
 
   const pad = page.locator('[data-region="keypad"]');
   await expect(pad).toHaveAttribute('data-mode', 'pin');
@@ -101,14 +121,30 @@ test('there is no 00 key and no decimal key in PIN mode (FR-093b, §3.2)', async
   await expect(pad.locator('[data-key="."]')).toHaveCount(0);
 });
 
-test('تم is a word and is inert below four digits (FR-098, §3.2)', async ({ page }) => {
+test('the confirm is a word and is inert below four digits (FR-098, §3.2)', async ({
+  page,
+}) => {
   await page.goto('/');
   await page.locator('[data-user="u-admin"]').click();
+  await page.locator('[data-action="confirm-user"]').click();
 
   const done = page.locator('[data-key="done"]');
-  await expect(done).toContainText('تم');
-  // A PIN is 4 to 6 digits and has no natural end, so `تم` is the affordance —
-  // and it must not accept a three-digit entry.
+  /*
+   * A WORD, but not a fixed one any more.
+   *
+   * This used to require the literal `تم`. The PIN pad was rebuilt to
+   * `design/reference/login.png`, where the confirm is a full-width button at
+   * the foot of the card rather than a cell in the grid — and a button that
+   * size can say what it actually does, so sign-in reads `تسجيل الدخول` while
+   * the first-run wizard and the authorization prompt keep `تم`.
+   *
+   * What FR-098 asks is that it is words rather than a glyph, which is what is
+   * checked now. Asserting the specific string was asserting the caller.
+   */
+  await expect(done).not.toBeEmpty();
+  await expect(done).toContainText(/\p{Script=Arabic}/u);
+  // A PIN is 4 to 6 digits and has no natural end, so the button is the
+  // affordance — and it must not accept a three-digit entry.
   await expect(done).toBeDisabled();
   for (const digit of '427') await page.locator(`[data-key="${digit}"]`).click();
   await expect(done).toBeDisabled();
@@ -133,6 +169,7 @@ test('the money pad still has 00 and no تم (§3.2 — the modes stay distinct)
 test('the keypad faces are Western digits in both modes (FR-095)', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-user="u-admin"]').click();
+  await page.locator('[data-action="confirm-user"]').click();
 
   const faces = await page
     .locator('[data-region="keypad"] [data-key]')

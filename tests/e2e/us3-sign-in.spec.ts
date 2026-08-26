@@ -24,6 +24,56 @@ test('the till is unreachable until somebody signs in (FR-030)', async ({ page }
   await expect(page.locator('[data-region="nav"]')).toHaveCount(0);
 });
 
+test('a name is selected, then confirmed, then the PIN is asked for', async ({
+  page,
+}) => {
+  /*
+   * The sign-in screen gained a confirm step (`تأكيد الاختيار`).
+   *
+   * FR-030 and FR-030a are unchanged and are still what the rest of this file
+   * asserts: identity is chosen from a list and the PIN only ever verifies the
+   * identity already chosen — a PIN is never used to FIND a user, because two
+   * staff sharing one would otherwise sign in as each other.
+   *
+   * What is new is that choosing and committing the choice are two taps. This
+   * is the screen that decides whose name goes on every financial row of the
+   * shift, and a mis-tap used to jump straight to a PIN pad — recoverable only
+   * by noticing the wrong name and going back.
+   */
+  await installMockIpc(page, {}, defaultSeed());
+  await page.goto('/');
+
+  // Selecting marks the tile and arms the confirm; it does NOT advance.
+  await page.locator('[data-user="u-admin"]').click();
+  await expect(page.locator('[data-user="u-admin"]')).toHaveAttribute(
+    'data-selected',
+    'true',
+  );
+  await expect(page.locator('[data-screen="sign-in"]')).toHaveAttribute(
+    'data-step',
+    'name',
+  );
+
+  // Choosing a different name moves the mark rather than adding a second one.
+  await page.locator('[data-user="u-cashier"]').click();
+  await expect(page.locator('[data-user="u-admin"]')).toHaveAttribute(
+    'data-selected',
+    'false',
+  );
+
+  await page.locator('[data-action="confirm-user"]').click();
+  await expect(page.locator('[data-screen="sign-in"]')).toHaveAttribute(
+    'data-step',
+    'pin',
+  );
+});
+
+test('nothing can be confirmed until a name is selected', async ({ page }) => {
+  await installMockIpc(page, {}, defaultSeed());
+  await page.goto('/');
+  await expect(page.locator('[data-action="confirm-user"]')).toBeDisabled();
+});
+
 test('name first, then PIN — never the other way round (FR-030, FR-030a)', async ({
   page,
 }) => {
@@ -38,6 +88,7 @@ test('name first, then PIN — never the other way round (FR-030, FR-030a)', asy
   await expect(page.locator('[data-region="keypad"]')).toHaveCount(0);
 
   await page.locator('[data-user="u-admin"]').click();
+  await page.locator('[data-action="confirm-user"]').click();
 
   // Step 2: the pad, for the identity already chosen.
   await expect(page.locator('[data-screen="sign-in"]')).toHaveAttribute('data-step', 'pin');
@@ -47,6 +98,7 @@ test('name first, then PIN — never the other way round (FR-030, FR-030a)', asy
 test('a correct PIN reaches the till (FR-030)', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-user="u-admin"]').click();
+  await page.locator('[data-action="confirm-user"]').click();
   for (const digit of '4271') await page.locator(`[data-key="${digit}"]`).click();
   await page.locator('[data-key="done"]').click();
 
@@ -57,6 +109,7 @@ test('a correct PIN reaches the till (FR-030)', async ({ page }) => {
 test('a wrong PIN is refused and the entry is cleared', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-user="u-admin"]').click();
+  await page.locator('[data-action="confirm-user"]').click();
   for (const digit of '0000') await page.locator(`[data-key="${digit}"]`).click();
   await page.locator('[data-key="done"]').click();
 
@@ -81,6 +134,7 @@ test('a lockout says how long remains AND offers the way out (FR-031, §B.3)', a
   );
   await page.goto('/');
   await page.locator('[data-user="u-admin"]').click();
+  await page.locator('[data-action="confirm-user"]').click();
   for (const digit of '0000') await page.locator(`[data-key="${digit}"]`).click();
   await page.locator('[data-key="done"]').click();
 
@@ -107,6 +161,7 @@ test('a lockout does not read as an accusation — muted, not alert (§B.1.2)', 
   );
   await page.goto('/');
   await page.locator('[data-user="u-admin"]').click();
+  await page.locator('[data-action="confirm-user"]').click();
   for (const digit of '0000') await page.locator(`[data-key="${digit}"]`).click();
   await page.locator('[data-key="done"]').click();
 
@@ -140,6 +195,7 @@ test('the countdown is live, not a stale number (§B.3, Change 3)', async ({ pag
   );
   await page.goto('/');
   await page.locator('[data-user="u-admin"]').click();
+  await page.locator('[data-action="confirm-user"]').click();
   for (const digit of '0000') await page.locator(`[data-key="${digit}"]`).click();
   await page.locator('[data-key="done"]').click();
 
@@ -153,6 +209,7 @@ test('the countdown is live, not a stale number (§B.3, Change 3)', async ({ pag
 test('a cashier can go back and choose another name', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-user="u-admin"]').click();
+  await page.locator('[data-action="confirm-user"]').click();
   await expect(page.locator('[data-screen="sign-in"]')).toHaveAttribute('data-step', 'pin');
 
   await page.locator('[data-action="back-to-names"]').click();
@@ -171,6 +228,7 @@ test('the role is a word on every tile, not a colour alone (FR-098, SC-029)', as
 test('signing out returns to sign-in and clears the session (FR-030)', async ({ page }) => {
   await page.goto('/');
   await page.locator('[data-user="u-admin"]').click();
+  await page.locator('[data-action="confirm-user"]').click();
   for (const digit of '4271') await page.locator(`[data-key="${digit}"]`).click();
   await page.locator('[data-key="done"]').click();
   await expect(page.locator('[data-region="grid"]')).toBeVisible();

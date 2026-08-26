@@ -331,7 +331,14 @@ function Shell() {
       // default a cashier is sent back to. Every other destination is reached
       // sitting down, from the rail, by an administrator.
       as={resolved === 'order' ? 'till' : 'admin'}
-      className="flex h-screen w-screen flex-col overflow-hidden bg-surface"
+      /*
+       * No `bg-surface`: this wrapper spans the whole viewport, so a flat fill
+       * here is a lid over the page's branded ground and nothing below it can
+       * let the drawing through however transparent it makes itself. The
+       * ground is painted once, on `body`, under an opaque colour — see
+       * `--ground-image` in theme.css.
+       */
+      className="flex h-screen w-screen flex-col overflow-hidden"
     >
       {backupWarning ? (
         <BackupBanner

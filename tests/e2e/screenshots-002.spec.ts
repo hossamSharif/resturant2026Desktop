@@ -220,6 +220,7 @@ test('capture sign-in, PIN step with a lockout — Pass B §B.4', async ({
   );
   await page.goto('/');
   await page.locator('[data-user="u-admin"]').click();
+  await page.locator('[data-action="confirm-user"]').click();
   for (const digit of '0000') await page.locator(`[data-key="${digit}"]`).click();
   await page.locator('[data-key="done"]').click();
   await page.waitForSelector('[data-region="pin-notice"]');

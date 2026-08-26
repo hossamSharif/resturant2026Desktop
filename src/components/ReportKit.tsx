@@ -3,52 +3,116 @@ import type { CSSProperties, ReactNode } from 'react';
 import { Amount, Ltr } from './Amount';
 
 /*
- * Pass C's report pattern (design-plan-002.md §C.1.2, §C.3 — APPROVED
- * 2026-08-16).
+ * The report pattern.
+ *
+ * Pass C of feature 002 (design-plan-002.md §C.1.2, §C.3) established the
+ * STRUCTURE — one answer, then the working in the order the arithmetic runs —
+ * and T078 of feature 003 restyles that structure into the reference's
+ * language at the admin register. The structure survives; the surface does not.
  *
  * ---------------------------------------------------------------------------
- * THE ANSWER, THEN THE WORKING
+ * WHAT SURVIVES FROM PASS C, AND WHY IT SURVIVES
  * ---------------------------------------------------------------------------
- * §C.1.0's governing idea, and the reason there is no card grid anywhere in
- * this feature: **a row of equal-weight figures makes the reader do the
- * synthesis**, which is exactly the work a report is supposed to have done for
- * them. So every report opens with ONE figure at `--text-total`, with a plain
- * sentence saying what it answers, and everything below is the working that
- * produced it — one column, in the order the arithmetic runs.
+ * 1. **One answer at `--text-total`, then the working.** §C.1.0's governing
+ *    idea: a row of equal-weight figures makes the reader do the synthesis,
+ *    which is the work a report is supposed to have done for them. Feature 003
+ *    changes the reference this design copies; it does not change what a report
+ *    is for.
  *
- * ---------------------------------------------------------------------------
- * THE PRINTED FORM CHOSE THIS LAYOUT (§C.1.1)
- * ---------------------------------------------------------------------------
- * FR-082 prints the shift report through the receipt renderer: 576 or 384 dots
- * wide, **one bit deep**. One bit means no ground tone, so a card grid prints
- * as figures floating in white with nothing indicating what grouped them. A
- * single labelled column at the panel measure *is already a receipt* and
- * survives the reduction with nothing lost.
- *
- * The on-screen report and the printed one are therefore the same document at
- * two resolutions, not two designs kept in sync.
- *
- * ---------------------------------------------------------------------------
- * THREE RULES THIS FILE ENFORCES STRUCTURALLY
- * ---------------------------------------------------------------------------
- * 1. **No rule, border, divider, or hairline** (§0). Groups are a heading and
- *    space — Pass A's §A.3 Change 3, reused verbatim.
- * 2. **The column does not widen at 1920** (§C.1.2 rule 7). It stays at
- *    `--size-panel-inline` and the counter takes the extra room; a figure
+ * 2. **The column does not widen to the screen.** §C.1.2 rule 7. A figure
  *    column stretched to the full grid region puts a label and its number at
- *    opposite ends
- *    of the screen, which is how a report becomes unreadable.
- * 3. **No line sums cash and bank** (§C.1.2 rule 6, FR-047, FR-088). There is
- *    no component here that could render one — a reader who wants the total
- *    adds two numbers, which is the correct friction for the figure whose
- *    misreading FR-046 exists to prevent.
+ *    opposite ends of the screen, which is how a report becomes unreadable at
+ *    1920 having been legible at 1366.
+ *
+ * 3. **No line sums cash and bank** (§C.1.2 rule 6, FR-047, FR-088, and
+ *    feature 003 FR-005). There is no component here that could render one.
+ *
+ * 4. **The printed form still chose the single column** (§C.1.1). FR-082 prints
+ *    the shift report through the receipt renderer at one bit deep, where a
+ *    card grid prints as figures floating in white with nothing indicating what
+ *    grouped them. A labelled column at a fixed measure *is already a receipt*.
+ *
+ * ---------------------------------------------------------------------------
+ * WHAT T078 REVERSES, AND WHY THE REVERSAL IS DELIBERATE
+ * ---------------------------------------------------------------------------
+ * Pass C enforced §0's ban: **no rule, border, divider, or hairline anywhere**,
+ * with groups marked by a heading and space alone. That ban belonged to feature
+ * 001's invented direction — *the enamelled counter*: zero radius, no shadows,
+ * no hairlines. **design-plan-003.md §0 retires that direction outright**, on
+ * Constitution XIII's rationale: with a reference in hand the agent stops
+ * inventing one.
+ *
+ * The reference's own language is rounded cards, one very soft shadow paired
+ * with a hairline at `--size-hairline` (§1.4), and a near-white ground. So this
+ * file now draws
+ * what Pass C banned, and the reversal is the point rather than a regression:
+ *
+ *   - The report is a **card** — `--color-surface-raised`, `--radius-card`,
+ *     `--shadow-soft`, and `--color-hairline` at `--size-hairline`. The shadow
+ *     and the hairline are ONE device and are never used apart (contract §1.4):
+ *     the shadow alone reads as a smudge on a cheap panel, the hairline alone
+ *     reads as a table with no paper under it.
+ *
+ *   - The working is a **dense table** at the admin register (Constitution
+ *     XI-b, FR-016). Rows are separated by a hairline rather than by space,
+ *     which is what buys the density: a reader comparing eleven figures down a
+ *     column tracks them across a rule, and space alone at this row height
+ *     leaves the eye without a guide.
+ *
+ *   - Row rhythm is `var(--register-control-pad)`, not a fixed spacing step.
+ *     One component, two registers, no branch — the `[data-register]` wrapper
+ *     decides (contract §2). These screens live under `admin`, so they take the
+ *     reference's density directly; the identical component under `till` is
+ *     comfortable at arm's length. Neither is a variant.
+ *
+ * ---------------------------------------------------------------------------
+ * THE FIGURES ARE FROZEN, AND THIS FILE IS WHERE THEY WOULD HAVE MOVED
+ * ---------------------------------------------------------------------------
+ * `baseline/report-figures.json` records every `[data-figure]` this file
+ * renders, captured on the PRE-redesign build, and `baseline-equality.spec.ts`
+ * asserts EXACT equality against it (FR-031b, SC-009). The redesign is visual.
+ * A figure that moves is a defect, not a design decision — so every restyle
+ * here changes a surface and none changes a string, a rounding, or which
+ * element carries a `data-figure`.
  */
 
+/** The hairline and the shadow are one device, never used apart (§1.4). */
+const HAIRLINE = {
+  borderWidth: 'var(--size-hairline)',
+  borderStyle: 'solid',
+  borderColor: 'var(--color-hairline)',
+} as const;
+
+/*
+ * The card the report is printed on.
+ *
+ * Pass C put the column straight on the bare counter, arguing that a sheet on a
+ * counter with another sheet under it is two grounds doing one job. That was
+ * true of a design with no shadow and no radius in it; under the reference's
+ * language the sheet is exactly the right metaphor and the card is how the
+ * reference draws one. The ground below stays `--color-surface`.
+ *
+ * The measure is capped at TWICE the order panel — the same cap T176 derived
+ * for the order-history stack, reused rather than tokenised again (the token
+ * surface is closed, contract §1). At 1366 the region is already narrower than
+ * the cap, so it does nothing there; at 1920 it is the whole of rule 7.
+ */
 const COLUMN: CSSProperties = {
-  inlineSize: 'var(--size-panel-inline)',
-  // Rule 7. The cap and the size are the same value, stated twice, because a
-  // future `width: 100%` here would silently undo the whole rule.
-  maxInlineSize: 'var(--size-panel-inline)',
+  inlineSize: '100%',
+  maxInlineSize: 'calc(var(--size-panel-inline) * 2)',
+  backgroundColor: 'var(--color-surface-raised)',
+  borderRadius: 'var(--radius-card)',
+  ...HAIRLINE,
+  boxShadow: 'var(--shadow-soft)',
+  // The card's own inset. Rows below carry the register's rhythm on the block
+  // axis only, so the inline edge is set once, here.
+  paddingBlock: 'var(--register-control-pad)',
+  paddingInline: 'var(--register-control-pad)',
+};
+
+/** The ground the card sits on, and the room around it. */
+const GROUND: CSSProperties = {
+  backgroundColor: 'var(--color-surface)',
   padding: 'var(--space-5)',
 };
 
@@ -57,23 +121,43 @@ const SENTENCE: CSSProperties = {
   marginBlockStart: 'var(--space-2)',
 };
 
+/*
+ * A group opens with a rule across the full measure, which is what makes the
+ * table read as a table rather than as three loose lists. The heading sits
+ * under it, and the first row's own rule closes the header off — a caption
+ * band, drawn with the one device this feature owns.
+ */
 const GROUP: CSSProperties = {
-  marginBlockStart: 'var(--space-7)',
-  gap: 'var(--space-3)',
+  marginBlockStart: 'var(--register-control-pad)',
+  paddingBlockStart: 'var(--register-control-pad)',
+  borderBlockStartWidth: 'var(--size-hairline)',
+  borderBlockStartStyle: 'solid',
+  borderBlockStartColor: 'var(--color-hairline)',
 };
 
 const HEADING: CSSProperties = {
   color: 'var(--color-ink)',
-  marginBlockEnd: 'var(--space-4)',
+  marginBlockEnd: 'var(--space-2)',
+};
+
+/*
+ * One row of the dense table.
+ *
+ * The rule is on the BLOCK-START edge of every row, so a group with one row and
+ * a group with eleven both close on space rather than on a rule left hanging
+ * under the last figure. It also means the first row's rule doubles as the
+ * heading's underline, which is the one rule a table actually needs.
+ */
+const LINE: CSSProperties = {
+  paddingBlock: 'calc(var(--register-control-pad) / 2)',
+  gap: 'var(--space-4)',
+  borderBlockStartWidth: 'var(--size-hairline)',
+  borderBlockStartStyle: 'solid',
+  borderBlockStartColor: 'var(--color-hairline)',
 };
 
 /**
- * The scrolling ground a report sits on.
- *
- * `--color-surface` — bare counter. The column is not a raised slab either:
- * §C.1.1's argument is that the report *is* a sheet of paper, and a sheet on a
- * counter with another sheet under it is two grounds doing one job. The single
- * measure is what holds it together.
+ * The scrolling ground a report sits on, and the card it prints on.
  */
 export function ReportColumn({
   name,
@@ -85,12 +169,101 @@ export function ReportColumn({
   return (
     <div
       className="flex h-full w-full flex-col overflow-y-auto"
-      style={{ backgroundColor: 'var(--color-surface)' }}
+      style={GROUND}
       data-screen={name}
     >
       <div className="flex flex-col" style={COLUMN} data-region="report-column">
         {children}
       </div>
+    </div>
+  );
+}
+
+/*
+ * The designed zero state (T081, FR-031, US6 scenario 2).
+ *
+ * ---------------------------------------------------------------------------
+ * IT IS AN ADDITION TO THE REPORT, NEVER A REPLACEMENT FOR IT
+ * ---------------------------------------------------------------------------
+ * The obvious build — swap the whole report for an illustration when the period
+ * is empty — is **forbidden here, by a mechanism rather than by taste**.
+ * `baseline/report-figures.json` records `gross`, `net`, `cash`, `discounts`,
+ * `order-count` and the rest for the `empty` and `all-voided` periods, and
+ * `baseline-equality.spec.ts` asserts every one of them still renders (T083,
+ * SC-009). A zero state that collapsed the column would delete figures the
+ * baseline requires, and the spec would fail — which is the correct outcome,
+ * because §C.1.4's original finding still holds: a report that shrank when its
+ * number was zero would teach the reader that zero is a malfunction. It is a
+ * Sunday.
+ *
+ * So this is what the spec's "not an empty table, a blank panel, or a raw 'no
+ * data' string" actually asks for: the working stays, reading honest zeros, and
+ * every place that previously held a bare grey sentence now holds a designed
+ * block in the interface's voice — a title and the next useful action, the same
+ * two-line shape `ItemGrid`'s empty state uses (SC-020's consistency).
+ */
+const ZERO_BASE: CSSProperties = {
+  paddingBlock: 'var(--register-control-pad)',
+  paddingInline: 'var(--register-control-pad)',
+  marginBlockStart: 'var(--space-2)',
+  gap: 'var(--space-1)',
+  borderRadius: 'var(--radius-control)',
+};
+
+/*
+ * TWO TONES, AND THE REASON IS WHAT THE FIRST CAPTURE LOOKED LIKE.
+ *
+ * The first build gave every zero block the mint tint. On the T084 capture the
+ * empty daily sales report came back carrying two mint slabs and the empty
+ * product report two more, stacked one group apart — and the effect was that
+ * the report's actual answer, the `0` at `--text-total`, was the quietest thing
+ * on a screen shouting twice about being empty. Four panels saying "nothing
+ * here" is not a designed zero state; it is a designed zero state repeated
+ * until it becomes wallpaper.
+ *
+ * So the tint is spent once, on the one block that answers *is this period
+ * empty* — and the group-level blocks, which answer the much smaller question
+ * *is this group empty*, are drawn on the raised plane with a hairline. They
+ * are still designed states in the interface's voice, still a title and a next
+ * action rather than a bare grey sentence, and they no longer compete with the
+ * figure they sit under.
+ */
+const ZERO_PERIOD: CSSProperties = {
+  ...ZERO_BASE,
+  backgroundColor: 'var(--color-primary-tint)',
+};
+
+const ZERO_GROUP: CSSProperties = {
+  ...ZERO_BASE,
+  backgroundColor: 'var(--color-surface)',
+  ...HAIRLINE,
+};
+
+export function ReportZero({
+  title,
+  hint,
+  name,
+  tone = 'group',
+}: {
+  title: string;
+  hint: string;
+  name: string;
+  /**
+   * `period` is the report-level block and there is at most ONE per screen.
+   * `group` is the default, because most zero blocks are group-level and the
+   * cheap mistake is reaching for the loud one.
+   */
+  tone?: 'period' | 'group';
+}) {
+  return (
+    <div
+      className="flex flex-col items-center justify-center text-center"
+      style={tone === 'period' ? ZERO_PERIOD : ZERO_GROUP}
+      data-region={`report-zero-${name}`}
+      data-tone={tone}
+    >
+      <span className="font-display text-line text-ink">{title}</span>
+      <span className="font-body text-footer-label text-ink-muted">{hint}</span>
     </div>
   );
 }
@@ -144,7 +317,6 @@ export function Answer({
         <Amount
           minor={minor}
           className="text-total"
-          quietMarker
           data-figure={`answer-${name}`}
         />
       )}
@@ -163,11 +335,14 @@ export function Answer({
 }
 
 /**
- * A group of the working: a heading and space. **No box, no border, no rule.**
+ * A group of the working: a rule, a heading, then the rows.
  *
- * The heading is `--color-ink` where a field label is `--color-ink-muted` —
- * §A.4's finding, reused: with no container marking where a group starts, the
- * heading is the only thing that can, so it has to carry it on its own.
+ * T078 reverses Pass C here. Pass C marked a group with a heading and space
+ * alone, because §0 banned rules outright; the reference draws its groups with
+ * a hairline, and design-plan-003.md §0 retires that ban. The heading stays
+ * `--color-ink` where a field label is `--color-ink-muted` — §A.4's finding
+ * still holds, and a heading that now has a rule helping it is not a heading
+ * that needs less weight.
  */
 export function ReportGroup({
   heading,
@@ -183,9 +358,10 @@ export function ReportGroup({
       <h2 className="font-display text-footer-label" style={HEADING}>
         {heading}
       </h2>
-      <div className="flex flex-col" style={{ gap: 'var(--space-3)' }}>
-        {children}
-      </div>
+      {/* No gap: the rows are a table now, and the hairline on each row's
+        * block-start edge is what separates them. A gap here would open the
+        * rule into a floating line with space on both sides of it. */}
+      <div className="flex flex-col">{children}</div>
     </section>
   );
 }
@@ -213,8 +389,12 @@ export function ReportLine({
   note?: string;
 }) {
   return (
-    <div className="flex items-baseline justify-between" data-line={name}>
-      <span className="font-body text-line text-ink">
+    <div className="flex items-baseline justify-between" style={LINE} data-line={name}>
+      {/* T082 — `min-w-0` is what stops a long amount from being squeezed by a
+        * long label. Without it the flex item refuses to shrink below its
+        * content, the figure is pushed past the card's inline edge, and the
+        * overflow is silent. The label yields; the figure never does. */}
+      <span className="font-body text-line text-ink min-w-0 truncate">
         {label}
         {note ? (
           /*
@@ -237,14 +417,13 @@ export function ReportLine({
       {minor !== undefined ? (
         <Amount
           minor={minor}
-          className="text-line-amount"
-          quietMarker
+          className="text-line-amount shrink-0"
           data-figure={name}
         />
       ) : count !== undefined ? (
         <Ltr
           data-figure={name}
-          className="text-line-amount text-ink"
+          className="text-line-amount text-ink shrink-0"
         >
           {count}
         </Ltr>
@@ -265,12 +444,18 @@ export function ReportLine({
  * correct way round for a document whose whole purpose is figures — a bar
  * without its number is a sparkline, and the brief bans the vocabulary.
  *
- * No axis, no gridline, no scale label, no legend: all four are furniture made
- * of hairlines, and §0 bans hairlines outright. The row's own figure is the
- * scale. The bar is `--color-ink`, not the accent, because teal stays reserved
- * for the selected payment method and the focus ring — and near-black on bone
- * is the highest-contrast pairing available, which is what *legible at arm's
- * length on a cheap panel* asks for.
+ * No axis, no gridline, no scale label, no legend. §0's blanket hairline ban is
+ * retired, so that is no longer the argument — the argument is now the brief's
+ * dashboard ban, and those four are the vocabulary of one. The row carries its
+ * own number, and a row that carries its number does not need an axis to read
+ * it off.
+ *
+ * The bar stays `--color-ink` under the new palette for the reason it was ink
+ * under the old one: teal is reserved for the selected payment method and the
+ * focus ring, and a bar drawn in the selection colour reads as a selected row.
+ * Near-black on the raised plane is also the highest-contrast pairing
+ * available, which is what *legible at arm's length on a cheap panel* asks
+ * for.
  *
  * **An empty hour renders at zero length rather than being dropped.** A quiet
  * hour is information, and omitting it would make the day look continuous when
@@ -290,11 +475,7 @@ export function TallyRow({
 }) {
   const label = `${String(hour).padStart(2, '0')}:00`;
   return (
-    <div
-      className="flex items-center"
-      style={{ gap: 'var(--space-4)' }}
-      data-hour={hour}
-    >
+    <div className="flex items-center" style={LINE} data-hour={hour}>
       <Ltr
         className="text-footer-label shrink-0"
         style={{ color: 'var(--color-ink-muted)', inlineSize: 'var(--space-8)' }}
@@ -320,7 +501,6 @@ export function TallyRow({
       <Amount
         minor={minor}
         className="text-footer-label"
-        quietMarker
         data-figure={`tally-amount-${hour}`}
       />
       <Ltr

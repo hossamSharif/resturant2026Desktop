@@ -55,6 +55,14 @@ export async function signInAs(
   await tile.first().waitFor({ state: 'visible' });
   await tile.first().click();
 
+  /*
+   * The name is now SELECTED, then confirmed — the sign-in screen gained the
+   * mock's `تأكيد الاختيار` step. This is the screen that decides whose name
+   * goes on every financial row of the shift, so a mis-tap should be visible
+   * before it is committed rather than only on the PIN step afterwards.
+   */
+  await page.locator('[data-action="confirm-user"]').click();
+
   for (const digit of who.pin) {
     await page.locator(`[data-key="${digit}"]`).click();
   }

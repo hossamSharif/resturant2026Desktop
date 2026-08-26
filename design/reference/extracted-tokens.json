@@ -310,14 +310,14 @@
     "confidence": "retained"
   },
   "font-body": {
-    "value": "\"Rubik\", sans-serif",
+    "value": "\"Noto Kufi Arabic\", sans-serif",
     "source": "design-brief.md line 104",
     "at": null,
     "method": "named by the brief rather than extracted. The same family. The reference sets its display and body text in one face at different weights.",
     "confidence": "specified"
   },
   "font-display": {
-    "value": "\"Rubik\", sans-serif",
+    "value": "\"Noto Kufi Arabic\", sans-serif",
     "source": "design-brief.md line 104",
     "at": null,
     "method": "named by the brief rather than extracted. A typeface cannot be identified from a 2× downscale, and it does not need to be: the brief names one. Arabic coverage verified in the shipped woff2 (research R1).",
@@ -330,6 +330,13 @@
     "method": "retained from feature 001, and a DECLARED DIVERGENCE from the brief for gate 1: the brief names one family and this keeps a second for digits alone. Not a legibility rescue — Rubik’s digits are good. A refusal to re-open a settled requirement for no gain: FR-005’s unambiguous-digit clause was solved with Vazirmatn and is verified by western-digits and the FR-028 change-due ratio, and swapping the numeric face changes the width of every figure on every screen — which is precisely what layout-shift.spec.ts and viewport-fit.spec.ts assert the absence of.",
     "divergence": "type family",
     "confidence": "retained"
+  },
+  "ground-image": {
+    "value": "url(\"../assets/brand/ground.png\")",
+    "source": "design/reference/bg.png",
+    "at": null,
+    "confidence": "asset",
+    "method": "the reference background supplied with the brief, copied into src/assets/brand/ground.png and bundled. Self-hosted like the fonts (FR-025): the terminal is offline, so a remote background would be a blank page rather than a slow one. Painted UNDER an opaque colour fill so no contrast figure depends on it having loaded."
   },
   "motion-confirm": {
     "value": "140ms",
@@ -541,26 +548,32 @@
     "note": "Order-line card 2."
   },
   "register-admin-button-block": {
-    "value": "40px",
-    "method": "the reference's primary button measures 36px on its block axis. Constitution XI-b sets the administrative register at ~40px, so the measured figure is raised to it. A floor is a requirement, not an observation.",
+    "value": "36px",
+    "method": "the reference's primary button measures 36px on its block axis, applied close to directly. It stays one step below the till's so the two registers remain distinguishable now that both take the reference's density (Ruling C) — administration is still the denser of the two, which is what FR-016 asks for.",
     "source": "oreder.png",
     "at": null
   },
   "register-admin-card-min": {
-    "value": "98px",
+    "value": "70px",
     "method": "the shorter side of the reference's item card, 98px — the reference's density applied directly (FR-016, Constitution XI-b).",
     "source": "oreder.png",
     "at": null
   },
   "register-admin-control-pad": {
-    "value": "12px",
-    "method": "a quarter of the admin button block (40 ÷ 4 = 10), rounded up to the nearest step of the spacing scale.",
+    "value": "8px",
+    "method": "a quarter of the admin button block (36 ÷ 4 = 9), rounded down to the nearest step of the spacing scale.",
     "source": "oreder.png",
     "at": null
   },
   "register-admin-gutter": {
-    "value": "24px",
-    "method": "the reference's measured item-grid gutter, applied directly.",
+    "value": "20px",
+    "method": "the reference's measured 24px item-grid gutter, one spacing step tighter. Both registers now take the reference's density under Ruling C, so administration keeps its edge by a step rather than by the factor it used to have over a till at Constitution XI-a floors.",
+    "source": "oreder.png",
+    "at": null
+  },
+  "register-admin-keypad-inset": {
+    "value": "var(--space-6)",
+    "method": "NOT extracted. Administration has no order panel, so there is nothing for the pad to clear and it hugs the inline-end edge. Deriving this from the panel's width — which is what the component used to do for both registers — put the pad in the middle of a screen with no panel in it, and once the frame could narrow the pad drifted onto the item form's own save action and intercepted its click.",
     "source": "oreder.png",
     "at": null
   },
@@ -571,26 +584,32 @@
     "at": null
   },
   "register-till-button-block": {
-    "value": "60px",
-    "method": "NOT extracted. Constitution XI-a and FR-013 set a hard floor of 60px on a till primary action, against the reference's 36px.",
+    "value": "40px",
+    "method": "the reference's primary button measures 36px on its block axis; this rounds it up one spacing step so a full-width action still reads as the heaviest control on its row. Constitution XI-a's 60px floor is OVERRIDDEN by Ruling C — see register-till-card-min.",
     "source": "oreder.png",
     "at": null
   },
   "register-till-card-min": {
-    "value": "90px",
-    "method": "NOT extracted. Constitution XI-a and FR-013 set a hard floor of 90px on a till card's shorter side. The reference's 98px is a screen read sitting down with a mouse; this one is touched standing up, one-handed, at speed.",
+    "value": "70px",
+    "method": "the reference's own item card, 98px on its shorter side, applied directly and rounded down to the spacing rhythm. Constitution XI-a's 90px floor is OVERRIDDEN here by Ruling C: an explicit instruction that the reference is the standard where the two disagree. The floor is what made the card read as a different design however its colours were tuned.",
     "source": "oreder.png",
     "at": null
   },
   "register-till-control-pad": {
-    "value": "16px",
-    "method": "a quarter of the till button block (60 ÷ 4 = 15), rounded up to the nearest step of the spacing scale.",
+    "value": "10px",
+    "method": "a quarter of the till button block (40 ÷ 4 = 10), which is the same relation the admin register's pad has always had to its own button.",
     "source": "oreder.png",
     "at": null
   },
   "register-till-gutter": {
-    "value": "36px",
-    "method": "the reference's 24px gutter scaled by the ratio between the two registers' button floors (60 ÷ 40), so the till's density relaxes by the same factor its controls grow. Constitution XI-a: \"the reference's density is explicitly NOT applied here.\"",
+    "value": "24px",
+    "method": "the reference's own 24px item-grid gutter, applied directly. It used to be scaled up by the ratio between the two registers' button floors, on Constitution XI-a's rule that the reference's density is not applied at the till; Ruling C overrides that rule, and with the floors themselves at the reference's figures the scaling factor is 1 and the till simply takes the measured gutter.",
+    "source": "oreder.png",
+    "at": null
+  },
+  "register-till-keypad-inset": {
+    "value": "calc(var(--size-panel-inline) + var(--space-4))",
+    "method": "NOT extracted — the reference has no floating keypad to measure. It is a RELATION rather than a figure: the pad clears the order panel by one spacing step, so it sits over the item grid at every width and never over the panel's own figures. Stated as the relation so it cannot drift out of step with the panel it is defined against.",
     "source": "oreder.png",
     "at": null
   },
@@ -614,33 +633,90 @@
     "method": "the SAME shadow at a larger size — the ink colour #0F0F0F at low alpha, so the shadow is the surface's own shade rather than a neutral grey laid over it. Offset and blur are steps of the spacing scale. NOT sampled: at a 2× downscale a shadow this soft is entirely inside the antialiasing, and the darkest rule found anywhere on either reference is #F2F2F2 — which is the hairline, not a shadow. A larger size, not a higher level: the colour and the alpha barely move, only the offset and the blur, which is what keeps the elevation vocabulary at one shadow (contract §1.4, Story 4 scenario 4).",
     "confidence": "specified — the reference has no measurable shadow"
   },
-  "size-card-block": {
-    "value": "264px",
-    "source": "specs/003-visual-redesign/design-plan-003.md §2",
+  "size-action-track-sm": {
+    "value": "160px",
+    "source": "oreder.png",
     "at": null,
-    "method": "derived from the card's own content stack, not extracted. The reference cannot settle this track: its card carries a photograph and a compact stepper, and the till card carries a Constitution XI-a quantity control at the 60px button floor plus a two-line Arabic name. The figure is the sum of the fixed bands (padding, the two-line name box, the price row, the button floor and the gaps between them) plus a disc large enough to read at arm's length, rounded to the spacing rhythm. Raised from feature 001's 236px, which predates the micro-label and the price row.",
-    "confidence": "derived"
+    "confidence": "derived",
+    "method": "derived, not sampled: the width a 'fixed' action reserves below 1280, where --size-action-track is re-pointed at it. The base value is the keypad's width, which two actions cannot share in the 560px column the narrow frame leaves an interruption; 160 is the widest track at which two still fit side by side with the gap between them, and it is well above the width guideline any single action has to clear."
+  },
+  "size-avatar": {
+    "value": "48px",
+    "source": "design/reference/users.png",
+    "at": null,
+    "confidence": "derived",
+    "method": "derived from the sign-in mock: the initial disc is about half its tile on the shorter axis. It carries one Arabic letter and nothing else, so it is sized to be recognisable at a glance rather than to any touch floor — the disc is not the target, the tile around it is."
+  },
+  "size-card-block": {
+    "value": "176px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
   },
   "size-cat-edge": {
-    "value": "4px",
+    "value": "3px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
     "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
     "confidence": "retained"
   },
   "size-change-window-block": {
-    "value": "100px",
+    "value": "64px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
     "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
     "confidence": "retained"
   },
+  "size-chip-min": {
+    "value": "140px",
+    "source": "oreder.png",
+    "at": null,
+    "confidence": "derived",
+    "method": "measured across five chips in the reference's own menu band: the chips span 160..231, 239..311, 320..390, 400..469 and 479..549 at a ~7px gap, so ~70 reference px x2 = 140. It is a MINIMUM rather than a fixed width because our category names vary more in length than the reference's do; a one-word category takes this floor and a longer one takes what it needs, and the row scrolls rather than squeezing."
+  },
+  "size-commit-block": {
+    "value": "44px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-dish-card-min": {
+    "value": "180px",
+    "source": "manage.png",
+    "at": [
+      322,
+      158,
+      90,
+      88
+    ],
+    "method": "the width of the reference's dish card in the catalogue grid. Four cards measured across the band y=158..245: 322..412 (91px), 423..511 (89px), 525..613 (89px), 625..714 (90px) — median 90px at a 101px pitch, ×2. The 22px gutter this implies corroborates the separately measured --register-gutter. Its shorter side is deliberately NOT used the way --register-card-min uses the item card's: that is a HEIGHT, and a height used as a grid's inline minimum renders ten columns on a 1366 screen."
+  },
+  "size-dish-disc": {
+    "value": "72px",
+    "source": "manage.png",
+    "at": [
+      467,
+      166,
+      36,
+      36
+    ],
+    "method": "the photograph disc inside the reference's dish card, read down the centre of three cards as the non-white run: 166..201 (36px), 166..201 (36px), 166..201 (36px) — all 36px, ×2. Stated rather than inherited because the catalogue card is sized by its content, where the till card's blockSize:100% disc has no height to be a percentage of."
+  },
+  "size-glyph-key": {
+    "value": "26px",
+    "source": "oreder.png",
+    "at": null,
+    "confidence": "derived",
+    "method": "the reference's own stepper control, measured as the round + and - beside each item card's price. Square rather than a width alone: the reference draws these as marks rather than as buttons, and a mark is the same size on both axes. Under Ruling C they are held to --size-touch-step rather than to the action floor, which is what lets the card come down from 264 to 176 and the order line from 76 to 56."
+  },
   "size-hairline": {
     "value": "1px",
     "source": "design/reference/oreder.png",
     "at": null,
-    "method": "derived, not sampled. The reference separates planes by a fill step with the thinnest possible rule at the boundary; at the reference's 2x downscale that rule is entirely inside the antialiasing, so no width could be read from it honestly. One device pixel is the floor the panel can draw and the only width at which the rule reads as an edge rather than as a border. Pairs with --color-hairline, which was extracted.",
-    "confidence": "derived"
+    "confidence": "derived",
+    "method": "derived, not sampled. The reference separates planes by a fill step with the thinnest possible rule at the boundary; at the 2x downscale of the reference that rule is entirely inside the antialiasing, so no width could be read from it honestly. One device pixel is the floor the panel can draw, and the only width at which the rule reads as an edge rather than as a border. Pairs with --color-hairline, which was extracted."
   },
   "size-header-block": {
     "value": "64px",
@@ -649,113 +725,155 @@
     "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
     "confidence": "retained"
   },
+  "size-item-card-min": {
+    "value": "174px",
+    "source": "oreder.png",
+    "at": null,
+    "confidence": "derived",
+    "method": "the reference's own item card width, 174px, applied DIRECTLY. It used to be reduced by a step, because the till's gutter was scaled up from the reference's under Constitution XI-a and 174px tracks then fitted only three columns where the reference shows four. Ruling C put the gutter back at the reference's 24px, so the reduction has nothing left to pay for. Applied through repeat(auto-fill, minmax(...)) so the column count follows the width at EVERY size rather than at the two a grid-cols-4/6 hardcode knew."
+  },
+  "size-item-card-min-sm": {
+    "value": "150px",
+    "source": "oreder.png",
+    "at": null,
+    "confidence": "derived",
+    "method": "derived, not sampled: the item-grid track minimum below 1280, where --size-item-card-min is re-pointed at it. The narrow frame leaves a 644px grid at 1024 after the reduced nav and panel; 3 x 150 + 2 x 24 = 498 fits inside it and the reference's own 174px tracks do not. Three columns is the floor at which a menu still reads as a grid rather than as a list."
+  },
   "size-key-inline": {
-    "value": "67px",
+    "value": "60px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
     "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
     "confidence": "retained"
   },
   "size-keypad-float-block": {
-    "value": "232px",
+    "value": "208px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
     "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
     "confidence": "retained"
   },
   "size-keypad-float-inline": {
-    "value": "320px",
-    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
-    "at": null,
-    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
-    "confidence": "retained"
-  },
-  "size-keypad-inline": {
     "value": "288px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
     "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
     "confidence": "retained"
   },
+  "size-keypad-inline": {
+    "value": "256px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
   "size-line-block": {
-    "value": "76px",
+    "value": "56px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
     "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
     "confidence": "retained"
   },
   "size-method-block": {
-    "value": "64px",
+    "value": "40px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
     "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
     "confidence": "retained"
   },
   "size-nav-inline": {
-    "value": "80px",
+    "value": "72px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
     "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
     "confidence": "retained"
   },
+  "size-nav-inline-sm": {
+    "value": "60px",
+    "source": "oreder.png",
+    "at": null,
+    "confidence": "derived",
+    "method": "derived, not sampled: the navigation rail's width below 1280. The rail carries a mark over a word at --text-nav, which Ruling C brings down from 14px to 11px; 60px is the narrowest track that still holds the longest destination word at that size without truncating it."
+  },
   "size-panel-footer-block": {
-    "value": "108px",
+    "value": "84px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
     "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
     "confidence": "retained"
   },
   "size-panel-inline": {
-    "value": "460px",
+    "value": "360px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
     "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
     "confidence": "retained"
   },
+  "size-panel-inline-sm": {
+    "value": "320px",
+    "source": "oreder.png",
+    "at": null,
+    "confidence": "derived",
+    "method": "derived, not sampled: the order panel's width below 1280. Set by the order line's own budget rather than by the reference. At the reference's type and a 26px stepper the row needs far less than it did at Constitution XI-a's floors, so this comes down with everything else — 320px still leaves the item name the widest thing in its row, which is the one string in it a cashier actually reads."
+  },
   "size-panel-title-block": {
-    "value": "60px",
+    "value": "44px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
     "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
     "confidence": "retained"
   },
   "size-payment-block": {
-    "value": "272px",
+    "value": "188px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
     "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
     "confidence": "retained"
   },
   "size-rail-block": {
-    "value": "88px",
-    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
-    "at": null,
-    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
-    "confidence": "retained"
-  },
-  "size-received-block": {
     "value": "68px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
     "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
     "confidence": "retained"
   },
+  "size-received-block": {
+    "value": "48px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-sign-in-sheet": {
+    "value": "340px",
+    "source": "design/reference/users.png",
+    "at": null,
+    "confidence": "derived",
+    "method": "derived from the sign-in mock: its card spans roughly a third of the application frame, and this is the narrowest width that holds two name tiles at --size-touch-card side by side with the register gutter between them and the sheet padding around them. Stated rather than borrowed from a keypad track that means something else."
+  },
   "size-touch-action": {
-    "value": "60px",
+    "value": "40px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
     "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
     "confidence": "retained"
   },
   "size-touch-card": {
-    "value": "90px",
+    "value": "70px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
     "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
     "confidence": "retained"
   },
   "size-touch-key": {
-    "value": "62px",
+    "value": "56px",
+    "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
+    "at": null,
+    "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
+    "confidence": "retained"
+  },
+  "size-touch-step": {
+    "value": "26px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
     "method": "retained from feature 001, not extracted. A frame track, declared in the grid template and never derived from content. These are arithmetic against 1366×768 and 1920×1080 — the thing that makes position stability structural — not a look the reference could settle.",
@@ -818,10 +936,10 @@
     "confidence": "retained"
   },
   "text-brand": {
-    "value": "20px",
+    "value": "15px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
-    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "method": "retained from feature 001, not extracted. Derived from the reference by PROPORTION rather than sampled by glyph: a 2x downscale cannot settle a size to the pixel, but it settles the ratio between the text and the canvas it sits on, and that ratio is what had drifted. The reference sets body text at ~13px on a 1444px canvas; every other role steps from that.",
     "confidence": "retained"
   },
   "text-brand--line-height": {
@@ -832,10 +950,10 @@
     "confidence": "retained"
   },
   "text-card-name": {
-    "value": "21px",
+    "value": "14px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
-    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "method": "retained from feature 001, not extracted. Derived from the reference by PROPORTION rather than sampled by glyph: a 2x downscale cannot settle a size to the pixel, but it settles the ratio between the text and the canvas it sits on, and that ratio is what had drifted. The reference sets body text at ~13px on a 1444px canvas; every other role steps from that.",
     "confidence": "retained"
   },
   "text-card-name--line-height": {
@@ -846,10 +964,10 @@
     "confidence": "retained"
   },
   "text-card-price": {
-    "value": "19px",
+    "value": "15px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
-    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "method": "retained from feature 001, not extracted. Derived from the reference by PROPORTION rather than sampled by glyph: a 2x downscale cannot settle a size to the pixel, but it settles the ratio between the text and the canvas it sits on, and that ratio is what had drifted. The reference sets body text at ~13px on a 1444px canvas; every other role steps from that.",
     "confidence": "retained"
   },
   "text-card-price--line-height": {
@@ -860,24 +978,24 @@
     "confidence": "retained"
   },
   "text-change": {
-    "value": "52px",
+    "value": "28px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
-    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "method": "retained from feature 001, not extracted. Derived from the reference by PROPORTION rather than sampled by glyph: a 2x downscale cannot settle a size to the pixel, but it settles the ratio between the text and the canvas it sits on, and that ratio is what had drifted. The reference sets body text at ~13px on a 1444px canvas; every other role steps from that.",
     "confidence": "retained"
   },
   "text-change--line-height": {
-    "value": "1.05",
+    "value": "1.1",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
     "method": "retained from feature 001, not extracted. Arabic needs more leading than Latin at the same size; the pairing was set with the size and travels with it.",
     "confidence": "retained"
   },
   "text-footer-amount": {
-    "value": "21px",
+    "value": "14px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
-    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "method": "retained from feature 001, not extracted. Derived from the reference by PROPORTION rather than sampled by glyph: a 2x downscale cannot settle a size to the pixel, but it settles the ratio between the text and the canvas it sits on, and that ratio is what had drifted. The reference sets body text at ~13px on a 1444px canvas; every other role steps from that.",
     "confidence": "retained"
   },
   "text-footer-amount--line-height": {
@@ -888,10 +1006,10 @@
     "confidence": "retained"
   },
   "text-footer-label": {
-    "value": "15px",
+    "value": "12px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
-    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "method": "retained from feature 001, not extracted. Derived from the reference by PROPORTION rather than sampled by glyph: a 2x downscale cannot settle a size to the pixel, but it settles the ratio between the text and the canvas it sits on, and that ratio is what had drifted. The reference sets body text at ~13px on a 1444px canvas; every other role steps from that.",
     "confidence": "retained"
   },
   "text-footer-label--line-height": {
@@ -902,10 +1020,10 @@
     "confidence": "retained"
   },
   "text-key": {
-    "value": "28px",
+    "value": "18px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
-    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "method": "retained from feature 001, not extracted. Derived from the reference by PROPORTION rather than sampled by glyph: a 2x downscale cannot settle a size to the pixel, but it settles the ratio between the text and the canvas it sits on, and that ratio is what had drifted. The reference sets body text at ~13px on a 1444px canvas; every other role steps from that.",
     "confidence": "retained"
   },
   "text-key--line-height": {
@@ -916,24 +1034,24 @@
     "confidence": "retained"
   },
   "text-line": {
-    "value": "18px",
+    "value": "13px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
-    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "method": "retained from feature 001, not extracted. Derived from the reference by PROPORTION rather than sampled by glyph: a 2x downscale cannot settle a size to the pixel, but it settles the ratio between the text and the canvas it sits on, and that ratio is what had drifted. The reference sets body text at ~13px on a 1444px canvas; every other role steps from that.",
     "confidence": "retained"
   },
   "text-line--line-height": {
-    "value": "1.45",
+    "value": "1.4",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
     "method": "retained from feature 001, not extracted. Arabic needs more leading than Latin at the same size; the pairing was set with the size and travels with it.",
     "confidence": "retained"
   },
   "text-line-amount": {
-    "value": "19px",
+    "value": "14px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
-    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "method": "retained from feature 001, not extracted. Derived from the reference by PROPORTION rather than sampled by glyph: a 2x downscale cannot settle a size to the pixel, but it settles the ratio between the text and the canvas it sits on, and that ratio is what had drifted. The reference sets body text at ~13px on a 1444px canvas; every other role steps from that.",
     "confidence": "retained"
   },
   "text-line-amount--line-height": {
@@ -944,24 +1062,24 @@
     "confidence": "retained"
   },
   "text-nav": {
-    "value": "14px",
+    "value": "11px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
-    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "method": "retained from feature 001, not extracted. Derived from the reference by PROPORTION rather than sampled by glyph: a 2x downscale cannot settle a size to the pixel, but it settles the ratio between the text and the canvas it sits on, and that ratio is what had drifted. The reference sets body text at ~13px on a 1444px canvas; every other role steps from that.",
     "confidence": "retained"
   },
   "text-nav--line-height": {
-    "value": "1.2",
+    "value": "1.25",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
     "method": "retained from feature 001, not extracted. Arabic needs more leading than Latin at the same size; the pairing was set with the size and travels with it.",
     "confidence": "retained"
   },
   "text-received": {
-    "value": "28px",
+    "value": "18px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
-    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "method": "retained from feature 001, not extracted. Derived from the reference by PROPORTION rather than sampled by glyph: a 2x downscale cannot settle a size to the pixel, but it settles the ratio between the text and the canvas it sits on, and that ratio is what had drifted. The reference sets body text at ~13px on a 1444px canvas; every other role steps from that.",
     "confidence": "retained"
   },
   "text-received--line-height": {
@@ -972,24 +1090,24 @@
     "confidence": "retained"
   },
   "text-tab": {
-    "value": "20px",
+    "value": "13px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
-    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "method": "retained from feature 001, not extracted. Derived from the reference by PROPORTION rather than sampled by glyph: a 2x downscale cannot settle a size to the pixel, but it settles the ratio between the text and the canvas it sits on, and that ratio is what had drifted. The reference sets body text at ~13px on a 1444px canvas; every other role steps from that.",
     "confidence": "retained"
   },
   "text-tab--line-height": {
-    "value": "1.2",
+    "value": "1.25",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
     "method": "retained from feature 001, not extracted. Arabic needs more leading than Latin at the same size; the pairing was set with the size and travels with it.",
     "confidence": "retained"
   },
   "text-tab-count": {
-    "value": "14px",
+    "value": "11px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
-    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "method": "retained from feature 001, not extracted. Derived from the reference by PROPORTION rather than sampled by glyph: a 2x downscale cannot settle a size to the pixel, but it settles the ratio between the text and the canvas it sits on, and that ratio is what had drifted. The reference sets body text at ~13px on a 1444px canvas; every other role steps from that.",
     "confidence": "retained"
   },
   "text-tab-count--line-height": {
@@ -1000,14 +1118,14 @@
     "confidence": "retained"
   },
   "text-total": {
-    "value": "32px",
+    "value": "19px",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
-    "method": "retained from feature 001, not extracted. Type sizes cannot be measured from a 2× downscale to the precision a scale needs, and this scale is already load-bearing: viewport-fit, touch-targets and the FR-028 change-due ratio are all asserted against it. Retuning it would re-open three settled requirements to chase a number the reference cannot supply.",
+    "method": "retained from feature 001, not extracted. Derived from the reference by PROPORTION rather than sampled by glyph: a 2x downscale cannot settle a size to the pixel, but it settles the ratio between the text and the canvas it sits on, and that ratio is what had drifted. The reference sets body text at ~13px on a 1444px canvas; every other role steps from that.",
     "confidence": "retained"
   },
   "text-total--line-height": {
-    "value": "1.15",
+    "value": "1.2",
     "source": "specs/001-design-system-till-shell/design-plan.md revision 2",
     "at": null,
     "method": "retained from feature 001, not extracted. Arabic needs more leading than Latin at the same size; the pairing was set with the size and travels with it.",

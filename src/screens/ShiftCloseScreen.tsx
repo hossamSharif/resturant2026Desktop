@@ -359,7 +359,7 @@ function Line({
   return (
     <div className="flex items-baseline justify-between">
       <span className="font-body text-line text-ink">{label}</span>
-      <Amount minor={minor} className="text-line-amount" quietMarker data-figure={name} />
+      <Amount minor={minor} className="text-line-amount" data-figure={name} />
     </div>
   );
 }

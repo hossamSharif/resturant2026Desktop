@@ -5,6 +5,7 @@ import {
   ReportColumn,
   ReportGroup,
   ReportLine,
+  ReportZero,
   TallyRow,
 } from '../components/ReportKit';
 import { isPosError, productReport } from '../lib/ipc';
@@ -41,6 +42,18 @@ import { Ltr } from '../components/Amount';
  * why the rows below are built from a filled 24-hour span rather than from the
  * command's result: `product_report` returns only hours that traded, and a
  * quiet hour is information the owner wants — *nobody came at four*.
+ *
+ * ---------------------------------------------------------------------------
+ * T079, T081 — THE RESTYLE, AND THE ONE THING IT MUST NOT TOUCH
+ * ---------------------------------------------------------------------------
+ * The tally rows now take the report card's dense row rhythm and its hairline,
+ * along with every other line in the feature. The BAR does not become a chart
+ * on the way: no axis, no gridline, no scale, no legend, and the figure beside
+ * it is still the data rather than the annotation.
+ *
+ * `product_report` reads `v_active_orders`, so voided orders are excluded by
+ * the view before this screen ever sees them (US6 scenario 3). Nothing in this
+ * file filters, and nothing in this file should start.
  */
 
 interface ProductReportScreenProps {
@@ -117,9 +130,11 @@ export function ProductReportScreen({ range, userId }: ProductReportScreenProps)
 
       <ReportGroup heading="الأصناف" name="products">
         {report.products.length === 0 ? (
-          <p className="font-body text-line" style={{ color: 'var(--color-ink-muted)' }}>
-            لم يُبع أي صنف في هذه الفترة.
-          </p>
+          <ReportZero
+            name="products"
+            title="لم يُبع أي صنف"
+            hint="جرّب فترة أخرى، أو راجع تقرير الوردية لتفاصيل الطلبات الملغاة."
+          />
         ) : (
           report.products.map((product) => (
             <ReportLine
@@ -138,9 +153,11 @@ export function ProductReportScreen({ range, userId }: ProductReportScreenProps)
 
       <ReportGroup heading="الساعات" name="hourly">
         {traded.length === 0 ? (
-          <p className="font-body text-line" style={{ color: 'var(--color-ink-muted)' }}>
-            لم تُسجَّل طلبات في أي ساعة من هذه الفترة.
-          </p>
+          <ReportZero
+            name="hourly"
+            title="لا طلبات في أي ساعة"
+            hint="لم يُفتح البيع في هذه الفترة."
+          />
         ) : (
           span.map((hour) => (
             <TallyRow

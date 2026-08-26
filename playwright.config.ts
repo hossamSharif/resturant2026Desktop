@@ -31,6 +31,24 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
   projects: [
+    /*
+     * The NARROW terminal (Story 7). Not a binding resolution — 1366 and 1920
+     * still are — but the width the responsive frame exists for, and therefore
+     * the only place its failures are visible.
+     *
+     * It is first in the list on purpose: `body { overflow: hidden }` means a
+     * frame that does not fit is clipped rather than scrolled, so a regression
+     * here shows up as a payment area that is silently off the edge of the
+     * screen. That is exactly the failure a run should report before the two
+     * comfortable widths pass.
+     */
+    {
+      name: '1024',
+      use: {
+        browserName: 'chromium',
+        viewport: { width: 1024, height: 768 },
+      },
+    },
     {
       name: '1366',
       use: {

@@ -85,7 +85,6 @@ export function MoneyEntry({ label, entry, onEntry, name, refusal }: MoneyEntryP
         <Amount
           minor={entry === '' ? 0 : Number(entry)}
           className="text-received"
-          quietMarker
           data-figure={name}
         />
       </div>

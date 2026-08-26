@@ -86,6 +86,340 @@ the approved item card, and the approved golden screen, and are bound only by
 FR-034's written comparison against `exclusions.md`. Adding a gate here would be
 as much a departure from FR-037 as skipping one.
 
+### Post-gate rulings (Story 7 — the order-screen enhancement)
+
+The two gates above closed feature 003 as originally scoped. The order-screen
+enhancement that follows them introduces two differences from `oreder.png` that
+**no exclusion in `exclusions.md` covers**, and that file is frozen. Each is
+therefore recorded here as a dated human ruling, which is the amendment path the
+file itself allows and the same path item 2 of Gate 2 used.
+
+#### Ruling A — arithmetic and directional glyph controls
+
+```
+STATUS: APPROVED
+Approved by: hossamSharif
+Date: 2026-08-21
+```
+
+FR-020 (this feature) and FR-048 (feature 001) forbid icon-only controls
+outright, and Gate 2 item 3 **retained** the word-labelled quantity control
+`أقل` / `أكثر` as a known, signed-off divergence. This ruling reverses that
+specific decision and no other.
+
+**What is permitted.** A control whose entire meaning is *arithmetic* (increment,
+decrement), *directional* (scroll this row toward its start or end), or
+*destructive-on-one-row* (remove this line) MAY carry a glyph alone as its
+visible content, provided **all three** of:
+
+1. it carries an `aria-label` naming the action and its subject in Arabic;
+2. it sits inside a region whose own purpose is stated in words on screen — the
+   order panel's `الطلب` title, the category band's named chips, the card's own
+   item name; and
+3. the glyph is the conventional mathematical or typographic sign, not an
+   invented pictogram.
+
+**What is not.** Every other control on every screen keeps its word. The nav
+rail, the payment methods, `أتمم البيع`, the keypad's `حذف`, the administrative
+toggles, and every action in an interruption are untouched by this ruling and
+remain word-labelled. `NavIcons.tsx`, `NavRail.tsx` and `Keypad.tsx` carry
+comments asserting the old rule; those assertions remain correct for those
+components.
+
+**Why the reversal.** The original reasoning — *"a glyph is prior knowledge"* —
+holds for a control that names a destination or a business action, where the
+glyph stands for a concept the software invented. It does not hold for `+` and
+`−`, which are not knowledge of this software but of arithmetic, and which the
+reference itself uses. Against that, the word labels have a measured cost this
+plan can no longer justify: `OrderLineRow.tsx` records the item name — the one
+string a cashier actually reads in that row — being truncated by the width `أقل`
+and `أكثر` consume, and the order row must now also carry a delete control.
+
+The Story 2 and Story 3 comparison records classify this difference as
+*"requirement outranks the reference"*; from this date those two entries are
+**superseded** and the difference no longer exists.
+
+#### Ruling B — the delete control on an order line
+
+```
+STATUS: APPROVED
+Approved by: hossamSharif
+Date: 2026-08-21
+```
+
+The reference's order panel has no per-line delete. Adding one puts an element on
+our screen that `oreder.png` does not show, which is an FR-001 defect absent a
+ruling — X-1 licenses the reference showing something we lack, never the reverse.
+
+**Approved as a capability and as a visual element.** Removal is today only a
+side effect of `DECREMENT` reaching zero, so clearing a six-unit line costs six
+taps at a counter with a customer waiting. That is an operational defect the
+reference does not have to solve because the reference is a mock-up. The control
+is scoped to a single order line, changes nothing that is committed, and adds no
+command — `commit_order`'s payload is unchanged.
+
+It does **not** license a delete, clear, or destructive control anywhere else.
+Voiding a committed order remains `VoidPrompt`'s business under its existing
+authorization rules.
+
+#### Ruling C — the reference outranks the constitution on density and type
+
+```
+STATUS: APPROVED
+Approved by: hossamSharif
+Date: 2026-08-21
+```
+
+Rulings A and B each carved one control out of one requirement. This one is
+larger and is stated plainly: **where `design/reference/oreder.png` and the
+constitution, the spec, or `design-brief.md` disagree about SIZE, the reference
+wins.** It was given as a direct instruction after the redesign was placed
+beside the reference on a real terminal and did not resemble it.
+
+**What was actually wrong.** Not the palette, the radii, the shadow or the
+tints — those were extracted and they match. It was the scale, and it came from
+three requirements that were each individually defensible:
+
+- Constitution XI-a floored a till card at 90px on its shorter side and a
+  primary action at 60px, explicitly *above* the reference's own 98 and 36, and
+  said in as many words that the reference's density is not applied at the till.
+- FR-016a required the category band to span the full screen width, which took
+  the top of the order panel away from it.
+- The type scale was retained from feature 001 on the reasoning that a 2×
+  downscale cannot settle a type size to the pixel.
+
+Together they produced a 264px item card, a 60px stepper key beside a 21px item
+name, a payment area consuming 272px of a panel that started below the band, and
+an order line list barely two rows tall. On a terminal at OS scaling, an order
+of four items showed one and a half of them.
+
+**What the ruling changes.** The reference's density is applied at the till:
+
+| | was | now | source |
+|---|---|---|---|
+| `--register-card-min` (till) | 90 | 70 | the reference's card, shorter side |
+| `--register-button-block` (till) | 60 | 40 | the reference's primary button |
+| `--register-gutter` (till) | 36 | 24 | the reference's measured gutter |
+| `--size-card-block` | 264 | 176 | the reference's card, measured |
+| `--size-panel-inline` | 460 | 360 | the reference's order panel |
+| `--size-line-block` | 76 | 56 | — |
+| `--size-payment-block` | 272 | 244 | — |
+| stepper key | 60 × 44 | 26 × 26 | the reference's round mark |
+| body type | 18 | 13 | the reference's proportion |
+| `--text-change` | 52 | 28 | — |
+
+and three structural changes follow from it:
+
+1. **The order panel spans the category band's row**, so it runs from under the
+   header to the bottom of the screen as the reference's does. The band now
+   spans the nav and grid columns only. FR-016a's measurement was taken at
+   XI-a's density; at the reference's the tiles fit, and the band scrolls when
+   they do not. The line list goes from 176px to 332px at 1366 — from two rows
+   to six.
+2. **The settle action returns to its own full-width row**, where the reference
+   sets `Place Order`. It shared the method row only because the panel had no
+   height for a fourth track.
+3. **The type family becomes Noto Kufi Arabic**, bundled and self-hosted like
+   the others. Rubik is retired; Vazirmatn is retained for numerals.
+
+**Where the override STOPS, and this is the part that is not negotiable.**
+
+- **The money keypad keeps a real touch target** (`--size-touch-key`, 56px).
+  Every other control here nudges something already on screen, where a mis-tap
+  is visible instantly and undone by the key beside it. A mis-keyed digit is a
+  wrong amount of money taken from a customer and it looks exactly like a right
+  one. Resemblance is not worth that.
+- **A new floor, `--size-touch-step`**, holds the small glyph marks — stepper
+  keys, the order line's delete, the band's scroll arrows — so "match the
+  reference" cannot drift into "shrink until it breaks".
+- **Administration stays denser than the till**, which FR-016 asks for and
+  which is now a one-step difference rather than a factor.
+- **Nothing about behaviour changes.** No command, no schema, no capability.
+
+**What this does NOT license.** It is a ruling about size and family. It does
+not license adding anything the reference shows and this restaurant does not
+have — tax lines, table numbers, card payment, the global search — which
+remains an FR-001 defect under Article XVI whatever the reference draws.
+`exclusions.md` is still frozen.
+
+**Consequences recorded rather than hidden.** Constitution XI-a, FR-016a and
+FR-013 are contradicted by this ruling and are not silently reinterpreted: they
+are overridden, on this feature, by a dated human instruction, and the
+assertions that encoded them — in `tokens.test.ts`, `touch-targets.spec.ts` and
+`touch-targets-002.spec.ts` — were **updated to what replaces them**, never
+deleted or skipped (FR-032, SC-010). A future feature that wants XI-a's floors
+back has to say so; it will not get them by accident.
+
+#### Ruling D — the payment panel: currency, the exact-payment default, and the figure column
+
+```
+STATUS: APPROVED
+Approved by: hossamSharif
+Date: 2026-08-22
+```
+
+Four changes to the order panel, given as direct instructions after Ruling C's
+rescale. Three are presentation; **one changes what the till does** and is
+called out as such.
+
+**1. The `ج.س` marker leaves the screen and stays on paper.**
+
+FR-012a required every displayed amount to carry the short Arabic currency
+marker, and SC-010 measured the five-digit case "including the `ج.س` marker".
+Both are amended: the marker is stripped at `<Amount>`, the one component that
+renders money on screen, and **`formatSDG` is unchanged** — the printed
+documents call it directly (`receipt/customerReceipt.ts`) and still carry it.
+
+The distinction is the justification. A receipt leaves the building and has to
+name its currency to somebody who may be holding several. A till screen in a
+Sudanese restaurant does not: every figure on it is money, in one currency, to
+one person who knows it — so the marker was three characters repeated beside
+every number, and it was taking the width the order line's own figures needed.
+
+**2. The received amount defaults to the order total.** *(behaviour)*
+
+An untouched received field used to read zero, so every sale opened as an
+underpayment: the change window lit red, `أتمم البيع` was inert, and settling
+an exact payment cost four keypresses before anything could happen. The
+overwhelmingly common case at this counter is the exact amount, or the cashier
+making change themselves.
+
+So `receivedMinor` returns the order total until the cashier keys something.
+The rules, and each is load-bearing:
+
+- **Derived, never seeded.** A `receivedTouched` flag decides; the amount is
+  computed on every read. Seeding `receivedEntry` with the total would leave a
+  stale figure the moment a line was added after the seed, and the sale would
+  commit short with nobody seeing it.
+- **The first key replaces the default, it does not append.** A cashier handed
+  10,000 for an 8,100 order presses `1 0 0 0 0` meaning ten thousand.
+- **Deleting back to empty hands the field back to the default**, so there is
+  no state the cashier can get stuck behind.
+- **Cash only.** A transfer hands over nothing; `received_minor` is null in a
+  bank payload either way, and defaulting it there would put the order total
+  into a figure meaning "what the cashier was handed".
+
+**FR-057 is unchanged.** Cash that does not cover the total still cannot settle
+the sale, `commit_order` still refuses it in Rust, and the disabled action is
+still only the courtesy. What changed is that reaching a short payment now takes
+keying a short amount rather than keying nothing. No command signature, no
+schema, no migration.
+
+**3. The received field and the change window share one row.** They answer one
+question between them and were stacked full-width, which made the eye travel
+down the panel to compare two figures. Received at the inline-start where the
+cashier's hand is, change at the inline-end where the money goes back. The
+payment block drops from 244 to 188 and the line list takes the difference.
+
+**4. The totals align on the panel's two edges.** Labels at the inline-start,
+figures at the inline-end — the same edges every order line above already uses,
+so the three summary figures fall in the same column as the line totals they add
+up. This reverses revision 1's finding A-2, which had packed the pair together
+at the inline-end to shorten the eye's travel: that solved the stated problem
+and broke the column, leaving `المجموع` floating under nothing. Alignment down a
+shared edge is worth more than the travel A-2 measured.
+
+**Amended by this ruling**: FR-012a and SC-010 (feature 001), scoped to the
+screen. **Not** amended: FR-057, FR-093a (whole pounds, comma separator, no
+decimal — all unchanged), Principle II (formatting still happens only at the
+presentation boundary).
+
+#### Ruling E — the branded ground, and the sign-in screens
+
+```
+STATUS: APPROVED
+Approved by: hossamSharif
+Date: 2026-08-22
+```
+
+Three instructions, and one thing that could not be done.
+
+**1. The discount becomes a button.**
+
+It was muted text in the order panel's title row — the quiet action treatment
+from §A.3 Change 1, on the reasoning that a discount is not what a cashier
+reaches for at speed and that giving it a plate would put a second near-black
+block beside `أتمم البيع`.
+
+The first half still holds; the second no longer does, because Ruling C moved
+the settle action to its own row at the block-end of the payment area. What the
+quiet treatment actually produced was a control that did not read as a control:
+a word in a title row, with nothing to suggest it was pressable. It now takes
+`--color-primary-tint` — unmistakably a button, while the solid teal stays with
+the one action that completes a sale.
+
+**2. `design/reference/bg.png` becomes the application's ground.**
+
+Bundled as `src/assets/brand/ground.png` and declared once as `--ground-image`,
+painted on `body` **under** an opaque `--color-surface` fill. Three properties
+are deliberate:
+
+- **The colour is painted first and the image over it.** Every contrast figure
+  in this token surface was measured against the flat fill; if the image fails
+  to load, nothing about the app's legibility changes.
+- **`cover`, centred, no repeat.** It is one illustration, not a pattern — a
+  tile would put a seam down the middle of the terminal.
+- **`fixed`**, so it does not slide under a scrolling region and become motion
+  nobody asked for (FR-035).
+
+Two full-viewport wrappers were painting a flat fill over it and both dropped
+it: `App.tsx`'s register wrapper and `TillScreen`'s frame. That is the whole
+mechanism — every card, panel, rail and field inside them is opaque on its own,
+so the drawing shows in the gutters and the open ground, and behind nothing that
+has to be read.
+
+**3. The sign-in screens take the mock's design** (`design/reference/users.png`):
+an app-name bar across the top, the branded ground, and one centred card
+carrying the title, the subtitle, the name tiles and a confirm action.
+
+The name tile changes shape and the reason is worth recording. It was a filled
+plate whose FILL carried the role — administrators `--color-ink`, cashiers
+`--color-ink-muted` — which meant two people were told apart by a shade of
+near-black while the word underneath was doing the work anyway. It is now a
+light card with a tinted initial disc, and the accent appears on exactly one
+tile: the selected one. The only thing colour says on that screen is "this one".
+
+**Select, then confirm** — the mock's `تأكيد الاختيار` — is a behaviour change
+and costs one tap. It is worth it here and nowhere else on the till: this is the
+screen that decides whose name goes on every financial row of the shift, and a
+mis-tap used to jump straight to a PIN pad, recoverable only by noticing the
+wrong name and going back. FR-030 and FR-030a are unchanged — identity is still
+chosen from a list, and a PIN still only ever verifies an identity already
+chosen, because two staff sharing one would otherwise sign in as each other.
+
+**4. The PIN step takes `design/reference/login.png`** *(supplied 2026-08-27;
+the file was 0 bytes when Ruling E was first recorded and this paragraph
+previously said so)*.
+
+The mock sets one card: the person's initial on a teal disc, their name and
+role beneath it, the heading, a bordered field carrying the entered dots, a
+three-column pad of teal keys, and a full-width `تسجيل الدخول` at the foot.
+
+**The PIN pad became its own component rather than a third mode of `Keypad`.**
+`Keypad` is the MONEY pad — four columns by three, `00` in its own slot, and a
+`data-key` contract feature 001's suite depends on. The mock's pad is three by
+four with a clear key, no `00`, and its confirm below the grid rather than
+inside it. Reshaping one component to serve both would have meant a `mode` prop
+deciding the grid, the key set AND the confirm's position: a second component
+wearing the first one's name, with every change to either a risk to the other.
+The money pad is untouched.
+
+What is kept is the SELECTOR contract, because that is what the suite reads —
+`[data-region="keypad"]`, `[data-region="pin"]`, `data-key` on every key, and
+`data-key="done"` on the confirm, which is now the full-width button. "Done" is
+an affordance, not a position.
+
+**The two function keys keep Arabic words** where the mock draws `C` and `⌫`.
+That is a font decision as much as a rule one: U+232B is not in the bundled Noto
+Kufi subset, and it already shipped once as an empty box on the order line's
+delete before a capture caught it. A glyph the shipped font does not carry is
+worse than the word it replaced, and it is invisible in review on a machine that
+has it.
+
+**Not licensed by this ruling**: the corner hatching the mock draws behind its
+card. `bg.png` was given as the background for these screens by name, and two
+decorative treatments on one ground is one too many.
+
 ---
 
 ## §0 — Direction
@@ -600,6 +934,12 @@ A difference with no matching exclusion ID is **unclassified**, and a story with
 any unclassified difference is not complete. `exclusions.md` is frozen; it is not
 extended to clear a gate.
 
+Story 7 is captured at **three** widths rather than two. 1366 and 1920 remain the
+binding resolutions and are what the reference is compared against; 1024 is
+captured beside them because the responsive frame is that story's subject and a
+width nobody photographed is a width nobody compared. It is evidence about
+degradation, not a third target the reference is held to.
+
 | Story | Comparison record | Status |
 |---|---|---|
 | 1 — Token system | n/a — token surface, verified by extraction evidence and gate 1 | — |
@@ -607,4 +947,6 @@ extended to clear a gate.
 | 3 — Till screen | `comparisons/story-3-comparison.md` | written 2026-08-18 |
 | 4 — Service modals | `comparisons/story-4-comparison.md` | written 2026-08-18 |
 | 5 — Admin screens | `comparisons/story-5-comparison.md` | written 2026-08-18 |
-| 6 — Reports | `comparisons/story-6-comparison.md` | not started |
+| 6 — Reports | `comparisons/story-6-comparison.md` | written, zero unclassified |
+| 7 — Order screen enhancement | `comparisons/story-7-comparison.md` | written 2026-08-21, zero unclassified |
+| 8 — Density and type (Ruling C) | `comparisons/story-8-comparison.md` | written 2026-08-22, zero unclassified |

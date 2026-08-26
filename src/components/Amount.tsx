@@ -40,7 +40,8 @@ import { formatSDG } from '../lib/money';
  * There is no decimal separator anywhere in this application: one minor unit is
  * one whole pound, and the comma is a thousands separator (FR-093a, SC-014).
  * `formatSDG` is the only thing that formats an amount, and `<Amount>` is the
- * only thing that calls it.
+ * only thing on SCREEN that calls it — the printed documents call it directly,
+ * and they are the only place the `ج.س` marker still appears. See `Amount`.
  */
 
 /** `unicode-bidi` stated rather than inherited from the UA stylesheet. */
@@ -83,14 +84,6 @@ interface AmountProps {
   minor: number;
   /** Size, weight, and colour utilities. All values come from theme.css. */
   className?: string;
-  /**
-   * Set the `ج.س` marker in `--color-ink-muted` so the number itself carries
-   * the weight (design-plan.md §4). Used wherever the figure is the point —
-   * the change window, the panel footer, the amount received. Left off where
-   * the amount sits on a category plate, whose ink pairing is fixed by its own
-   * `-ink` token and must not be overridden.
-   */
-  quietMarker?: boolean;
   /** Names the figure for the measured Playwright assertions. */
   'data-figure'?: string;
 }
@@ -104,19 +97,31 @@ interface AmountProps {
 export function Amount({
   minor,
   className,
-  quietMarker = false,
   'data-figure': dataFigure,
 }: AmountProps) {
+  /*
+   * THE FIGURE ALONE — the `ج.س` marker is stripped for the screen.
+   *
+   * It used to be rendered beside every amount, in `--color-ink-muted` so the
+   * number carried the weight. On a screen where every figure is money, the
+   * marker is the same three characters repeated beside every one of them: it
+   * says nothing a cashier in a Sudanese restaurant does not already know, and
+   * it was costing the order line's own figures the width they needed to sit
+   * under the item name.
+   *
+   * `formatSDG` is NOT changed, and that distinction is the point. It still
+   * emits the marker, and the printed documents still call it directly
+   * (`receipt/customerReceipt.ts`) — a receipt leaves the building and has to
+   * name its currency. This is a display decision about the screen, taken at
+   * the one component that renders money on it.
+   */
   const text = formatSDG(minor);
-  // formatSDG always ends with a space and the marker.
-  const split = text.lastIndexOf(' ');
-  const figure = text.slice(0, split);
-  const marker = text.slice(split + 1);
+  // formatSDG always ends with a space and the marker; take everything before.
+  const figure = text.slice(0, text.lastIndexOf(' '));
 
   return (
     <Ltr className={className} data-figure={dataFigure}>
-      {figure}{' '}
-      <span className={quietMarker ? 'text-ink-muted' : undefined}>{marker}</span>
+      {figure}
     </Ltr>
   );
 }

@@ -7,10 +7,11 @@ import { ItemCard } from './ItemCard';
  * The item grid — independent scroll container ① (FR-020, FR-042, FR-052,
  * SC-009, SC-020).
  *
- * Four columns at 1366 and six at 1920. The column count is the only thing that
- * changes between the two resolutions; card height, type sizes, and every fixed
- * track stay identical, so the cashier's hands relearn nothing when they move
- * between terminals.
+ * Four columns at 1366 and six at 1920, and whatever fits at any other width —
+ * the count is derived from `--size-item-card-min` rather than declared (see
+ * `GRID`). The column count is the only thing that changes between resolutions;
+ * card height, type sizes, and every fixed track stay identical, so the
+ * cashier's hands relearn nothing when they move between terminals.
  *
  * ---------------------------------------------------------------------------
  * T044 — THE GUTTER IS THE REGISTER'S, NOT THE REFERENCE'S
@@ -33,6 +34,26 @@ import { ItemCard } from './ItemCard';
  */
 
 const GRID: CSSProperties = {
+  /*
+   * The column count follows the WIDTH, at every width (Story 7).
+   *
+   * This replaced `grid-cols-4 2xl:grid-cols-6`, which was the only
+   * width-responsive declaration in the entire `src/` tree and knew about
+   * exactly two screens. Below 1366 it kept asking for four columns out of a
+   * track that could not hold them, and since `body { overflow: hidden }` the
+   * result was not a scrolling page but a clipped one.
+   *
+   * `auto-fill` against a measured minimum instead — the same construction
+   * `DishGrid` already uses for the administrative catalogue. The screen
+   * decides how many fit, and the `1fr` half of the `minmax` lets the cards
+   * that do fit share the remainder evenly, so a row is never ragged.
+   *
+   * The arithmetic still lands on the two figures the frame was designed
+   * around: 4 columns at 1366 and 6 at 1920, unchanged. What is new is that
+   * 1280 gets 3 and 1024 gets 3 instead of both getting four columns' worth of
+   * clipping.
+   */
+  gridTemplateColumns: 'repeat(auto-fill, minmax(var(--size-item-card-min), 1fr))',
   gap: 'var(--register-gutter)',
   padding: 'var(--register-gutter)',
   // Rows do not stretch: a sparse category leaves honest empty space rather
@@ -128,7 +149,7 @@ export function ItemGrid({
   }
 
   return (
-    <div className="grid grid-cols-4 content-start 2xl:grid-cols-6" style={GRID}>
+    <div className="grid content-start" style={GRID}>
       {shown.map((item) => (
         <ItemCard
           key={item.id}

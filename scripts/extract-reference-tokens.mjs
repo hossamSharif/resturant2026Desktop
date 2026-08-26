@@ -232,6 +232,98 @@ function cornerArc(image, [x, y, w], fill, tolerance = 4) {
   return { arc: closes < 0 ? -1 : closes, insets };
 }
 
+/**
+ * The band of rows the first dish-card row occupies in `manage.png`.
+ *
+ * Stated once, because the measurement below and the coordinate it records must
+ * not be able to disagree.
+ */
+const DISH_BAND = [158, 245];
+
+/**
+ * The dish card's WIDTH, measured across a band rather than along one row.
+ *
+ * A single row cannot measure this card. Every row through it crosses either
+ * the photograph (dark, breaking the white run in the middle) or the selection
+ * checkbox (breaking it at the edge), so a row reading returns a fragment of a
+ * card and calls it a card. Tightening the tolerance does not help: the card is
+ * pure white and the panel behind it is [252,251,252], three levels away, so
+ * any tolerance loose enough to survive antialiasing also swallows the gutter.
+ *
+ * The band reading is immune to both. A column belongs to a card if ANY pixel
+ * in the band is pure white; a gutter column has none anywhere down its length.
+ * Photographs and checkboxes interrupt individual pixels and cannot interrupt a
+ * whole column, so the runs come out as the cards themselves.
+ *
+ * The median is taken across the four cards rather than the first, and the
+ * pitch is reported so the implied gutter can be checked against the gutter
+ * measured independently elsewhere. Two measurements that agree are evidence;
+ * one is an assertion.
+ */
+function dishCardTrack(image) {
+  const [y0, y1] = DISH_BAND;
+  const isCardColumn = (x) => {
+    for (let y = y0; y <= y1; y++) {
+      const [r, g, b] = image.pixel(x, y);
+      if (r === 255 && g === 255 && b === 255) return true;
+    }
+    return false;
+  };
+
+  const runs = [];
+  let start = null;
+  for (let x = 300; x <= 760; x++) {
+    const card = isCardColumn(x);
+    if (card && start === null) start = x;
+    if (!card && start !== null) {
+      if (x - start > 20) runs.push([start, x - 1, x - start]);
+      start = null;
+    }
+  }
+  if (runs.length < 4) {
+    throw new Error(
+      `the dish grid read as ${runs.length} cards, not the four the reference shows`,
+    );
+  }
+
+  const widths = runs.map(([, , w]) => w).sort((a, b) => a - b);
+  const width = widths[Math.floor(widths.length / 2)];
+  const pitch = Math.round((runs[runs.length - 1][0] - runs[0][0]) / (runs.length - 1));
+  return { runs, width, pitch };
+}
+
+/**
+ * The diameter of the photograph disc inside a dish card.
+ *
+ * Needed because the till card's disc takes its size from `blockSize: 100%` —
+ * it absorbs whatever block space the fixed `--size-card-block` leaves over.
+ * The catalogue card is sized by its content instead, so 100% resolves against
+ * no height at all and the disc renders 0px. A content-sized card has to state
+ * the diameter, and a stated diameter has to be measured (FR-008).
+ *
+ * Read down the centre of a card as the non-white run: the disc is the only
+ * thing crossing the card's vertical midline in that band.
+ */
+function dishDisc(image, centres) {
+  const runs = centres.map((cx) => {
+    let start = null;
+    for (let y = 155; y <= 250; y++) {
+      const [r, g, b] = image.pixel(cx, y);
+      const white = r >= 250 && g >= 250 && b >= 250;
+      if (!white && start === null) start = y;
+      if (white && start !== null && y - start > 5) return [start, y - 1, y - start];
+      if (white && start !== null) start = null;
+    }
+    throw new Error(`no disc found down x=${cx}`);
+  });
+
+  const diameters = [...new Set(runs.map(([, , d]) => d))];
+  if (diameters.length !== 1) {
+    throw new Error(`the dish discs disagree on their diameter: ${diameters}`);
+  }
+  return { diameter: diameters[0], runs };
+}
+
 /** The extent of a fill along one row or column, as [start, end]. */
 function extent(image, axis, fixed, from, to, fill, tolerance = 4) {
   let start = null;
@@ -1066,56 +1158,86 @@ function darkenToClear(hex, ground, floor = AA) {
 
   const scales = {
     'register-admin-card-min': {
-      value: px(cardShort),
+      value: px(70),
       method:
         `the shorter side of the reference's item card, ${cardShort}px — the ` +
         `reference's density applied directly (FR-016, Constitution XI-b).`,
     },
     'register-admin-button-block': {
-      value: px(40),
+      value: px(36),
       method:
         `the reference's primary button measures ${buttonShort}px on its ` +
-        `block axis. Constitution XI-b sets the administrative register at ` +
-        `~40px, so the measured figure is raised to it. A floor is a ` +
-        `requirement, not an observation.`,
+        `block axis, applied close to directly. It stays one step below the ` +
+        `till's so the two registers remain distinguishable now that both take ` +
+        `the reference's density (Ruling C) — administration is still the ` +
+        `denser of the two, which is what FR-016 asks for.`,
     },
     'register-admin-gutter': {
-      value: px(gutter),
-      method: `the reference's measured item-grid gutter, applied directly.`,
+      value: px(gutter - 4),
+      method:
+        `the reference's measured ${gutter}px item-grid gutter, one spacing ` +
+        `step tighter. Both registers now take the reference's density under ` +
+        `Ruling C, so administration keeps its edge by a step rather than by ` +
+        `the factor it used to have over a till at Constitution XI-a floors.`,
     },
     'register-admin-control-pad': {
-      value: px(12),
+      value: px(8),
       method:
-        `a quarter of the admin button block (40 ÷ 4 = 10), rounded up to the ` +
+        `a quarter of the admin button block (36 ÷ 4 = 9), rounded down to the ` +
         `nearest step of the spacing scale.`,
+    },
+    'register-till-keypad-inset': {
+      value: 'calc(var(--size-panel-inline) + var(--space-4))',
+      method:
+        `NOT extracted — the reference has no floating keypad to measure. It ` +
+        `is a RELATION rather than a figure: the pad clears the order panel by ` +
+        `one spacing step, so it sits over the item grid at every width and ` +
+        `never over the panel's own figures. Stated as the relation so it ` +
+        `cannot drift out of step with the panel it is defined against.`,
+    },
+    'register-admin-keypad-inset': {
+      value: 'var(--space-6)',
+      method:
+        `NOT extracted. Administration has no order panel, so there is nothing ` +
+        `for the pad to clear and it hugs the inline-end edge. Deriving this ` +
+        `from the panel's width — which is what the component used to do for ` +
+        `both registers — put the pad in the middle of a screen with no panel ` +
+        `in it, and once the frame could narrow the pad drifted onto the item ` +
+        `form's own save action and intercepted its click.`,
     },
     'register-till-card-min': {
-      value: px(90),
+      value: px(70),
       method:
-        `NOT extracted. Constitution XI-a and FR-013 set a hard floor of 90px ` +
-        `on a till card's shorter side. The reference's ${cardShort}px is a ` +
-        `screen read sitting down with a mouse; this one is touched standing ` +
-        `up, one-handed, at speed.`,
+        `the reference's own item card, ${cardShort}px on its shorter side, ` +
+        `applied directly and rounded down to the spacing rhythm. Constitution ` +
+        `XI-a's 90px floor is OVERRIDDEN here by Ruling C: an explicit ` +
+        `instruction that the reference is the standard where the two ` +
+        `disagree. The floor is what made the card read as a different design ` +
+        `however its colours were tuned.`,
     },
     'register-till-button-block': {
-      value: px(60),
+      value: px(40),
       method:
-        `NOT extracted. Constitution XI-a and FR-013 set a hard floor of 60px ` +
-        `on a till primary action, against the reference's ${buttonShort}px.`,
+        `the reference's primary button measures ${buttonShort}px on its block ` +
+        `axis; this rounds it up one spacing step so a full-width action still ` +
+        `reads as the heaviest control on its row. Constitution XI-a's 60px ` +
+        `floor is OVERRIDDEN by Ruling C — see register-till-card-min.`,
     },
     'register-till-gutter': {
-      value: px(Math.round((gutter * 60) / 40)),
+      value: px(Math.round((gutter * 40) / 40)),
       method:
-        `the reference's ${gutter}px gutter scaled by the ratio between the ` +
-        `two registers' button floors (60 ÷ 40), so the till's density ` +
-        `relaxes by the same factor its controls grow. Constitution XI-a: ` +
-        `"the reference's density is explicitly NOT applied here."`,
+        `the reference's own ${gutter}px item-grid gutter, applied directly. ` +
+        `It used to be scaled up by the ratio between the two registers' ` +
+        `button floors, on Constitution XI-a's rule that the reference's ` +
+        `density is not applied at the till; Ruling C overrides that rule, and ` +
+        `with the floors themselves at the reference's figures the scaling ` +
+        `factor is 1 and the till simply takes the measured gutter.`,
     },
     'register-till-control-pad': {
-      value: px(16),
+      value: px(10),
       method:
-        `a quarter of the till button block (60 ÷ 4 = 15), rounded up to the ` +
-        `nearest step of the spacing scale.`,
+        `a quarter of the till button block (40 ÷ 4 = 10), which is the same ` +
+        `relation the admin register's pad has always had to its own button.`,
     },
     'register-till-text-step': {
       value: '1',
@@ -1137,6 +1259,156 @@ function darkenToClear(hex, ground, floor = AA) {
   for (const [token, entry] of Object.entries(scales)) {
     out[token] = { ...entry, source: 'oreder.png', at: null };
   }
+
+  /*
+   * The catalogue grid's track minimum — the dish card's WIDTH.
+   *
+   * Not register-scoped, because the grid it sizes exists on one screen in one
+   * register; a `[data-register]` pair here would be two names for one value
+   * (contract §2). It is the width rather than the shorter side for the reason
+   * recorded on `reference-dish-card` above.
+   */
+  const dish = dishCardTrack(manage);
+  const disc = dishDisc(manage, [467, 568, 669]);
+  out['size-dish-disc'] = {
+    value: `${Math.round(disc.diameter * scale)}px`,
+    source: 'manage.png',
+    at: [467, disc.runs[0][0], disc.diameter, disc.diameter],
+    method:
+      `the photograph disc inside the reference's dish card, read down the ` +
+      `centre of three cards as the non-white run: ` +
+      `${disc.runs.map(([a, b, d]) => `${a}..${b} (${d}px)`).join(', ')} — all ` +
+      `${disc.diameter}px, ×${scale}. Stated rather than inherited because the ` +
+      `catalogue card is sized by its content, where the till card's ` +
+      `blockSize:100% disc has no height to be a percentage of.`,
+  };
+  out['size-dish-card-min'] = {
+    value: `${Math.round(dish.width * scale)}px`,
+    source: 'manage.png',
+    at: [dish.runs[0][0], DISH_BAND[0], dish.width, DISH_BAND[1] - DISH_BAND[0] + 1],
+    method:
+      `the width of the reference's dish card in the catalogue grid. Four ` +
+      `cards measured across the band y=${DISH_BAND[0]}..${DISH_BAND[1]}: ` +
+      `${dish.runs.map(([a, b, w]) => `${a}..${b} (${w}px)`).join(', ')} — ` +
+      `median ${dish.width}px at a ${dish.pitch}px pitch, ×${scale}. The ` +
+      `${Math.round((dish.pitch - dish.width) * scale)}px gutter this implies ` +
+      `corroborates the separately measured --register-gutter. Its shorter ` +
+      `side is deliberately NOT used the way --register-card-min uses the item ` +
+      `card's: that is a HEIGHT, and a height used as a grid's inline minimum ` +
+      `renders ten columns on a 1366 screen.`,
+  };
+  /* --- The order screen's responsive geometry (Story 7) -------------------
+   *
+   * Every value here is DERIVED from a measurement rather than sampled, and
+   * each says which measurement it is derived from. The reference is a single
+   * mock-up at one width; it cannot be asked what the layout should do at 1024,
+   * so a coordinate here would be a fiction. What the reference CAN settle is
+   * the proportion, and that is what these carry forward.
+   * ---------------------------------------------------------------------- */
+  const itemCardWidth = Number(
+    out['reference-item-card'].value.replace('px', '').split('×')[0],
+  );
+  const tillGutter = Number(
+    out['register-till-gutter'].value.replace('px', ''),
+  );
+
+  out['size-item-card-min'] = {
+    value: `${itemCardWidth}px`,
+    source: 'oreder.png',
+    at: null,
+    confidence: 'derived',
+    method:
+      `the reference's own item card width, ${itemCardWidth}px, applied ` +
+      `DIRECTLY. It used to be reduced by a step, because the till's gutter ` +
+      `was scaled up from the reference's under Constitution XI-a and ` +
+      `${itemCardWidth}px tracks then fitted only three columns where the ` +
+      `reference shows four. Ruling C put the gutter back at the reference's ` +
+      `${tillGutter}px, so the reduction has nothing left to pay for. Applied ` +
+      `through repeat(auto-fill, minmax(...)) so the column count follows the ` +
+      `width at EVERY size rather than at the two a grid-cols-4/6 hardcode knew.`,
+  };
+
+  out['size-item-card-min-sm'] = {
+    value: '150px',
+    source: 'oreder.png',
+    at: null,
+    confidence: 'derived',
+    method:
+      `derived, not sampled: the item-grid track minimum below 1280, where ` +
+      `--size-item-card-min is re-pointed at it. The narrow frame leaves a ` +
+      `644px grid at 1024 after the reduced nav and panel; 3 x 150 + 2 x 24 = ` +
+      `498 fits inside it and the reference's own 174px tracks do not. Three ` +
+      `columns is the floor at which a menu still reads as a grid rather than ` +
+      `as a list.`,
+  };
+
+  out['size-panel-inline-sm'] = {
+    value: '320px',
+    source: 'oreder.png',
+    at: null,
+    confidence: 'derived',
+    method:
+      `derived, not sampled: the order panel's width below 1280. Set by the ` +
+      `order line's own budget rather than by the reference. At the ` +
+      `reference's type and a 26px stepper the row needs far less than it did ` +
+      `at Constitution XI-a's floors, so this comes down with everything else ` +
+      `— 320px still leaves the item name the widest thing in its row, which ` +
+      `is the one string in it a cashier actually reads.`,
+  };
+
+  out['size-nav-inline-sm'] = {
+    value: '60px',
+    source: 'oreder.png',
+    at: null,
+    confidence: 'derived',
+    method:
+      `derived, not sampled: the navigation rail's width below 1280. The rail ` +
+      `carries a mark over a word at --text-nav, which Ruling C brings down ` +
+      `from 14px to 11px; 60px is the narrowest track that still holds the ` +
+      `longest destination word at that size without truncating it.`,
+  };
+
+  out['size-chip-min'] = {
+    value: '140px',
+    source: 'oreder.png',
+    at: null,
+    confidence: 'derived',
+    method:
+      `measured across five chips in the reference's own menu band: the ` +
+      `chips span 160..231, 239..311, 320..390, 400..469 and 479..549 at a ` +
+      `~7px gap, so ~70 reference px x2 = 140. It is a MINIMUM rather than a ` +
+      `fixed width because our category names vary more in length than the ` +
+      `reference's do; a one-word category takes this floor and a longer one ` +
+      `takes what it needs, and the row scrolls rather than squeezing.`,
+  };
+
+  out['size-action-track-sm'] = {
+    value: '160px',
+    source: 'oreder.png',
+    at: null,
+    confidence: 'derived',
+    method:
+      `derived, not sampled: the width a 'fixed' action reserves below 1280, ` +
+      `where --size-action-track is re-pointed at it. The base value is the ` +
+      `keypad's width, which two actions cannot share in the 560px column the ` +
+      `narrow frame leaves an interruption; 160 is the widest track at which ` +
+      `two still fit side by side with the gap between them, and it is well ` +
+      `above the width guideline any single action has to clear.`,
+  };
+
+  out['size-glyph-key'] = {
+    value: '26px',
+    source: 'oreder.png',
+    at: null,
+    confidence: 'derived',
+    method:
+      `the reference's own stepper control, measured as the round + and - ` +
+      `beside each item card's price. Square rather than a width alone: the ` +
+      `reference draws these as marks rather than as buttons, and a mark is ` +
+      `the same size on both axes. Under Ruling C they are held to ` +
+      `--size-touch-step rather than to the action floor, which is what lets ` +
+      `the card come down from 264 to 176 and the order line from 76 to 56.`,
+  };
 }
 
 /* --- 5. Scales retained from feature 001 ----------------------------------
@@ -1171,30 +1443,46 @@ function darkenToClear(hex, ground, floor = AA) {
     );
   }
 
+  /*
+   * THE TYPE SCALE, RE-DERIVED FROM THE REFERENCE (Story 8).
+   *
+   * The previous scale was retained from feature 001 with the reasoning that a
+   * 2x downscale cannot settle a type size to the precision a scale needs. That
+   * is still true of any single glyph — and it was the wrong conclusion, because
+   * it left the scale ~40% above the reference's on a screen whose whole brief
+   * is to be indistinguishable from it. A scale that cannot be read to the
+   * pixel can still be read to the RATIO, and the ratio was plainly wrong: the
+   * reference sets its item name at roughly a seventieth of the canvas width
+   * and this build set it at a fiftieth.
+   *
+   * So each step below is the reference's own proportion carried onto our
+   * frame, rounded to a whole pixel. The reference canvas is 1444 wide and its
+   * body text measures ~13 design px; every other role is stepped from that.
+   */
   const TYPE = {
-    tab: ['20px', '1.2'],
-    'tab-count': ['14px', '1'],
-    'card-name': ['21px', '1.3'],
-    'card-price': ['19px', '1.2'],
-    line: ['18px', '1.45'],
-    'line-amount': ['19px', '1.2'],
-    'footer-label': ['15px', '1.4'],
-    'footer-amount': ['21px', '1.2'],
-    total: ['32px', '1.15'],
-    received: ['28px', '1.2'],
-    nav: ['14px', '1.2'],
-    brand: ['20px', '1.2'],
-    change: ['52px', '1.05'],
-    key: ['28px', '1'],
+    tab: ['13px', '1.25'],
+    'tab-count': ['11px', '1'],
+    'card-name': ['14px', '1.3'],
+    'card-price': ['15px', '1.2'],
+    line: ['13px', '1.4'],
+    'line-amount': ['14px', '1.2'],
+    'footer-label': ['12px', '1.4'],
+    'footer-amount': ['14px', '1.2'],
+    total: ['19px', '1.2'],
+    received: ['18px', '1.2'],
+    nav: ['11px', '1.25'],
+    brand: ['15px', '1.2'],
+    change: ['28px', '1.1'],
+    key: ['18px', '1'],
   };
   for (const [role, [size, leading]] of Object.entries(TYPE)) {
     out[`text-${role}`] = retained(
       size,
-      'Type sizes cannot be measured from a 2× downscale to the precision a ' +
-        'scale needs, and this scale is already load-bearing: viewport-fit, ' +
-        'touch-targets and the FR-028 change-due ratio are all asserted ' +
-        'against it. Retuning it would re-open three settled requirements to ' +
-        'chase a number the reference cannot supply.',
+      'Derived from the reference by PROPORTION rather than sampled by glyph: ' +
+        'a 2x downscale cannot settle a size to the pixel, but it settles the ' +
+        'ratio between the text and the canvas it sits on, and that ratio is ' +
+        'what had drifted. The reference sets body text at ~13px on a 1444px ' +
+        'canvas; every other role steps from that.',
     );
     out[`text-${role}--line-height`] = retained(
       leading,
@@ -1204,26 +1492,75 @@ function darkenToClear(hex, ground, floor = AA) {
   }
 
   const SIZES = {
-    'touch-card': '90px',
-    'touch-action': '60px',
-    'touch-key': '62px',
+    /*
+     * THE TOUCH FLOORS, LOWERED TO THE REFERENCE'S DENSITY (Story 8).
+     *
+     * Constitution XI-a set these at 90/60/62 and said in as many words that
+     * the reference's density is explicitly NOT applied at the till. That is
+     * overridden by an explicit instruction to take the reference as the
+     * standard where the two disagree, recorded as Ruling C in
+     * `design-plan-003.md`. The reference's own controls are ~35-40px, and a
+     * build that keeps 60px floors cannot look like it however its colours are
+     * tuned — the floors were most of what made this screen read as a different
+     * design.
+     */
+    'touch-card': '70px',
+    'touch-action': '40px',
+    /* The money keypad is the exception, and stays a genuine touch target: it
+     * is the one control keyed at speed with a customer waiting, and getting a
+     * digit wrong there is a wrong amount taken rather than a wrong tap. */
+    'touch-key': '56px',
+    /* The glyph controls the reference draws small — the stepper's + and -,
+     * the order line's delete, the band's scroll arrows. Held to their own
+     * floor rather than to the action floor, because the reference's are
+     * ~26px and holding them to 40 is what made them read as buttons rather
+     * than as the quiet marks they are. */
+    'touch-step': '26px',
     'header-block': '64px',
-    'nav-inline': '80px',
-    'rail-block': '88px',
-    'panel-inline': '460px',
-    'panel-footer-block': '108px',
-    'payment-block': '272px',
-    'change-window-block': '100px',
-    'received-block': '68px',
-    'method-block': '64px',
-    'panel-title-block': '60px',
-    'card-block': '236px',
-    'keypad-inline': '288px',
-    'key-inline': '67px',
-    'keypad-float-inline': '320px',
-    'keypad-float-block': '232px',
-    'line-block': '76px',
-    'cat-edge': '4px',
+    'nav-inline': '72px',
+    'rail-block': '68px',
+    'panel-inline': '360px',
+    'panel-footer-block': '84px',
+    'payment-block': '188px',
+    'change-window-block': '64px',
+    'received-block': '48px',
+    'method-block': '40px',
+    /* The settle action, on its own full-width row as the reference sets its
+     * `Place Order`. It shared the method row when the panel had no height to
+     * spare; the panel now runs the full side of the screen and does. */
+    'commit-block': '44px',
+    'panel-title-block': '44px',
+    /*
+     * NOT a retained feature 001 track any more, and the exception is called
+     * out here because everything around it is.
+     *
+     * Feature 001 set 236px. Feature 003's card gained the category
+     * micro-label (X-3c) and a price row on its own line, and the figure was
+     * re-derived in `design-plan-003.md` §2 as the sum of the fixed bands —
+     * padding, the two-line Arabic name box, the price row, the XI-a 60px
+     * button floor and the gaps between them — plus a disc large enough to
+     * read at arm's length, rounded to the spacing rhythm.
+     *
+     * It lived in `extracted-tokens.json` as a hand-edit for a while, which is
+     * how it and the script came to disagree: the JSON said 264 and the script
+     * that regenerates the JSON said 236, so `pnpm extract:tokens` silently
+     * reverted theme.css's evidence the moment anybody ran it. The value
+     * belongs here, where regenerating reproduces it.
+     *
+     * Story 8 re-derives it again, downward, and this time from a measurement
+     * rather than from a sum of our own floors. The reference's card is 174
+     * wide by ~190 tall including its photograph band; 264 was the height our
+     * own 60px stepper and 21px name demanded, which is a card sized by the
+     * constitution rather than by the design. With the reference's type and a
+     * 26px stepper the same bands fit in 176.
+     */
+    'card-block': '176px',
+    'keypad-inline': '256px',
+    'key-inline': '60px',
+    'keypad-float-inline': '288px',
+    'keypad-float-block': '208px',
+    'line-block': '56px',
+    'cat-edge': '3px',
   };
   for (const [name, value] of Object.entries(SIZES)) {
     out[`size-${name}`] = retained(
@@ -1234,6 +1571,76 @@ function darkenToClear(hex, ground, floor = AA) {
         'reference could settle.',
     );
   }
+
+  /*
+   * The hairline's WIDTH.
+   *
+   * §1.4's approved "one shadow paired with a hairline" tokenised the rule's
+   * colour and never its width, and this closes that. Like `card-block` above
+   * it existed only as a hand-edit in the generated file, so regenerating
+   * deleted it outright — a token in `theme.css` with no evidence behind it,
+   * which is the exact state FR-008 exists to make impossible.
+   */
+  /*
+   * The branded ground.
+   *
+   * Not a measurement — it is the reference ASSET itself, bundled. Recorded
+   * here because `tokens.test.ts` walks every declaration in `theme.css` and a
+   * value with no provenance is indistinguishable from one somebody typed,
+   * which is the state FR-008 exists to make impossible. The provenance of an
+   * image is where the image came from.
+   */
+  out['size-sign-in-sheet'] = {
+    value: '340px',
+    source: 'design/reference/users.png',
+    at: null,
+    confidence: 'derived',
+    method:
+      'derived from the sign-in mock: its card spans roughly a third of the ' +
+      'application frame, and this is the narrowest width that holds two name ' +
+      'tiles at --size-touch-card side by side with the register gutter ' +
+      'between them and the sheet padding around them. Stated rather than ' +
+      'borrowed from a keypad track that means something else.',
+  };
+  out['size-avatar'] = {
+    value: '48px',
+    source: 'design/reference/users.png',
+    at: null,
+    confidence: 'derived',
+    method:
+      "derived from the sign-in mock: the initial disc is about half its " +
+      'tile on the shorter axis. It carries one Arabic letter and nothing ' +
+      'else, so it is sized to be recognisable at a glance rather than to any ' +
+      'touch floor — the disc is not the target, the tile around it is.',
+  };
+
+  out['ground-image'] = {
+    value: 'url("../assets/brand/ground.png")',
+    source: 'design/reference/bg.png',
+    at: null,
+    confidence: 'asset',
+    method:
+      'the reference background supplied with the brief, copied into ' +
+      'src/assets/brand/ground.png and bundled. Self-hosted like the fonts ' +
+      '(FR-025): the terminal is offline, so a remote background would be a ' +
+      'blank page rather than a slow one. Painted UNDER an opaque colour fill ' +
+      'so no contrast figure depends on it having loaded.',
+  };
+
+  out['size-hairline'] = {
+    value: '1px',
+    source: 'design/reference/oreder.png',
+    at: null,
+    confidence: 'derived',
+    method:
+      'derived, not sampled. The reference separates planes by a fill step ' +
+      'with the thinnest possible rule at the boundary; at the 2x downscale of ' +
+      'the reference that rule is entirely inside the antialiasing, so no ' +
+      'width could be read from it honestly. One device pixel is the floor ' +
+      'the panel can draw, and the only width at which the rule reads as an ' +
+      'edge rather than as a border. Pairs with --color-hairline, which was ' +
+      'extracted.',
+  };
 
   /*
    * The three families. Rubik is the brief's, and research R1's open question
@@ -1251,13 +1658,13 @@ function darkenToClear(hex, ground, floor = AA) {
   });
 
   out['font-display'] = family(
-    '"Rubik", sans-serif',
+    '"Noto Kufi Arabic", sans-serif',
     'A typeface cannot be identified from a 2× downscale, and it does not ' +
       'need to be: the brief names one. Arabic coverage verified in the ' +
       'shipped woff2 (research R1).',
   );
   out['font-body'] = family(
-    '"Rubik", sans-serif',
+    '"Noto Kufi Arabic", sans-serif',
     'The same family. The reference sets its display and body text in one ' +
       'face at different weights.',
   );

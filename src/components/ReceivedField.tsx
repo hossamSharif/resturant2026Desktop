@@ -32,7 +32,11 @@ import { FloatingKeypad } from './FloatingKeypad';
  */
 
 const FIELD: CSSProperties = {
-  blockSize: 'var(--size-received-block)',
+  blockSize: 'var(--size-change-window-block)',
+  // The change window's own padding, both axes. The two boxes sit side by side
+  // and hold the same two things in the same arrangement; a different inset
+  // would make one of them look like a different kind of object.
+  paddingBlock: 'var(--space-2)',
   paddingInline: 'var(--space-5)',
   backgroundColor: 'var(--color-surface)',
   // T058 — the reference's field treatment: the ground, the control radius and
@@ -42,7 +46,6 @@ const FIELD: CSSProperties = {
   borderWidth: 'var(--size-hairline)',
   borderStyle: 'solid',
   borderColor: 'var(--color-hairline)',
-  gap: 'var(--space-4)',
 };
 
 interface ReceivedFieldProps {
@@ -92,7 +95,25 @@ export function ReceivedField({ receivedMinor, onKey }: ReceivedFieldProps) {
             onKey('back');
           }
         }}
-        className="flex cursor-pointer items-baseline justify-between"
+        /*
+          * STACKED, exactly as the change window beside it is.
+          *
+          * The label and the figure used to sit on one baseline at opposite
+          * ends of a full-width field. That reads fine on its own, and stopped
+          * reading at all once the field became half a row beside the change
+          * window: two boxes the same size, one with its figure at the end of a
+          * line and one with its figure under a caption, are two boxes the eye
+          * has to parse separately. They are a pair — what was handed over and
+          * what goes back — and a pair is read by comparing the same thing in
+          * the same place.
+          *
+          * `items-start` rather than the default stretch, for the reason
+          * `ChangeDue` states: `<Amount>` carries `dir="ltr"`, so a stretched
+          * child aligns its text to the box's left edge. Shrinking it to its
+          * content puts the figure at the inline-start, directly under its own
+          * label.
+          */
+        className="flex cursor-pointer flex-col items-start justify-center overflow-hidden"
         style={FIELD}
       >
         <span id={labelId} className="font-body text-footer-label text-ink-muted">
@@ -100,7 +121,6 @@ export function ReceivedField({ receivedMinor, onKey }: ReceivedFieldProps) {
         </span>
         <Amount
           minor={receivedMinor}
-          quietMarker
           data-figure="received"
           className="text-received text-ink"
         />

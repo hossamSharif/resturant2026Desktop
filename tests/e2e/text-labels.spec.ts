@@ -24,6 +24,25 @@ import { SCREENS, openScreen } from './helpers/screens';
  *   3. a button whose visible text is a single symbol character (`×`, `✓`, `→`).
  *
  * A control may carry an icon BESIDE its word. That is not what this forbids.
+ *
+ * ---------------------------------------------------------------------------
+ * RULING A — THE ONE EXEMPTION, AND WHAT IT COSTS TO USE IT
+ * ---------------------------------------------------------------------------
+ * `design-plan-003.md` (2026-08-21) permits a glyph alone on a control whose
+ * whole meaning is arithmetic (`+`, `−`), directional (scroll this row), or the
+ * removal of one order line. The reasoning is that those signs are not
+ * knowledge of THIS SOFTWARE — which is what the rule above protects — and the
+ * word labels were measurably costing the order line's item name its width.
+ *
+ * A control claims the exemption by carrying `data-glyph="ruling-a"`, and the
+ * claim is not free: an exempted control is still asserted, by the second block
+ * below, to carry a non-empty `aria-label`. So the exemption converts "must
+ * have a visible word" into "must have an accessible name", and cannot be used
+ * to smuggle in a control with neither.
+ *
+ * The attribute is checked rather than a selector allow-list because an
+ * allow-list is a second place the rule lives. A component that grows a new
+ * glyph button and does not mark it fails this spec, which is the point.
  */
 
 /** Characters that are decoration rather than a word, even when they are text. */
@@ -45,6 +64,8 @@ test.describe('every control says what it does, in words', () => {
           }[] = [];
 
           for (const el of els) {
+            // Ruling A. Its own conditions are asserted separately below.
+            if (el.getAttribute('data-glyph') === 'ruling-a') continue;
             const style = getComputedStyle(el);
             if (style.visibility === 'hidden' || style.display === 'none') continue;
             const r = el.getBoundingClientRect();
@@ -102,6 +123,41 @@ test.describe('every control says what it does, in words', () => {
                 (o.aria ? ` (aria-label "${o.aria}" is not visible text)` : ''),
             )
             .join('; '),
+      ).toEqual([]);
+    });
+  }
+});
+
+test.describe('the Ruling A exemption pays for itself', () => {
+  for (const screen of SCREENS) {
+    test(`${screen.id}: every exempted glyph control is still named`, async ({
+      page,
+    }) => {
+      await openScreen(page, screen);
+
+      const unnamed = await page
+        .locator('[data-glyph="ruling-a"]')
+        .evaluateAll((els) =>
+          els
+            .filter((el) => {
+              const r = el.getBoundingClientRect();
+              return r.width > 0 && r.height > 0;
+            })
+            .filter((el) => (el.getAttribute('aria-label') ?? '').trim() === '')
+            .map(
+              (el) =>
+                el.getAttribute('data-control') ??
+                el.getAttribute('data-action') ??
+                `${el.tagName.toLowerCase()}(unnamed)`,
+            ),
+        );
+
+      expect(
+        unnamed,
+        `${screen.id}: ${unnamed.length} control(s) claim Ruling A's glyph ` +
+          `exemption without the aria-label the ruling requires in exchange — ` +
+          `${unnamed.join(', ')}. A glyph with no accessible name is the ` +
+          `icon-only control the ruling did not permit.`,
       ).toEqual([]);
     });
   }

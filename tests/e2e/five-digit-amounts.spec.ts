@@ -42,10 +42,26 @@ test('subtotal, discount, and total render in full at five digits (FR-012a)', as
 
   const total = page.locator('[data-figure="total"]');
   await expect(total).toContainText(FIVE_DIGITS);
-  // The marker travels with the figure — never dropped to save room.
-  await expect(total).toContainText('ج.س');
   await expect(page.locator('[data-figure="subtotal"]')).toContainText(FIVE_DIGITS);
-  await expect(page.locator('[data-figure="discount"]')).toContainText('ج.س');
+
+  /*
+   * WHAT THIS ASSERTS REVERSED, DELIBERATELY (FR-032, SC-010).
+   *
+   * It used to require the `ج.س` marker to travel with every figure — "never
+   * dropped to save room" — and that was the right rule while the marker was
+   * part of what an amount IS on screen. It is not any more: the marker is
+   * stripped for the screen and kept on the printed documents, which are the
+   * only place it does work (a receipt leaves the building and has to name its
+   * currency; a till in a Sudanese restaurant does not).
+   *
+   * The underlying concern is unchanged and is what is checked now: at five
+   * digits the FIGURE is intact and nothing has been dropped to make it fit.
+   * So the assertion inverts rather than disappearing — if the marker ever
+   * comes back to the screen, this fails and somebody has to decide again.
+   */
+  for (const figure of ['total', 'subtotal', 'discount']) {
+    await expect(page.locator(`[data-figure="${figure}"]`)).not.toContainText('ج.س');
+  }
 
   const widthAfter = (await page.locator('[data-region="panel"]').boundingBox())!
     .width;
@@ -100,7 +116,8 @@ test('a five-digit change due renders in full without widening the panel (SC-010
   const change = page.locator('[data-figure="change"]');
   await expect(received).toContainText(FIVE_DIGITS);
   await expect(change).toContainText(FIVE_DIGITS);
-  await expect(change).toContainText('ج.س');
+  // The marker is off the screen and stays off — see the note above.
+  await expect(change).not.toContainText('ج.س');
 
   const escapes = await change.evaluate((el) => {
     const win = el.closest('[data-region="change-window"]')!;

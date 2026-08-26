@@ -205,6 +205,13 @@ test('the keypad is reachable without scrolling, in every state (FR-031a)', asyn
   page,
 }) => {
   const viewport = page.viewportSize()!;
+  // The keypad's own floor, read from its token — see us3-pin-keypad for why
+  // this is not written as a literal any more (Ruling C).
+  const floor = await page.evaluate(() =>
+    parseFloat(
+      getComputedStyle(document.documentElement).getPropertyValue('--size-touch-key'),
+    ),
+  );
 
   const assertReachable = async () => {
     const boxes = await page
@@ -216,7 +223,7 @@ test('the keypad is reachable without scrolling, in every state (FR-031a)', asyn
       expect(box.left).toBeGreaterThanOrEqual(0);
       expect(box.right).toBeLessThanOrEqual(viewport.width + 1);
       // Every key clears the touch floor on its short side.
-      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(60);
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(floor);
     }
   };
 
@@ -236,29 +243,51 @@ test('00 appends two zeros and back removes one digit', async ({ page }) => {
   await expect(page.locator('[data-figure="received"]')).toContainText('120');
 });
 
-test('the change due equals the order total when nothing has been received', async ({
+test('an untouched order has nothing to give back (the exact payment default)', async ({
+  page,
+}) => {
+  /*
+   * WHAT THIS ASSERTS REVERSED, DELIBERATELY (FR-032, SC-010).
+   *
+   * It used to require the change window to read `−total` and mark itself
+   * underpaid the moment a line went on the order, because an untouched
+   * received field meant zero received.
+   *
+   * The received amount now DEFAULTS to the order total. The overwhelmingly
+   * common case at this counter is the exact amount, or the cashier making the
+   * change themselves, and making that case cost four keypresses made the till
+   * slower than the paper it replaced. So an untouched order is not an
+   * underpayment — it is a sale waiting for one press.
+   *
+   * The underpaid TREATMENT is not weakened and is asserted where it now
+   * belongs: below, on cash that is actually short.
+   */
+  const item = grills[0]!;
+  await page.locator(`[data-item="${item.id}"]`).click();
+
+  const window = page.locator('[data-region="change-window"]');
+  await expect(window).toHaveAttribute('data-underpaid', 'false');
+  await expect(page.locator('[data-figure="change"]')).toContainText(pounds(0));
+  await expect(page.locator('[data-figure="received"]')).toContainText(
+    pounds(item.priceMinor),
+  );
+});
+
+test('cash that is actually short still lights the window (FR-030)', async ({
   page,
 }) => {
   const item = grills[0]!;
   await page.locator(`[data-item="${item.id}"]`).click();
-  // received is 0, so change is -total: an underpayment.
+
+  // One pound — the first key replaces the default rather than appending.
+  await openKeypad(page);
+  await page.locator('[data-key="1"]').click();
+
   await expect(page.locator('[data-region="change-window"]')).toHaveAttribute(
     'data-underpaid',
     'true',
   );
   await expect(page.locator('[data-figure="change"]')).toContainText(
-    /*
-     * T151 — no fixture discount any more.
-     *
-     * Feature 001 seeded a display-only 200 on every order, so this expected
-     * `price − 200`. Story 5 made the discount real (entered, resolved,
-     * authorized), and a fixture discount silently applied to every genuine
-     * sale would have been a financial defect rather than a placeholder — so
-     * `initialOrderState.discount` is now `null` and an untouched order has
-     * none.
-     *
-     * The change due on an untouched order is therefore the whole price.
-     */
-    pounds(item.priceMinor),
+    pounds(item.priceMinor - 1),
   );
 });

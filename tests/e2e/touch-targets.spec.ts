@@ -7,10 +7,28 @@ import { openKeypad, openTill } from './helpers/seed';
 /*
  * T071 — the touch floors, measured (FR-006, FR-031a, SC-008).
  *
- * Constitution Principle XI: the 44px web guideline is insufficient for this
- * screen. These are people working fast, standing up, sometimes with wet hands,
- * on a resistive panel — a target that is technically tappable and practically
- * missed costs an order.
+ * Constitution Principle XI held that the 44px web guideline is insufficient
+ * for this screen: people working fast, standing up, sometimes with wet hands,
+ * on a resistive panel.
+ *
+ * **Ruling C narrows where that applies** (`design-plan-003.md`, 2026-08-21).
+ * The reference is now the standard where the two disagree, and the reference's
+ * own controls are far smaller than XI's floors. What survives the override is
+ * a distinction the old rule did not make: between a control that COMMITS
+ * something and a control that NUDGES something already on screen.
+ *
+ *   - An action, a method, a keypad key — still held to their floors. A
+ *     mis-tapped keypad digit is a wrong amount of money taken and it looks
+ *     exactly like a right one.
+ *   - A stepper's `+`/`−`, an order line's delete, the band's scroll arrows —
+ *     held to `--size-touch-step` instead. These sit beside the thing they
+ *     change, their effect is visible the instant it happens, and a mis-tap is
+ *     undone by the key next to the one you hit. The reference draws them as
+ *     marks, and holding them to the action floor is what forced a 264px card.
+ *
+ * The exempt controls are identified by `data-glyph="ruling-a"`, the same
+ * marker `text-labels.spec.ts` reads — one attribute, one meaning, checked in
+ * two places rather than two lists that can drift apart.
  *
  * Every floor is read from its token rather than written as a number here, so
  * raising a floor in theme.css tightens this test automatically instead of
@@ -25,6 +43,8 @@ async function floors(page: Page) {
       card: px('--size-touch-card'),
       action: px('--size-touch-action'),
       key: px('--size-touch-key'),
+      // Ruling C — the reference's small glyph marks answer to their own floor.
+      step: px('--size-touch-step'),
     };
   });
 }
@@ -35,6 +55,7 @@ async function boxes(page: Page, selector: string) {
     els.map((el) => {
       const r = el.getBoundingClientRect();
       return {
+        glyph: el.getAttribute('data-glyph') === 'ruling-a',
         label:
           el.getAttribute('data-item') ??
           el.getAttribute('data-key') ??
@@ -96,11 +117,9 @@ test('every primary action clears the action floor', async ({ page }) => {
   const item = catalogItems.find((i) => i.categoryId === 'grills')!;
   await page.locator(`[data-item="${item.id}"]`).click();
 
-  for (const selector of [
-    '[data-control="increment"]',
-    '[data-control="decrement"]',
-    '[data-method]',
-  ]) {
+  const { step } = await floors(page);
+
+  for (const selector of ['[data-method]']) {
     const found = await boxes(page, selector);
     expect(found.length, `${selector} matched nothing`).toBeGreaterThan(0);
     for (const b of found) {
@@ -108,24 +127,34 @@ test('every primary action clears the action floor', async ({ page }) => {
         b.height,
         `control "${b.label}" (${selector}) is ${b.height}px tall`,
       ).toBeGreaterThanOrEqual(action);
-      /*
-       * Width is held to the web guideline, not to the action floor.
-       *
-       * Constitution Principle XI and SC-008 both state the strict bar as a
-       * HEIGHT — "primary action buttons: minimum 60px height" — and the
-       * quantity controls are word-labelled (أقل / أكثر), so pinning them
-       * square would size the button to the touch token rather than to the
-       * word. In a 460px order-panel row holding a name, a unit price, two
-       * buttons, a quantity and a line total, that cost the item name a third
-       * of its width and truncated the one string the cashier actually reads.
-       *
-       * So: the strict floor applies on the axis the constitution names, and
-       * the other axis still clears 44px, below which a target is genuinely
-       * hard to hit.
-       */
-      expect(b.width, `control "${b.label}" is ${b.width}px wide`).toBeGreaterThanOrEqual(
-        44,
-      );
+    }
+  }
+
+  /*
+   * The quantity controls, at the step floor rather than the action floor
+   * (Ruling C). They are the most-pressed controls in a shift, and they are
+   * SQUARE — the reference draws them as round marks, and a mark is the same
+   * size on both axes. Asserting both axes is what stops a future change from
+   * quietly stretching one of them back into a button.
+   */
+  for (const selector of ['[data-control="increment"]', '[data-control="decrement"]']) {
+    const found = await boxes(page, selector);
+    expect(found.length, `${selector} matched nothing`).toBeGreaterThan(0);
+    for (const b of found) {
+      expect(
+        b.glyph,
+        `control "${b.label}" is not marked as a Ruling A glyph control, so it ` +
+          `is claiming the step floor without claiming the label obligation ` +
+          `that comes with it`,
+      ).toBe(true);
+      expect(
+        b.height,
+        `control "${b.label}" (${selector}) is ${b.height}px tall`,
+      ).toBeGreaterThanOrEqual(step);
+      expect(
+        b.width,
+        `control "${b.label}" (${selector}) is ${b.width}px wide`,
+      ).toBeGreaterThanOrEqual(step);
     }
   }
 });
@@ -175,20 +204,30 @@ test('every category tab is a chip-sized target in the band', async ({ page }) =
   }
 });
 
-test('no interactive element anywhere falls below the action floor', async ({ page }) => {
-  // The catch-all. A control added later without a size — the failure mode the
-  // three specific tests above cannot see.
-  const { action } = await floors(page);
+test('no interactive element anywhere falls below its floor', async ({ page }) => {
+  /*
+   * The catch-all. A control added later without a size — the failure mode the
+   * specific tests above cannot see.
+   *
+   * TWO floors now, chosen per control by the `data-glyph` marker rather than
+   * one floor for everything (Ruling C). The marker is not a way to opt out of
+   * being measured: an exempt control is still measured, against
+   * `--size-touch-step`, and `text-labels.spec.ts` separately requires it to
+   * carry an `aria-label`. What it opts out of is being a BUTTON when the
+   * reference draws a mark.
+   */
+  const { action, step } = await floors(page);
   const item = catalogItems.find((i) => i.categoryId === 'grills')!;
   await page.locator(`[data-item="${item.id}"]`).click();
 
   const small = await page.locator('button').evaluateAll(
-    (els, floor) =>
+    (els, floors) =>
       els
         .map((el) => {
           const r = el.getBoundingClientRect();
           return {
             label: (el.textContent ?? '').trim().slice(0, 24),
+            glyph: el.getAttribute('data-glyph') === 'ruling-a',
             width: r.width,
             height: r.height,
           };
@@ -196,12 +235,13 @@ test('no interactive element anywhere falls below the action floor', async ({ pa
         // Cards below the scroll fold still have real boxes; only genuinely
         // unrendered elements are excluded.
         .filter((b) => b.width > 0 && b.height > 0)
-        .filter((b) => b.height < floor),
-    action,
+        .filter((b) => b.height < (b.glyph ? floors.step : floors.action)),
+    { action, step },
   );
 
   expect(
     small,
-    `controls below the ${action}px floor: ${small.map((s) => s.label).join(', ')}`,
+    `controls below their floor (${action} for an action, ${step} for a ` +
+      `Ruling C glyph mark): ${small.map((s) => s.label).join(', ')}`,
   ).toEqual([]);
 });

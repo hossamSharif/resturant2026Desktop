@@ -33,8 +33,26 @@ test('every tab is tappable and clears the touch floor (FR-006, FR-016a)', async
     .locator('[data-region="rail"] [data-tab]')
     .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
 
+  /*
+   * Read from the register's own token rather than written as 60 here.
+   *
+   * Ruling C brought the till register down to the reference's density, so a
+   * chip is now 56 tall where it was 88 — and a test carrying the old figure
+   * as a literal fails on a band that is behaving exactly as intended, while a
+   * test reading the token tightens automatically if the floor is ever raised
+   * again. That is the difference between asserting the requirement and
+   * asserting last month's value.
+   */
+  const floor = await page.evaluate(() =>
+    parseFloat(
+      getComputedStyle(document.querySelector('[data-register]')!).getPropertyValue(
+        '--register-button-block',
+      ),
+    ),
+  );
+
   for (const box of boxes) {
-    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(60);
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(floor);
   }
 });
 
@@ -100,16 +118,87 @@ test('the rail height is identical at 1366 and 1920 (FR-016a)', async ({ page })
       .trim(),
   );
 
-  expect(token).toBe('88px');
-  expect(Math.round(railHeight)).toBe(88);
+  // The figure is Ruling C's, not feature 001's. What FR-016a actually asks —
+  // that the band is the same height on both terminals — is unchanged, and is
+  // still what the two projects agreeing proves.
+  expect(token).toBe('68px');
+  expect(Math.round(railHeight)).toBe(68);
 });
 
-test('the rail spans the full viewport width (research.md R2)', async ({ page }) => {
-  const { railWidth, viewportWidth } = await page.evaluate(() => ({
-    railWidth: document
-      .querySelector('[data-region="rail"]')!
-      .getBoundingClientRect().width,
-    viewportWidth: document.documentElement.clientWidth,
-  }));
-  expect(Math.round(railWidth)).toBe(Math.round(viewportWidth));
+test('the rail spans the content columns, not the panel (Ruling C)', async ({
+  page,
+}) => {
+  /*
+   * WHAT THIS ASSERTS CHANGED, AND WHY (FR-032, SC-010: updated, never deleted).
+   *
+   * It used to require the band to span the full viewport width, on
+   * research.md R2's measurement that eight tiles inside the content column
+   * come out too narrow and force abbreviated labels. That measurement was
+   * taken at Constitution XI-a's density. Ruling C applies the reference's
+   * density instead, at which the tiles fit — and the band scrolls when they
+   * do not, which R2 had no answer for.
+   *
+   * The reference does not span its menu tabs across its order panel, and the
+   * full-width band was costing the panel the top of its own column: the panel
+   * started below the band, so the line list — the one track in it that flexes
+   * — was barely two rows tall.
+   *
+   * So what is asserted now is the arrangement that replaced it: the band ends
+   * where the order panel begins, and the panel occupies the rest.
+   */
+  const { railStart, railEnd, panelStart, panelEnd, viewportWidth } = await page.evaluate(
+    () => {
+      const rail = document.querySelector('[data-region="rail"]')!.getBoundingClientRect();
+      const panel = document
+        .querySelector('[data-region="panel"]')!
+        .getBoundingClientRect();
+      return {
+        railStart: rail.left,
+        railEnd: rail.right,
+        panelStart: panel.left,
+        panelEnd: panel.right,
+        viewportWidth: document.documentElement.clientWidth,
+      };
+    },
+  );
+
+  // RTL: the panel is pinned to the inline-end edge, which is the LEFT of the
+  // screen, and the band fills everything from the panel's edge to the right.
+  expect(Math.round(panelStart)).toBe(0);
+  expect(Math.round(railStart)).toBe(Math.round(panelEnd));
+  expect(Math.round(railEnd)).toBe(Math.round(viewportWidth));
+
+  // Together they still account for the whole width — the band did not shrink,
+  // it handed its inline-end portion to the panel.
+  expect(Math.round(railEnd - railStart) + Math.round(panelEnd - panelStart)).toBe(
+    Math.round(viewportWidth),
+  );
+});
+
+test('the order panel runs from the header to the bottom (Ruling C)', async ({ page }) => {
+  /*
+   * The structural half of the same change, and the half the cashier actually
+   * feels: the panel gains the band's row, so the line list gains its height.
+   * Without this the rescale alone would still have shown an order of four
+   * items one and a half rows at a time.
+   */
+  const { panelTop, panelBottom, headerBottom, viewportHeight } = await page.evaluate(
+    () => {
+      const panel = document
+        .querySelector('[data-region="panel"]')!
+        .getBoundingClientRect();
+      const header = document
+        .querySelector('[data-region="header"], header')!
+        .getBoundingClientRect();
+      return {
+        panelTop: panel.top,
+        panelBottom: panel.bottom,
+        headerBottom: header.bottom,
+        viewportHeight: document.documentElement.clientHeight,
+      };
+    },
+  );
+
+  expect(Math.round(panelTop)).toBe(Math.round(headerBottom));
+  expect(Math.round(panelBottom)).toBe(Math.round(viewportHeight));
 });

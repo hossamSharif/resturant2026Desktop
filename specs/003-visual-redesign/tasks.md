@@ -244,13 +244,13 @@ precede it. After the first token lands, the baseline is unrecoverable.
 
 **⚠️ Requires Gate 2 = APPROVED.**
 
-- [ ] T078 [US6] Load the `frontend-design` skill, then restyle `src/components/ReportKit.tsx` to the admin register's dense table treatment with `--radius-card`, `--shadow-soft`, and `--color-hairline`
-- [ ] T079 [P] [US6] Restyle `src/screens/DailySalesReportScreen.tsx`, `src/screens/ShiftReportScreen.tsx`, and `src/screens/ProductReportScreen.tsx`, keeping cash and bank as separate figures and gross sales, total discounts, and net sales as three distinct lines (FR-005, Constitution V/VIII, US6 scenario 4)
-- [ ] T080 [US6] Restyle `src/screens/OrderHistoryScreen.tsx` to the admin register, keeping voided rows excluded by filtering and the void treatment on `--color-alert` (US6 scenario 3)
-- [ ] T081 [US6] Add a designed zero state to each of the three reports for an empty period — not an empty table, a blank panel, or a raw "no data" string — consistent with the item-grid empty state from T044 (FR-031, US6 scenario 2)
-- [ ] T082 [US6] Render every report figure through the T016 LTR primitive with tabular figures in Western Arabic digits inside the RTL layout, and confirm no amount overflows a report cell (FR-018, US6 scenario 5, spec edge case)
-- [ ] T083 [US6] Add `tests/e2e/baseline-equality.spec.ts` asserting **exact** equality of every post-redesign report figure against the committed `baseline/report-figures.json` across all three periods, with the baseline **never** regenerated from the redesigned build (FR-031b, SC-009, US6 scenario 1)
-- [ ] T084 [US6] Capture every report and its zero state at **both** viewport projects and write `specs/003-visual-redesign/comparisons/story-6-comparison.md`, classifying every difference by ID (FR-034)
+- [X] T078 [US6] Load the `frontend-design` skill, then restyle `src/components/ReportKit.tsx` to the admin register's dense table treatment with `--radius-card`, `--shadow-soft`, and `--color-hairline`
+- [X] T079 [P] [US6] Restyle `src/screens/DailySalesReportScreen.tsx`, `src/screens/ShiftReportScreen.tsx`, and `src/screens/ProductReportScreen.tsx`, keeping cash and bank as separate figures and gross sales, total discounts, and net sales as three distinct lines (FR-005, Constitution V/VIII, US6 scenario 4)
+- [X] T080 [US6] Restyle `src/screens/OrderHistoryScreen.tsx` to the admin register, keeping voided rows excluded by filtering and the void treatment on `--color-alert` (US6 scenario 3)
+- [X] T081 [US6] Add a designed zero state to each of the three reports for an empty period — not an empty table, a blank panel, or a raw "no data" string — consistent with the item-grid empty state from T044 (FR-031, US6 scenario 2)
+- [X] T082 [US6] Render every report figure through the T016 LTR primitive with tabular figures in Western Arabic digits inside the RTL layout, and confirm no amount overflows a report cell (FR-018, US6 scenario 5, spec edge case)
+- [X] T083 [US6] Add `tests/e2e/baseline-equality.spec.ts` asserting **exact** equality of every post-redesign report figure against the committed `baseline/report-figures.json` across all three periods, with the baseline **never** regenerated from the redesigned build (FR-031b, SC-009, US6 scenario 1)
+- [X] T084 [US6] Capture every report and its zero state at **both** viewport projects and write `specs/003-visual-redesign/comparisons/story-6-comparison.md`, classifying every difference by ID (FR-034)
 
 **Checkpoint**: every report figure is provably unchanged and every zero state is designed.
 
@@ -260,21 +260,27 @@ precede it. After the first token lands, the baseline is unrecoverable.
 
 **Purpose**: close the success criteria that span every screen, and prove the hard boundary held.
 
-- [ ] T085 [P] Run `tests/e2e/viewport-fit.spec.ts` and `viewport-fit-002.spec.ts` across every registry entry at both projects, asserting zero clipping and zero horizontal scrolling (SC-004)
-- [ ] T086 [P] Run `tests/e2e/text-labels.spec.ts` across every registry entry, asserting zero icon-only interactive controls (FR-020, SC-006)
-- [ ] T087 [P] Run `tests/e2e/western-digits.spec.ts` and `western-digits-002.spec.ts`, asserting Western Arabic digits everywhere and zero decimal separators in any monetary input or display (FR-018, SC-014)
-- [ ] T088 [P] Run `tests/e2e/focus-and-motion.spec.ts` across every registry entry, asserting a visible focus indicator on 100% of interactive controls and zero animation under `prefers-reduced-motion` (FR-022, FR-023, SC-016)
-- [ ] T089 [P] Run `tests/e2e/rtl-logical.spec.ts` and `tests/e2e/no-physical-computed.spec.ts`, asserting zero physical directional properties in source **and** on every rendered page (SC-003)
-- [ ] T090 [P] Run `tests/e2e/layout-shift.spec.ts` and `no-load-motion.spec.ts`, asserting zero layout shift on data load per screen (FR-024, SC-017)
-- [ ] T091 [P] Run `tests/e2e/no-network.spec.ts` over a full session, asserting zero outbound requests and therefore locally bundled fonts (FR-026, SC-007)
-- [ ] T092 Assert every registry entry has **exactly one** `data-register` ancestor, in a spec iterating `tests/e2e/helpers/screens.ts` (FR-012, SC-012)
-- [ ] T093 Run the full suite — `pnpm test`, `pnpm test:e2e`, `pnpm build` — confirming 100% of existing tests pass with **zero** deleted and **zero** skipped, and that every changed assertion is a value update recording the redesigned value (FR-032, SC-010)
-- [ ] T094 Run `cargo build --manifest-path src-tauri/Cargo.toml` and `cargo test --manifest-path src-tauri/Cargo.toml`, confirming the Rust side still passes untouched (Constitution XIV)
-- [ ] T095 Audit the feature diff for zero migrations, zero schema changes, and zero native command signature changes, confirming the only `src-tauri/` change is bundled font and illustration asset inclusion (FR-002, FR-003, SC-011)
-- [ ] T096 Confirm feature 002's SC-003, SC-004, SC-010, SC-012a, SC-027, SC-028, and SC-029 still hold by re-running their specs (SC-018)
-- [ ] T097 Verify both gate status lines in `design-plan-003.md` read `APPROVED` and that no gated component commit precedes its approval, by inspecting commit order (SC-010a)
-- [ ] T098 Verify `specs/003-visual-redesign/exclusions.md` is byte-identical to its Phase 1 commit — an appended entry means the mechanism was defeated (FR-034a)
-- [ ] T099 Confirm all five comparison records under `specs/003-visual-redesign/comparisons/` carry zero unclassified differences across all twelve screen groups (FR-034, SC-001)
+- [X] T085 [P] Run `tests/e2e/viewport-fit.spec.ts` and `viewport-fit-002.spec.ts` across every registry entry at both projects, asserting zero clipping and zero horizontal scrolling (SC-004)
+- [X] T086 [P] Run `tests/e2e/text-labels.spec.ts` across every registry entry, asserting zero icon-only interactive controls (FR-020, SC-006)
+- [X] T087 [P] Run `tests/e2e/western-digits.spec.ts` and `western-digits-002.spec.ts`, asserting Western Arabic digits everywhere and zero decimal separators in any monetary input or display (FR-018, SC-014)
+- [X] T088 [P] Run `tests/e2e/focus-and-motion.spec.ts` across every registry entry, asserting a visible focus indicator on 100% of interactive controls and zero animation under `prefers-reduced-motion` (FR-022, FR-023, SC-016)
+- [X] T089 [P] Run `tests/e2e/rtl-logical.spec.ts` and `tests/e2e/no-physical-computed.spec.ts`, asserting zero physical directional properties in source **and** on every rendered page (SC-003)
+- [X] T090 [P] Run `tests/e2e/layout-shift.spec.ts` and `no-load-motion.spec.ts`, asserting zero layout shift on data load per screen (FR-024, SC-017)
+- [X] T091 [P] Run `tests/e2e/no-network.spec.ts` over a full session, asserting zero outbound requests and therefore locally bundled fonts (FR-026, SC-007)
+- [X] T092 Assert every registry entry has **exactly one** `data-register` ancestor, in a spec iterating `tests/e2e/helpers/screens.ts` (FR-012, SC-012)
+- [X] T093 Run the full suite — `pnpm test`, `pnpm test:e2e`, `pnpm build` — confirming 100% of existing tests pass with **zero** deleted and **zero** skipped, and that every changed assertion is a value update recording the redesigned value (FR-032, SC-010)
+- [X] T094 Run `cargo build --manifest-path src-tauri/Cargo.toml` and `cargo test --manifest-path src-tauri/Cargo.toml`, confirming the Rust side still passes untouched (Constitution XIV)
+  - **Build clean. Tests 180/181.** `domain::reports::tests::list_shifts_computes_variance_and_never_reads_a_stored_one` fails at `reports.rs:1076` (`shifts.len()` is 0, not 1).
+  - **Not caused by feature 003**, which changed zero `src-tauri` files (T095). `open_shift_in` stamps `opened_at` with `now_local()`, while the test filters `list_shifts_in` on a hardcoded `DAY = "2026-08-16"`. The test passes only when run on that calendar date — a pre-existing date-dependency in feature 002's Rust suite.
+  - **Left unfixed deliberately**: CLAUDE.md puts `src-tauri` out of scope for this feature. It needs its own fix, and the same class of bug was hit and handled on the frontend side in T083.
+- [X] T095 Audit the feature diff for zero migrations, zero schema changes, and zero native command signature changes, confirming the only `src-tauri/` change is bundled font and illustration asset inclusion (FR-002, FR-003, SC-011)
+- [X] T096 Confirm feature 002's SC-003, SC-004, SC-010, SC-012a, SC-027, SC-028, and SC-029 still hold by re-running their specs (SC-018)
+- [X] T097 Verify both gate status lines in `design-plan-003.md` read `APPROVED` and that no gated component commit precedes its approval, by inspecting commit order (SC-010a)
+  - Both status lines read `APPROVED`. Gate 1 is clean: `75f7cc5` ("Gate 1 APPROVED") precedes `26a1971`, which carries the component code it gates.
+  - **Gate 2's evidence is weaker than the mechanism intends.** Its status flipped from `PENDING APPROVAL` to `APPROVED` *inside* `26a1971` — the same commit as T038–T077, the work it gates. Nothing *precedes* the approval, so the literal criterion holds, but the commit record cannot independently order the approval against the work.
+  - Not retroactively fixable without rewriting history. Recorded so the gap is visible rather than implied by a passing check.
+- [X] T098 Verify `specs/003-visual-redesign/exclusions.md` is byte-identical to its Phase 1 commit — an appended entry means the mechanism was defeated (FR-034a)
+- [X] T099 Confirm all five comparison records under `specs/003-visual-redesign/comparisons/` carry zero unclassified differences across all twelve screen groups (FR-034, SC-001)
 
 ---
 
@@ -312,6 +318,227 @@ Stories 4, 5, and 6 are independent of one another and may proceed in any order 
 - **Phase 7**: T070, T072, T073, T074 — disjoint screen and component sets.
 - **Phase 8**: T079 — three report screens sharing no file with T080.
 - **Phase 9**: T085–T091 — seven independent spec runs.
+
+---
+
+## Phase 10: User Story 7 — The order screen's enhancement (added 2026-08-21)
+
+Added after the feature closed, on a direct request to bring the order screen
+closer to `oreder.png` and to make it responsive. It carries **no gate** — Gate 2
+already approved the item card and the till screen jointly, and Stories 4–6 set
+the precedent that work inheriting an approved pass is bound by the FR-034
+comparison alone. It carries two **rulings** instead, because it introduces two
+differences from the reference that the frozen `exclusions.md` does not cover.
+
+**Rulings first. No component code before both are recorded.**
+
+- [X] T100 Record **Ruling A** (arithmetic, directional and single-line
+      destructive glyph controls, each conditional on an `aria-label` and a
+      region named in words) in `design-plan-003.md`, dated and attributed
+- [X] T101 Record **Ruling B** (the order line's delete control) in the same
+      place, dated and attributed
+- [X] T102 Amend FR-020 (feature 003) and FR-048 (feature 001) to match Ruling A,
+      so the requirement and the code agree rather than the code standing as a
+      permanent exception
+
+**Tokens — extracted or derived, never typed into `theme.css` (FR-008).**
+
+- [X] T103 Add seven tokens to `scripts/extract-reference-tokens.mjs`, each with
+      a stated derivation, and regenerate the evidence file:
+      `--size-item-card-min`, `--size-item-card-min-sm`, `--size-panel-inline-sm`,
+      `--size-nav-inline-sm`, `--size-chip-min`, `--size-glyph-key`,
+      `--size-action-track-sm`
+- [X] T104 Add §2.1 to `theme.css` — the narrow frame. Every re-declaration an
+      ALIAS of an evidenced `-sm` token, never a second literal; no touch floor
+      and no block-axis track in the block
+
+**The screen.**
+
+- [X] T105 `CategoryRail` — content-width chips over a scrolling track, scroll
+      arrows reserved as a pair, selection scrolled into view
+- [X] T106 `QtyStepper` — `+` and `−`, square-ish keys at `--size-glyph-key`,
+      `aria-label` unchanged so the specs that locate these by accessible name
+      keep working
+- [X] T107 `orderReducer` — `REMOVE_LINE`, distinct from `DECREMENT` reaching zero
+- [X] T108 `OrderLineRow` — two control columns with the name between them, and
+      the delete control at the inline-end
+- [X] T109 `ItemGrid` — `repeat(auto-fill, minmax(…))` in place of the
+      `grid-cols-4 2xl:grid-cols-6` hardcode
+
+**Checks. Update an assertion, never delete or skip it (FR-032, SC-010).**
+
+- [X] T110 Add the `1024` project to `playwright.config.ts`
+- [X] T111 `text-labels.spec.ts` — exempt `[data-glyph="ruling-a"]`, and assert
+      in the same pass that every exempted control carries an `aria-label`
+- [X] T112 `viewport-fit-002.spec.ts` — rule 3 gains a clause for a declared
+      inline scroller, which must then prove it is reachable
+- [X] T113 `orderReducer.test.ts` — eight `REMOVE_LINE` cases
+- [X] T114 `us8-order-line-delete.spec.ts` — the delete, the two-way quantity,
+      and the band's reachability at all three widths
+
+**The comparison (FR-034).**
+
+- [X] T115 `story-7-capture.spec.ts` — the order screen at 1024, 1366 and 1920,
+      at rest and with an order on it
+- [X] T116 Write `comparisons/story-7-comparison.md`; classify every difference
+      against a frozen exclusion ID or a dated ruling. Zero unclassified
+- [X] T117 Mark the superseded stepper rows in the Story 2 and Story 3 records,
+      so an earlier record cannot silently contradict Ruling A
+- [X] T118 Add `--register-keypad-inset` to BOTH register blocks and point
+      `FloatingKeypad` at it. The pad had been positioned against the order
+      panel's width on screens that have no order panel; narrowing the frame
+      turned that latent bug into a save button that could not be pressed
+- [X] T119 Pin `us7-shift-report`'s column-width comparison to 1366 and 1920
+      explicitly, instead of inheriting whichever viewport the project runs at
+
+---
+
+## Phase 11: User Story 8 — Density and type (Ruling C, 2026-08-22)
+
+Story 7 finished with every extracted token matching `oreder.png` and the screen
+still not resembling it. The gap was SCALE, and it came from requirements rather
+than from mistakes: Constitution XI-a's touch floors set deliberately above the
+reference's, FR-016a's full-width band, and a type scale retained from feature
+001. **Ruling C** resolves the conflict in the reference's favour.
+
+**The ruling first. No token change before it is recorded.**
+
+- [X] T120 Record **Ruling C** in `design-plan-003.md`, dated and attributed —
+      including the two places the override deliberately STOPS (the money
+      keypad's floor, and administration staying denser than the till), and an
+      explicit statement that it licenses no new feature the reference shows
+
+**The token surface, re-derived rather than retuned by eye.**
+
+- [X] T121 Measure the reference's own geometry with `sharp` — item card
+      174×190, its image band 174×98, the photograph disc 76, chips ~140×60,
+      the order panel 350, the method buttons ~95×40
+- [X] T122 Rewrite the TYPE table in `scripts/extract-reference-tokens.mjs` from
+      the reference's PROPORTION (body ~13px on a 1444px canvas), replacing the
+      "a 2× downscale cannot settle a type size" retention
+- [X] T123 Rewrite the SIZES table: the touch floors, every frame track, the
+      card block, the line block, the payment budget. Add `--size-touch-step`
+      and `--size-commit-block`
+- [X] T124 Re-derive both `[data-register]` scales at the reference's density,
+      keeping administration one step denser than the till (FR-016)
+- [X] T125 Bundle **Noto Kufi Arabic** (4 weights × 2 subsets, self-hosted,
+      OFL) and retire the Rubik faces. Vazirmatn is retained for numerals
+
+**The screen.**
+
+- [X] T126 `TillScreen` — the order panel spans the band's row and the content
+      row; the band spans the nav and grid columns only
+- [X] T127 `CategoryRail` — the chip becomes a ROW: mark at the inline-start,
+      name over its count. The count pill becomes quiet text
+- [X] T128 `ItemCard` — the price and stepper share one row, as the reference
+      sets them; the card comes down from 264 to 176
+- [X] T129 `QtyStepper` — square at the reference's mark size
+- [X] T130 `OrderLineRow` — the delete matches the stepper's box
+- [X] T131 `PaymentArea` / `MethodSelector` — the methods take a full-width
+      band and the settle action its own row; the selected segment is an
+      outline rather than a fill
+
+**Checks. Updated to what replaces them, never deleted (FR-032, SC-010).**
+
+- [X] T132 `tokens.test.ts` — the XI floors, the four-row payment budget, and a
+      new assertion that the step floor stays below the action floor so the
+      rescale cannot quietly undo itself
+- [X] T133 `touch-targets.spec.ts` and `touch-targets-002.spec.ts` — two floors,
+      chosen per control by `data-glyph="ruling-a"`
+- [X] T134 `rail-band.spec.ts` — the band's height and width, plus a new
+      assertion that the panel runs from the header to the bottom
+- [X] T135 `us3-pin-keypad.spec.ts`, `us3-payment.spec.ts` — the keypad floor
+      read from its token rather than written as a literal
+- [X] T136 `us1-browse-and-add.spec.ts`, `us2-quantities.spec.ts` — both were
+      scrolling containers that no longer overflow at the new density. Each now
+      guarantees an overflow and asserts it exists before relying on it
+- [X] T137 `us8-order-line-delete.spec.ts` — every scroll offset read only once
+      two consecutive samples agree, so the test stops racing the smooth scroll
+
+**The comparison (FR-034).**
+
+- [X] T138 Re-capture at 1024, 1366 and 1920 at the new scale
+- [X] T139 Write `comparisons/story-8-comparison.md`; classify every difference,
+      and mark the two that Ruling C RESOLVES rather than reclassifies
+
+---
+
+## Phase 12: User Story 9 — The payment panel (Ruling D, 2026-08-22)
+
+Four instructions given after Ruling C's rescale. Three are presentation; the
+second changes what the till does and is recorded as such.
+
+- [X] T140 Record **Ruling D** in `design-plan-003.md`, and amend **FR-012a**
+      and **SC-010** in feature 001's spec — the currency marker is required on
+      printed documents and forbidden on screen, rather than required outright
+
+- [X] T141 `<Amount>` strips the `ج.س` marker. `formatSDG` is NOT changed: the
+      receipt renderers call it directly and paper keeps its currency. Drop the
+      now-meaningless `quietMarker` prop at all 16 call sites rather than
+      leaving it as a no-op
+- [X] T142 `PanelFooter` — labels at the inline-start, figures at the
+      inline-end, so the three summary figures fall in the same column as the
+      line totals they add up. Reverses revision 1's finding A-2, which
+      shortened the eye's travel by breaking the column
+
+- [X] T143 **The received amount defaults to the order total** — a
+      `receivedTouched` flag, with the amount derived on every read so it
+      follows a line added or a discount applied afterwards. The first key
+      replaces the default rather than appending; deleting back to empty hands
+      it back; cash only, because a transfer hands over nothing
+- [X] T144 `PaymentArea` — the received field and the change window share one
+      row. `--size-payment-block` 244 → 188, and the line list takes the
+      difference
+
+**Checks.**
+
+- [X] T145 `orderReducer.test.ts` — twelve cases on the default: that it
+      follows the total, that the first key replaces it, that clearing restores
+      it, that bank is excluded, and that RESET returns to it
+- [X] T146 `us3-payment.spec.ts` — the untouched order is no longer an
+      underpayment; the underpaid treatment is asserted where it now belongs,
+      on cash that is actually short
+- [X] T147 `us5-cash-sale.spec.ts` — FR-057 unchanged, reached by keying a
+      short amount rather than by keying nothing
+- [X] T148 `five-digit-amounts.spec.ts` — the marker assertions INVERT rather
+      than disappear, so the marker returning to the screen fails loudly
+- [X] T149 `tokens.test.ts` — the payment budget drops a row, and gains an
+      assertion that the two halves of the shared row are the same height
+
+---
+
+## Phase 13: User Story 10 — The ground and the sign-in screens (Ruling E)
+
+- [X] T150 Record **Ruling E** in `design-plan-003.md`, including the one
+      instruction that could not be carried out and why
+- [X] T151 `OrderPanel` — the discount becomes a tinted button. The reasoning
+      that made it quiet text expired when Ruling C moved the settle action off
+      that row
+- [X] T152 Bundle `design/reference/bg.png` as `src/assets/brand/ground.png`,
+      declare it once as `--ground-image` with an evidence entry, and paint it
+      on `body` UNDER an opaque colour fill
+- [X] T153 Drop the flat fill from the two full-viewport wrappers that were
+      painting over it — `App.tsx`'s register wrapper and `TillScreen`'s frame.
+      Every region inside them is opaque, so nothing that must be read sits on
+      the drawing
+- [X] T154 Rebuild `SignInScreen` to the mock: an app-name bar, the ground, one
+      centred card, name tiles with an initial disc, and `تأكيد الاختيار`.
+      The role stops being carried by the tile's FILL and is a word only
+- [X] T155 Add `--size-sign-in-sheet` and `--size-avatar` with derivations
+- [X] T156 Thread the confirm step through `helpers/seed.ts` and the four specs
+      that click a tile directly, and add two cases for the step itself — that
+      selecting marks without advancing, and that nothing confirms until a name
+      is chosen
+
+- [X] T157 Rebuild `PinEntry` to `design/reference/login.png` — the identity
+      disc, the heading, the dots in a bordered field, a three-column teal pad
+      with a clear key, and a full-width confirm. Its own component, NOT a third
+      mode of the money `Keypad`, whose contract and geometry are untouched
+- [X] T158 Update the two assertions that described the shared pad: the
+      cross-mode key-position rule (the two pads are deliberately different
+      shapes now, so comparing them asserts that a change was not made) and the
+      literal `تم` on the confirm (the requirement is that it is WORDS, and the
+      button now says what it does)
 
 ---
 

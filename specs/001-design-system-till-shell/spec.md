@@ -115,7 +115,7 @@ A developer starts the next screen. They reach for the token system, find the pa
 
 - **Item with no image**: roughly one third of the fixture set has no image. The fallback tile is a designed first-class state, not a degradation.
 - **Long item name**: a name long enough to wrap to two lines must wrap cleanly without changing card height relative to its neighbours; a name longer still must truncate with a clear visual signal rather than overflowing or pushing the grid.
-- **Five-digit amounts**: totals and change-due amounts of five digits must not widen the panel or truncate — measured on the full rendered string including the thousands separator and the `ج.س` marker, not on the digits alone.
+- **Five-digit amounts**: totals and change-due amounts of five digits must not widen the panel or truncate — measured on the full rendered string including the thousands separator, not on the digits alone. *(Ruling D removed the `ج.س` marker from the screen; it remains on printed documents.)*
 - **Negative change (underpayment)**: received less than total must read distinctly from a positive change amount.
 - **Category imbalance**: one fixture category has three items and one has more than twenty. The grid must look deliberate in both cases — the three-item category must not look broken, and the twenty-plus category must scroll without disturbing anything outside the grid.
 - **Empty order**: the summary panel's empty state must occupy the same footprint as a populated panel, leaving every control in place.
@@ -145,7 +145,7 @@ A developer starts the next screen. They reach for the token system, find the pa
 - **FR-010**: The till screen MUST lay out right-to-left, with direction set at the document root.
 - **FR-011**: Directional styling MUST use logical properties (inline-start / inline-end) exclusively. Physical left/right properties are a defect.
 - **FR-012**: Numerals, currency amounts, and reference numbers MUST render left-to-right within the right-to-left layout, using the Western Arabic digit forms fixed by FR-005a.
-- **FR-012a**: Money MUST be displayed as whole Sudanese Pounds with a comma thousands separator and the short Arabic currency marker `ج.س` — for example `12,500 ج.س`. Minor units MUST NOT be displayed, and no amount may render a decimal fraction. Formatting MUST happen only at the presentation boundary; the integer minor-unit value is what is held and calculated on, per Constitution Principle II.
+- **FR-012a**: Money MUST be displayed as whole Sudanese Pounds with a comma thousands separator. **Amended 2026-08-22 by Ruling D** in `specs/003-visual-redesign/design-plan-003.md`: the short Arabic currency marker `ج.س` is required on PRINTED DOCUMENTS and MUST NOT be rendered on screen. `formatSDG` still emits it and the receipt renderers still call it directly; `<Amount>`, the only component that renders money on screen, strips it. A receipt leaves the building and has to name its currency to somebody who may be holding several; a till screen where every figure is money in one currency, read by one person who knows it, does not. Minor units MUST NOT be displayed, and no amount may render a decimal fraction. Formatting MUST happen only at the presentation boundary; the integer minor-unit value is what is held and calculated on, per Constitution Principle II.
 - **FR-013**: The layout MUST hold without clipping or horizontal scrolling at 1366×768 and at 1920×1080.
 - **FR-014**: The order summary panel MUST be pinned to the inline-end side at a fixed width that does not change with content.
 - **FR-015**: No control may change position as the order grows, empties, or refills. Position stability is a hard requirement, not a preference.
@@ -206,7 +206,7 @@ These derive directly from `design-brief.md` and are binding on equal terms with
 - **FR-045**: A single signature element MUST be identified and MUST live in either the item grid or the payment area. Signature treatment MUST NOT be scattered across the screen.
 - **FR-046**: The payment area MUST read as a different register from the rest of the screen — quieter, larger, unmistakable.
 - **FR-047**: Motion is permitted only where it confirms an action, such as an item landing in the order panel. Ambient motion and any motion on load are defects.
-- **FR-048**: No control may rely on an icon alone. Every interactive element MUST carry a text label, because nothing may require prior knowledge of the software.
+- **FR-048**: No control may rely on an icon alone. Every interactive element MUST carry a text label, because nothing may require prior knowledge of the software. **Amended 2026-08-21 by Ruling A** in `specs/003-visual-redesign/design-plan-003.md`: arithmetic (`+`/`−`), directional (scroll) and single-order-line destructive controls are exempt from the visible-label requirement, provided each carries an `aria-label` and sits inside a region named in words. Arithmetic is not prior knowledge of this software.
 - **FR-049**: All text MUST remain legible at arm's length, viewed at an angle, under fluorescent light, on a low-contrast panel.
 - **FR-050**: Copy MUST be Arabic, plain, and active, naming things as restaurant staff name them rather than as the data model does. A control states what happens when it is pressed, and any resulting confirmation uses the same word.
 
@@ -234,7 +234,7 @@ These are fixture shapes for this feature only. No database, no persistence — 
 - **SC-007**: Every item card is legible and tappable with no image present — verified against the roughly one third of fixture items that have none.
 - **SC-008**: Item cards meet the 90px minimum on the shorter side and primary action buttons meet the 60px minimum height.
 - **SC-009**: The grid remains visually deliberate in both the three-item category and the twenty-plus-item category, with no empty-looking or broken layout in either.
-- **SC-010**: Five-digit totals and five-digit change-due amounts display in full — separator and `ج.س` marker included — without truncation and without changing the panel width.
+- **SC-010**: Five-digit totals and five-digit change-due amounts display in full — separator included — without truncation and without changing the panel width. *(Amended 2026-08-22 by Ruling D: the `ج.س` marker is no longer rendered on screen, so it is no longer part of the measured string.)*
 - **SC-011**: Every interactive element shows visible keyboard focus, and the screen is fully functional with animation suppressed under `prefers-reduced-motion`.
 - **SC-012**: A written critique of the captured screenshots against the design brief exists and is recorded before the feature is marked complete.
 - **SC-013**: An agreed first-pass design plan exists covering all four brief deliverables — palette, type, layout wireframes at both resolutions, and the named signature element — together with its written genericness critique and the stated revisions.

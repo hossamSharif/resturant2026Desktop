@@ -61,43 +61,18 @@ function daysAgo(count: number): Date {
   return date;
 }
 
-const WEEKDAYS = [
-  'الأحد',
-  'الاثنين',
-  'الثلاثاء',
-  'الأربعاء',
-  'الخميس',
-  'الجمعة',
-  'السبت',
-];
-
-const MONTHS = [
-  'يناير',
-  'فبراير',
-  'مارس',
-  'أبريل',
-  'مايو',
-  'يونيو',
-  'يوليو',
-  'أغسطس',
-  'سبتمبر',
-  'أكتوبر',
-  'نوفمبر',
-  'ديسمبر',
-];
-
-/**
- * `الأحد 16 أغسطس` — the words a person uses for a day.
- *
- * Written out rather than taken from `Intl.DateTimeFormat`, which would render
- * the numerals in Eastern Arabic digits on an Arabic locale. FR-095 requires
- * Western digits everywhere, and a formatter that decides that for us is a
- * second source of truth for it.
+/*
+ * `describeDay` moved to `src/lib/day.ts` (T083) and is re-exported here, so
+ * every existing call site and import path is untouched. It is a pure string
+ * function and the report baseline spec has to call it from Node; a component
+ * module is not reachable from there, and a copy of the weekday and month lists
+ * in the spec would have been a second source of truth for the strings it
+ * exists to compare.
  */
-export function describeDay(iso: string): string {
-  const date = new Date(`${iso}T12:00:00`);
-  return `${WEEKDAYS[date.getDay()]} ${date.getDate()} ${MONTHS[date.getMonth()]}`;
-}
+import { describeDay } from '../lib/day';
+
+export { describeDay };
+
 
 export function todayRange(): DateRange {
   const day = localDate(daysAgo(0));

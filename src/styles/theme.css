@@ -73,71 +73,71 @@
  * for Arabic and Latin alike.
  */
 @font-face {
-  font-family: "Rubik";
+  font-family: "Noto Kufi Arabic";
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url("../assets/fonts/rubik/rubik-arabic-400-normal.woff2") format("woff2");
+  src: url("../assets/fonts/noto-kufi-arabic/noto-kufi-arabic-arabic-400-normal.woff2") format("woff2");
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1,
     U+08E3-08FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
 }
 @font-face {
-  font-family: "Rubik";
+  font-family: "Noto Kufi Arabic";
   font-style: normal;
   font-weight: 400;
   font-display: block;
-  src: url("../assets/fonts/rubik/rubik-latin-400-normal.woff2") format("woff2");
+  src: url("../assets/fonts/noto-kufi-arabic/noto-kufi-arabic-latin-400-normal.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+2000-206F, U+2212;
 }
 @font-face {
-  font-family: "Rubik";
+  font-family: "Noto Kufi Arabic";
   font-style: normal;
   font-weight: 500;
   font-display: block;
-  src: url("../assets/fonts/rubik/rubik-arabic-500-normal.woff2") format("woff2");
+  src: url("../assets/fonts/noto-kufi-arabic/noto-kufi-arabic-arabic-500-normal.woff2") format("woff2");
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1,
     U+08E3-08FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
 }
 @font-face {
-  font-family: "Rubik";
+  font-family: "Noto Kufi Arabic";
   font-style: normal;
   font-weight: 500;
   font-display: block;
-  src: url("../assets/fonts/rubik/rubik-latin-500-normal.woff2") format("woff2");
+  src: url("../assets/fonts/noto-kufi-arabic/noto-kufi-arabic-latin-500-normal.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+2000-206F, U+2212;
 }
 @font-face {
-  font-family: "Rubik";
+  font-family: "Noto Kufi Arabic";
   font-style: normal;
   font-weight: 600;
   font-display: block;
-  src: url("../assets/fonts/rubik/rubik-arabic-600-normal.woff2") format("woff2");
+  src: url("../assets/fonts/noto-kufi-arabic/noto-kufi-arabic-arabic-600-normal.woff2") format("woff2");
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1,
     U+08E3-08FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
 }
 @font-face {
-  font-family: "Rubik";
+  font-family: "Noto Kufi Arabic";
   font-style: normal;
   font-weight: 600;
   font-display: block;
-  src: url("../assets/fonts/rubik/rubik-latin-600-normal.woff2") format("woff2");
+  src: url("../assets/fonts/noto-kufi-arabic/noto-kufi-arabic-latin-600-normal.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+2000-206F, U+2212;
 }
 @font-face {
-  font-family: "Rubik";
+  font-family: "Noto Kufi Arabic";
   font-style: normal;
   font-weight: 700;
   font-display: block;
-  src: url("../assets/fonts/rubik/rubik-arabic-700-normal.woff2") format("woff2");
+  src: url("../assets/fonts/noto-kufi-arabic/noto-kufi-arabic-arabic-700-normal.woff2") format("woff2");
   unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1,
     U+08E3-08FF, U+200C-200E, U+2010-2011, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC;
 }
 @font-face {
-  font-family: "Rubik";
+  font-family: "Noto Kufi Arabic";
   font-style: normal;
   font-weight: 700;
   font-display: block;
-  src: url("../assets/fonts/rubik/rubik-latin-700-normal.woff2") format("woff2");
+  src: url("../assets/fonts/noto-kufi-arabic/noto-kufi-arabic-latin-700-normal.woff2") format("woff2");
   unicode-range: U+0000-00FF, U+2000-206F, U+2212;
 }
 
@@ -372,41 +372,41 @@
    * against it. Retuning it to chase a number the reference cannot supply would
    * re-open three settled requirements.
    * ======================================================================*/
-  --font-display: "Rubik", sans-serif;
-  --font-body: "Rubik", sans-serif;
+  --font-display: "Noto Kufi Arabic", sans-serif;
+  --font-body: "Noto Kufi Arabic", sans-serif;
   --font-numeric: "Vazirmatn", sans-serif;
 
-  --text-tab: 20px;
-  --text-tab--line-height: 1.2;
-  --text-tab-count: 14px;
+  --text-tab: 13px;
+  --text-tab--line-height: 1.25;
+  --text-tab-count: 11px;
   --text-tab-count--line-height: 1;
-  --text-card-name: 21px;
+  --text-card-name: 14px;
   --text-card-name--line-height: 1.3;
-  --text-card-price: 19px;
+  --text-card-price: 15px;
   --text-card-price--line-height: 1.2;
-  --text-line: 18px;
-  --text-line--line-height: 1.45;
-  --text-line-amount: 19px;
+  --text-line: 13px;
+  --text-line--line-height: 1.4;
+  --text-line-amount: 14px;
   --text-line-amount--line-height: 1.2;
-  --text-footer-label: 15px;
+  --text-footer-label: 12px;
   --text-footer-label--line-height: 1.4;
-  --text-footer-amount: 21px;
+  --text-footer-amount: 14px;
   --text-footer-amount--line-height: 1.2;
-  --text-total: 32px;
-  --text-total--line-height: 1.15;
-  --text-received: 28px;
+  --text-total: 19px;
+  --text-total--line-height: 1.2;
+  --text-received: 18px;
   --text-received--line-height: 1.2;
-  --text-nav: 14px;
-  --text-nav--line-height: 1.2;
-  --text-brand: 20px;
+  --text-nav: 11px;
+  --text-nav--line-height: 1.25;
+  --text-brand: 15px;
   --text-brand--line-height: 1.2;
 
   /* The change due. FR-028 / SC-015: strictly the largest text in the payment
    * area, by construction, and asserted by a computed-font-size test because a
    * CSS mistake would break it silently. */
-  --text-change: 52px;
-  --text-change--line-height: 1.05;
-  --text-key: 28px;
+  --text-change: 28px;
+  --text-change--line-height: 1.1;
+  --text-key: 18px;
   --text-key--line-height: 1;
 
   /* ========================================================================
@@ -449,21 +449,42 @@
    * 1920x1080: 64 header + 88 band + 928 content  = 1080  ✓
    *            80 nav + 1380 grid + 460 panel     = 1920  ✓
    * ======================================================================*/
-  --size-touch-card: 90px;
-  --size-touch-action: 60px;
-  --size-touch-key: 62px;
+  --size-touch-card: 70px;
+  --size-touch-action: 40px;
+  --size-touch-key: 56px;
+  /*
+   * The floor for the glyph controls the reference draws small — the stepper's
+   * `+` and `−`, the order line's delete, the category band's scroll arrows.
+   *
+   * Held apart from `--size-touch-action` because they are a different kind of
+   * control: an action commits something and wants the weight, a stepper nudges
+   * a number already on screen and the reference draws it as a quiet mark
+   * beside the price. Holding these to the action floor is most of what made
+   * the card read as a different design (Ruling C).
+   */
+  --size-touch-step: 26px;
 
   --size-header-block: 64px;
-  --size-nav-inline: 80px;
-  --size-rail-block: 88px;
-  --size-panel-inline: 460px;
-  --size-panel-footer-block: 108px;
-  --size-payment-block: 272px;
+  --size-nav-inline: 72px;
+  --size-rail-block: 68px;
+  --size-panel-inline: 360px;
+  /* Re-pointed onto the two tracks above below 1280. See §2.1. */
+  --size-nav-inline-sm: 60px;
+  --size-panel-inline-sm: 320px;
+  --size-panel-footer-block: 84px;
+  --size-payment-block: 188px;
 
-  --size-change-window-block: 100px;
-  --size-received-block: 68px;
-  --size-method-block: 64px;
-  --size-panel-title-block: 60px;
+  --size-change-window-block: 64px;
+  --size-received-block: 48px;
+  --size-method-block: 40px;
+  /*
+   * The settle action, on its own full-width row as the reference sets its
+   * `Place Order`. It used to take a third cell of the method row, because the
+   * panel had no height to spare for a fourth track; the panel now runs the
+   * whole side of the screen and does.
+   */
+  --size-commit-block: 44px;
+  --size-panel-title-block: 44px;
   /* T041 — raised from feature 001's figure for the redesigned card.
    *
    * Feature 001's card was an image and a caption. The reference's card is a
@@ -476,15 +497,97 @@
    * Chosen against the two things it trades between — the disc large enough to
    * carry a drawing at arm's length, and enough rows still visible that a
    * cashier is not scrolling to find a common item. */
-  --size-card-block: 264px;
+  --size-card-block: 176px;
+  /*
+   * The catalogue grid's track minimum — the WIDTH of the reference's dish
+   * card, measured across four cards in `manage.png`.
+   *
+   * Not register-scoped: the grid it sizes exists on one screen in one
+   * register, so a `[data-register]` pair would be two names for one value
+   * (contract §2). Deliberately NOT `--register-card-min`, which is the item
+   * card's shorter side — a HEIGHT, and a height used as a grid's inline
+   * minimum renders ten columns on a 1366 screen.
+   */
+  /*
+   * The ITEM grid's track minimum (Story 7).
+   *
+   * Deliberately a separate token from --size-dish-card-min: that one is the
+   * ADMIN catalogue card measured in `manage.png`, this one is the TILL menu
+   * card derived from `oreder.png`, and the two grids sit in different
+   * registers at different gutters. One token serving both would be a value
+   * that has to be wrong somewhere.
+   *
+   * Read through repeat(auto-fill, minmax(...)) rather than a column count, so
+   * the grid reflows at every width instead of at the two a `grid-cols-4
+   * 2xl:grid-cols-6` hardcode knew about.
+   */
+  --size-item-card-min: 174px;
+  /* Re-pointed onto --size-item-card-min below 1280. See §2.1. */
+  --size-item-card-min-sm: 150px;
 
-  --size-keypad-inline: 288px;
-  --size-key-inline: 67px;
-  --size-keypad-float-inline: 320px;
-  --size-keypad-float-block: 232px;
+  /*
+   * The category chip's floor once the band scrolls (Story 7).
+   *
+   * The band used to divide its width into equal fractions, so a ninth
+   * category made all nine narrower and the names began to truncate. Chips are
+   * now content-width in a scrolling row, which needs a MINIMUM instead: this
+   * is what keeps `أرز` the same size as `مشروبات باردة` rather than letting
+   * the row become a ragged set of word-width tabs.
+   */
+  --size-chip-min: 140px;
 
-  --size-line-block: 76px;
-  --size-cat-edge: 4px;
+  /*
+   * The sign-in sheet, and the initial disc on a person's tile.
+   *
+   * The sheet is the one centred card in the application — every other screen
+   * is a frame — so its width is stated rather than inherited from a track that
+   * means something else. Wide enough for two name tiles side by side with the
+   * gutter between them, and no wider: a sign-in card that spans the terminal
+   * reads as a screen the cashier is stuck on rather than a question.
+   */
+  --size-sign-in-sheet: 340px;
+  --size-avatar: 48px;
+
+  /*
+   * The inline size of the glyph controls Ruling A permits.
+   *
+   * Constitution XI-a's 60px floor is a BLOCK measurement — see QtyStepper —
+   * so these keep --register-button-block on their height and take this on
+   * their width. The width a glyph does not need is what the order line's item
+   * name gets back, which is the whole reason the delete control fits.
+   */
+  --size-glyph-key: 26px;
+
+  --size-dish-card-min: 180px;
+  /*
+   * The catalogue card's photograph disc, measured across three cards in
+   * `manage.png`. Stated rather than inherited: the till card's disc is
+   * `blockSize: 100%` and absorbs the leftover of a FIXED card height, which
+   * resolves to 0px in a card sized by its own content.
+   */
+  --size-dish-disc: 72px;
+
+  /*
+   * The width a `fixed` action reserves, so a label that changes cannot
+   * resize its button and move the figures beside it.
+   *
+   * An ALIAS of the keypad width at the base size, deliberately: that is
+   * the value this has always had, borrowed from a token that meant
+   * something else, and separating the name from the value is what lets
+   * the narrow frame move one without moving the other. Nothing changes
+   * at 1366 or 1920.
+   */
+  --size-action-track: var(--size-keypad-inline);
+  /* Re-pointed onto --size-action-track below 1280. See §2.1. */
+  --size-action-track-sm: 160px;
+
+  --size-keypad-inline: 256px;
+  --size-key-inline: 60px;
+  --size-keypad-float-inline: 288px;
+  --size-keypad-float-block: 208px;
+
+  --size-line-block: 56px;
+  --size-cat-edge: 3px;
 
   /* The hairline width. The COLOUR has been a token since the palette landed;
    * this is the width it is drawn at, and the two are useless apart — a
@@ -495,6 +598,26 @@
    * EDGE between two planes rather than as a drawn line. Widen it and the
    * reference's soft plane separation turns into a table border. */
   --size-hairline: 1px;
+
+  /*
+   * THE BRANDED GROUND (`design/reference/bg.png`).
+   *
+   * A very pale line drawing — hands with a chef's hat, a plate, a fork, a
+   * glass, a spoon, an olive branch — that the app's page ground carries
+   * behind everything.
+   *
+   * A token rather than a `url()` written at a call site, for the reason every
+   * other value here is one: it appears on the sign-in screens, the first-run
+   * screens and the till frame, and three copies of an asset path is three
+   * places a moved file breaks.
+   *
+   * **It sits UNDER the surfaces, never behind text.** Every card, panel, rail
+   * and field on top of it is opaque, so the drawing shows in the gutters and
+   * the empty ground and nowhere a figure has to be read. That is what keeps it
+   * decoration rather than noise, and it is why the till frame can drop its own
+   * flat fill and let this through without any contrast changing.
+   */
+  --ground-image: url("../assets/brand/ground.png");
 
   /* ========================================================================
    * §1.7 — Motion and focus (contract §1.7).
@@ -539,27 +662,107 @@
  * ==========================================================================*/
 
 [data-register="till"] {
-  /* Constitution XI-a / FR-013 floors. The reference's card is 98px on its
-   * shorter side and its primary button 36px; neither is a figure a thumb can
-   * use, and a floor is a requirement rather than an observation. */
-  --register-card-min: 90px;
-  --register-button-block: 60px;
-  /* The reference's 24px gutter scaled by the ratio between the two registers'
-   * button floors (60 ÷ 40), so density relaxes by the same factor the controls
-   * grow. */
-  --register-gutter: 36px;
+  /*
+   * The reference's own density, applied directly (Ruling C).
+   *
+   * These used to be Constitution XI-a's floors — 90px on a card's shorter
+   * side, 60px on a primary action — set against the reference's 98 and 36 on
+   * the reasoning that neither of the reference's figures is a size a thumb can
+   * use. Ruling C overrides that: where the constitution and the reference
+   * disagree, the reference is the standard. The floors were not a detail. A
+   * 60px stepper key beside a 21px item name is most of what made this screen
+   * read as a different design however carefully its colours were tuned.
+   */
+  --register-card-min: 70px;
+  --register-button-block: 40px;
+  /* The reference's measured gutter, applied directly. It used to be scaled up
+   * by the ratio between the two registers' button floors; with both registers
+   * now at the reference's density that factor is 1. */
+  --register-gutter: 24px;
   --register-text-step: 1;
-  --register-control-pad: 16px;
+  --register-control-pad: 10px;
+  /*
+   * Where the floating keypad sits on its inline-end side.
+   *
+   * The till clears the order panel, so this tracks the panel's width and
+   * narrows with it — the pad stays over the item grid at every width.
+   */
+  --register-keypad-inset: calc(var(--size-panel-inline) + var(--space-4));
 }
 
 [data-register="admin"] {
-  --register-card-min: 98px;
-  --register-button-block: 40px;
-  --register-gutter: 24px;
+  --register-card-min: 70px;
+  /* One step below the till's, so the two registers stay distinguishable now
+   * that both take the reference's density — administration is still the
+   * denser of the two, which is what FR-016 asks for. */
+  --register-button-block: 36px;
+  --register-gutter: 20px;
   /* One step down. The reference's denser administrative type, without
    * dropping any role below the body size the contrast test asserts AA at. */
   --register-text-step: 0.875;
-  --register-control-pad: 12px;
+  --register-control-pad: 8px;
+  /*
+   * Administration has no order panel, so there is nothing here for the pad to
+   * clear and it hugs the inline-end edge instead.
+   *
+   * Tracking the panel's width here was a latent bug that only became visible
+   * once the frame could narrow: the pad drifted inward with the panel and
+   * landed on the item form's own actions at 1024, intercepting the click that
+   * saves the price the pad had just been used to key.
+   */
+  --register-keypad-inset: var(--space-6);
+}
+
+/* ==========================================================================
+ * §2.1 — The narrow frame (Story 7).
+ *
+ * The application was built against two fixed terminals, 1366x768 and
+ * 1920x1080, and every frame track is a plain px figure that closes exactly
+ * against both (see the arithmetic in §1.6). That is still true: nothing below
+ * touches either of those widths.
+ *
+ * What it adds is a third size. `body { overflow: hidden }` means a frame that
+ * does not fit is not a scrolling page — it is a clipped one, with the payment
+ * area simply gone off the edge — so a 1280 or 1024 panel had no graceful
+ * failure available to it. This gives it one.
+ *
+ * THREE RULES, and they are what keep the token tests meaningful:
+ *
+ *   1. **Every re-declaration is an ALIAS, never a second literal.** The narrow
+ *      value lives in its own `--*-sm` token with its own entry in
+ *      `extracted-tokens.json`, and this block only re-points the name. A
+ *      literal here would be a value in `theme.css` with no evidence behind it
+ *      wearing an evidenced token's name — exactly what FR-008 forbids, and
+ *      exactly what `tokens.test.ts` walks every declaration to catch.
+ *
+ *   2. **No touch floor moves.** `--register-card-min`, `--register-button-block`,
+ *      `--size-touch-*`, and every payment-area track are absent from this
+ *      block on purpose. Constitution XI-a's floors are requirements, and a
+ *      requirement that relaxes when the screen gets smaller is not one. A
+ *      narrow terminal gets fewer columns, never smaller targets.
+ *
+ *   3. **The block-axis budget is untouched.** Only inline tracks move. The
+ *      768px height arithmetic — 64 header + 88 band + 616 content, and inside
+ *      the panel 60 + 1fr + 108 + 272 — holds at every width, so the order
+ *      panel's line list keeps the two visible rows it is sized for.
+ *
+ * The gutter goes to 28px rather than to the admin register's 24px: relaxing
+ * density is what a narrow screen buys, but the till landing ON the
+ * administrative figure would make XI-a's "the reference's density is
+ * explicitly not applied at the till" quietly false at one width.
+ * ==========================================================================*/
+
+@media (max-width: 1279px) {
+  :root {
+    --size-nav-inline: var(--size-nav-inline-sm);
+    --size-panel-inline: var(--size-panel-inline-sm);
+    --size-item-card-min: var(--size-item-card-min-sm);
+    --size-action-track: var(--size-action-track-sm);
+  }
+
+  [data-register="till"] {
+    --register-gutter: 28px;
+  }
 }
 
 /* ==========================================================================
@@ -601,7 +804,23 @@
 
   body {
     margin: 0;
+    /*
+     * The colour FIRST and the image over it: the fill is what guarantees the
+     * contrast every token was measured against, and the drawing is a texture
+     * on top of it. If the image ever fails to load, nothing about the app's
+     * legibility changes.
+     *
+     * `cover` and `center` so the drawing scales with the terminal instead of
+     * tiling — it is one illustration, not a pattern, and a repeat would put a
+     * seam down the middle of the screen. `fixed` so it does not slide under a
+     * scrolling region and turn into motion nobody asked for (FR-035).
+     */
     background-color: var(--color-surface);
+    background-image: var(--ground-image);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
     color: var(--color-ink);
     font-family: var(--font-body);
     font-size: var(--text-line);

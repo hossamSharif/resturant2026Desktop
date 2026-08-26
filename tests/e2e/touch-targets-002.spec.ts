@@ -68,6 +68,8 @@ async function floors(page: Page) {
       // floor, which is the stricter of the two.
       action: Number.isFinite(action) ? action : px('--size-touch-action'),
       key: px('--size-touch-key'),
+      // Ruling C — the floor for the small glyph marks the reference draws.
+      step: px('--size-touch-step'),
       register: registered?.getAttribute('data-register') ?? 'none',
     };
   });
@@ -92,6 +94,14 @@ async function controls(page: Page, selector: string) {
             el.getAttribute('data-shift') ??
             el.getAttribute('data-day') ??
             (el.textContent ?? '').trim().slice(0, 24),
+          /*
+           * Ruling C's marker. A control carrying it is a MARK rather than an
+           * action — a stepper's `+`/`−`, an order line's delete, a scroll
+           * arrow — and answers to `--size-touch-step` instead of the action
+           * floor. It is not an exemption from being measured, and
+           * `text-labels.spec.ts` separately requires it to be named.
+           */
+          glyph: el.getAttribute('data-glyph') === 'ruling-a',
           width: r.width,
           height: r.height,
           hidden: style.visibility === 'hidden' || style.display === 'none',
@@ -102,26 +112,38 @@ async function controls(page: Page, selector: string) {
 }
 
 for (const screen of SCREENS) {
-  test(`${screen.id} — every control clears the action floor`, async ({ page }) => {
+  test(`${screen.id} — every control clears its floor`, async ({ page }) => {
     await openScreen(page, screen);
-    const { action, register } = await floors(page);
+    const { action, step, register } = await floors(page);
 
     const found = await controls(page, 'button, [role="button"], a[href]');
     expect(found.length, `${screen.id} has no interactive control at all`).toBeGreaterThan(
       0,
     );
 
-    const short = found.filter((b) => b.height < action);
+    const floorFor = (b: { glyph: boolean }) => (b.glyph ? step : action);
+
+    const short = found.filter((b) => b.height < floorFor(b));
     expect(
       short,
-      `${screen.id} (${register} register): control(s) below the ${action}px height floor — ` +
+      `${screen.id} (${register} register): control(s) below their height floor ` +
+        `(${action} for an action, ${step} for a Ruling C glyph mark) — ` +
         short.map((s) => `"${s.label}" ${Math.round(s.height)}px`).join('; '),
     ).toEqual([]);
 
-    const narrow = found.filter((b) => b.width < WEB_MINIMUM);
+    /*
+     * The width bar drops to the step floor for a glyph mark, and stays at the
+     * web guideline for everything else.
+     *
+     * A mark is square by construction — the reference draws these round — so
+     * holding it to a width the height does not also have to meet would stretch
+     * it back into the button shape Ruling C took it out of.
+     */
+    const narrow = found.filter((b) => b.width < (b.glyph ? step : WEB_MINIMUM));
     expect(
       narrow,
-      `${screen.id}: control(s) below ${WEB_MINIMUM}px wide — ` +
+      `${screen.id}: control(s) below their width floor (${WEB_MINIMUM} for an ` +
+        `action, ${step} for a Ruling C glyph mark) — ` +
         narrow.map((s) => `"${s.label}" ${Math.round(s.width)}px`).join('; '),
     ).toEqual([]);
   });

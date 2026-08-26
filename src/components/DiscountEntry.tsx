@@ -154,7 +154,6 @@ export function DiscountEntry({
             <Amount
               minor={resolved}
               className="text-line-amount"
-              quietMarker
               data-figure="discount-resolved"
             />
           </>

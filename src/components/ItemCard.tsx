@@ -33,8 +33,7 @@ import { QtyStepper } from './QtyStepper';
  *      │        ( ◕ )         │            the disc, with the micro-label
  *      │                      │            in the space beside it
  *      │  شواية لحم ضاني       │  name    — fixed at exactly two lines
- *      │  ٣٬٨٠٠               │  price   — fixed, one line
- *      │ [  أقل    2    أكثر ] │  stepper — fixed at the touch floor
+ *      │  ٣٬٨٠٠      [−] 2 [+]│  price + stepper — one row, at the mark size
  *      └──────────────────────┘
  *
  * Every band except the media is a FIXED block size, and the media takes what
@@ -63,6 +62,8 @@ import { QtyStepper } from './QtyStepper';
 const CARD: CSSProperties = {
   blockSize: 'var(--size-card-block)',
   minInlineSize: 'var(--register-card-min)',
+  // The card is a plain white plate on the near-white ground, as the
+  // reference's is — see the note on the media band for where the grey went.
   backgroundColor: 'var(--color-surface-raised)',
   borderRadius: 'var(--radius-card)',
   // The hairline and the shadow are ONE device, never used apart (contract
@@ -72,8 +73,8 @@ const CARD: CSSProperties = {
   borderStyle: 'solid',
   borderColor: 'var(--color-hairline)',
   boxShadow: 'var(--shadow-soft)',
-  padding: 'var(--space-4)',
-  gap: 'var(--space-3)',
+  padding: 'var(--space-3)',
+  gap: 'var(--space-2)',
 };
 
 /*
@@ -93,8 +94,20 @@ function nameBox(token: '--text-card-name' | '--text-line'): CSSProperties {
   };
 }
 
-const STEPPER_SLOT: CSSProperties = {
-  blockSize: 'var(--size-touch-action)',
+/*
+ * The price-and-stepper row, which is ONE row now (Ruling C).
+ *
+ * The reference sets `$10.00   − 0 ⊕` on a single line at the foot of the card,
+ * and this build had them on two: a price row, then a full-width stepper under
+ * it at the action floor. Two rows at that height was well over a third of the
+ * old card spent on a figure and two keys.
+ *
+ * One row at the mark size is 26, and it is also simply what the reference
+ * does. The price takes the space the stepper does not.
+ */
+const PRICE_ROW: CSSProperties = {
+  blockSize: 'var(--size-glyph-key)',
+  gap: 'var(--space-2)',
 };
 
 /*
@@ -231,18 +244,23 @@ export function ItemCard({
           {item.name}
         </span>
 
-        {/* The price, on its own row and at the reference's prominence — it is
-          * the second thing read on the card, after the name. */}
+      </button>
+
+      {/*
+        * The price and the stepper, on one line at the foot of the card.
+        *
+        * FR-053 still holds: the stepper is a SIBLING of the add target, never
+        * a child of it, so operating a quantity control cannot also fire the
+        * card's add. The two are now in one row rather than two, which is the
+        * reference's arrangement and what lets the card be 176 tall.
+        */}
+      <div className="flex shrink-0 items-center justify-between" style={PRICE_ROW}>
         {soldOut ? (
           <span className="font-body text-card-price text-ink-muted">نفد اليوم</span>
         ) : (
           <Amount minor={item.priceMinor} className="text-card-price text-ink" />
         )}
-      </button>
-
-      {/* FR-053. Sibling of the add target, never a child of it. */}
-      <div className="flex shrink-0 items-center" style={STEPPER_SLOT}>
-        <div className="w-full">
+        <div className="shrink-0">
           <QtyStepper
             qty={qty}
             disabled={soldOut}

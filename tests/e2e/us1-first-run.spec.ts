@@ -98,42 +98,62 @@ test('the PIN pad offers no 00 key and confirms only at four digits (FR-029, FR-
   await expect(page.locator('[data-key="done"]')).toBeEnabled();
 });
 
-test('every key sits in the same place in both pad modes (design-plan-002 §3.2)', async ({
+test('the PIN pad keeps the digits in reading order (design-plan-002 §3.2)', async ({
   page,
 }) => {
-  // The muscle-memory rule applied to the pad itself. If PIN mode moved the
-  // digits, a cashier who learned the money pad would have to relearn it.
-  await installMockIpc(page, {}, defaultSeed());
-  await openTill(page);
-  await page.locator('[data-control="received"]').click();
-
-  const moneyBoxes: Record<string, number> = {};
-  for (const digit of '0123456789') {
-    const box = await page.locator(`[data-key="${digit}"]`).boundingBox();
-    moneyBoxes[digit] = box!.x;
-  }
-
+  /*
+   * WHAT THIS ASSERTS CHANGED (FR-032, SC-010: updated, never deleted).
+   *
+   * It used to require every digit to sit at the same x in both pad modes —
+   * the muscle-memory rule applied to the pad itself, when one component
+   * served money and PIN entry and reused the `00` slot for `تم`.
+   *
+   * The PIN pad is now its own component, built to
+   * `design/reference/login.png`: three columns rather than four, a clear key
+   * where `00` was, and the confirm moved out of the grid to a full-width
+   * button. The two pads are deliberately different shapes, so a comparison
+   * between them is asserting that a change was not made.
+   *
+   * The muscle-memory concern survives and is what is checked now: within the
+   * PIN pad, the digits run 1-9 in reading order with 0 beneath, which is the
+   * arrangement on every telephone and every other PIN pad these staff have
+   * used. A pad that scrambled them would fail here.
+   */
   await installMockIpc(page, {}, incomplete());
   await page.goto('/');
   await page.locator('[data-control="restaurant-name"]').fill('مطعم النيل');
   await page.locator('[data-action="next"]').click();
 
-  // The pads are in different places on screen, so compare the RELATIVE order
-  // of the digit columns rather than absolute coordinates.
-  const pinOrder: string[] = [];
-  for (const digit of '0123456789') {
-    const box = await page.locator(`[data-key="${digit}"]`).boundingBox();
-    pinOrder.push(`${digit}:${Math.round(box!.x)}`);
-  }
-  const moneyOrder = Object.entries(moneyBoxes)
-    .sort((a, b) => a[1] - b[1])
-    .map(([d]) => d);
-  const pinSorted = pinOrder
-    .map((entry) => entry.split(':'))
-    .sort((a, b) => Number(a[1]) - Number(b[1]))
-    .map(([d]) => d);
+  const pad = page.locator('[data-region="keypad"][data-mode="pin"]');
+  await pad.waitFor();
 
-  expect(pinSorted).toEqual(moneyOrder);
+  const rowsOf = async (digits: string) => {
+    const seen: { digit: string; x: number; y: number }[] = [];
+    for (const digit of digits) {
+      const box = (await pad.locator(`[data-key="${digit}"]`).boundingBox())!;
+      seen.push({ digit, x: Math.round(box.x), y: Math.round(box.y) });
+    }
+    return seen;
+  };
+
+  const keys = await rowsOf('123456789');
+
+  // Three rows of three, each row further down the card than the last.
+  for (const row of [0, 1, 2]) {
+    const [a, b, c] = keys.slice(row * 3, row * 3 + 3);
+    expect(a!.y, `row ${row} is not level`).toBe(b!.y);
+    expect(b!.y).toBe(c!.y);
+    // `dir="ltr"` on the pad: 1 2 3 runs left to right inside the RTL card.
+    expect(a!.x).toBeLessThan(b!.x);
+    expect(b!.x).toBeLessThan(c!.x);
+  }
+  expect(keys[0]!.y).toBeLessThan(keys[3]!.y);
+  expect(keys[3]!.y).toBeLessThan(keys[6]!.y);
+
+  // Zero sits under the 8, on the last row, between the two function keys.
+  const zero = (await pad.locator('[data-key="0"]').boundingBox())!;
+  expect(Math.round(zero.x)).toBe(keys[7]!.x);
+  expect(Math.round(zero.y)).toBeGreaterThan(keys[6]!.y);
 });
 
 test('there is no seeded account and no default PIN anywhere (FR-005)', async ({

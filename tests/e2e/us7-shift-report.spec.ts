@@ -160,7 +160,24 @@ test('the report column does not widen with the screen (§C.1.2 rule 7)', async 
   await openShiftReport(page);
   const column = page.locator('[data-region="report-column"]');
 
+  /*
+   * BOTH viewports are set explicitly, rather than taking the first reading at
+   * whatever the project happens to be.
+   *
+   * This used to measure once at the project's own size and call it `at1366`,
+   * which was true while every project was 1366 or 1920. The narrow project
+   * added in Story 7 made it false: at 1024 the column is bounded by the SCREEN
+   * rather than by its own cap, so the first reading was 920 and the comparison
+   * failed on a screen that was behaving correctly.
+   *
+   * The claim being tested is about the two binding resolutions, so the test
+   * now names them instead of inheriting one. A column that is narrower on a
+   * narrower screen has not widened; the defect this guards against is a column
+   * that GROWS when the screen does.
+   */
+  await page.setViewportSize({ width: 1366, height: 768 });
   const at1366 = (await column.boundingBox())!.width;
+
   await page.setViewportSize({ width: 1920, height: 1080 });
   const at1920 = (await column.boundingBox())!.width;
 
