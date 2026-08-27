@@ -11,8 +11,9 @@ import {
   runBackup,
   setSetting,
 } from '../lib/ipc';
-import type { BackupFile, Settings } from '../lib/ipc';
+import type { BackupFile, LicenceState, Settings } from '../lib/ipc';
 import { Ltr } from '../components/Amount';
+import { LicenceSection } from '../components/LicenceSection';
 
 /*
  * The settings screen (FR-007, FR-008).
@@ -94,9 +95,12 @@ type NumericKey = 'discount_threshold_minor' | 'paper_dot_width' | null;
 
 interface SettingsScreenProps {
   userId: string;
+  /** 004 FR-030. Absent only before the shell's startup sequence has run. */
+  licence?: LicenceState | null;
+  onLicenceChanged?: () => void;
 }
 
-export function SettingsScreen({ userId }: SettingsScreenProps) {
+export function SettingsScreen({ userId, licence = null, onLicenceChanged }: SettingsScreenProps) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [dataDir, setDataDir] = useState('');
   const [backups, setBackups] = useState<BackupFile[]>([]);
@@ -286,6 +290,17 @@ export function SettingsScreen({ userId }: SettingsScreenProps) {
                 {dataDir}
               </Ltr>
             </Group>
+
+            {/* 004 FR-030. Reachable here whether or not the till is blocked —
+                without it, the only route to a licence would be to try to sell
+                and be refused, which is useless to a shop renewing early. */}
+            {licence ? (
+              <LicenceSection
+                licence={licence}
+                userId={userId}
+                onActivated={() => onLicenceChanged?.()}
+              />
+            ) : null}
 
             {notice ? (
               <p

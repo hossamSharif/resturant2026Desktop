@@ -257,6 +257,15 @@ pub fn commit_in(
         ));
     }
 
+    /* --- 1a. The machine is entitled to sell (004 FR-010) ---------------- */
+    //
+    // Deliberately AFTER the shift check and BEFORE any write. After, so a
+    // closed shift is still reported as a closed shift rather than as a licence
+    // problem — the ordering of refusals a cashier sees does not change.
+    // Before, so a refusal costs nothing: no row is written, no order number is
+    // consumed, and the order the cashier built is untouched (004 FR-012).
+    crate::domain::licence::guard_in(&transaction)?;
+
     let subtotal_minor: i64 = order
         .lines
         .iter()
@@ -426,8 +435,23 @@ pub fn commit_in(
         ],
     )?;
 
+    /* --- 6d. Consume one free order (004 FR-002) -------------------------- */
+    //
+    // Inside the transaction, and that placement IS the requirement: a sale
+    // that rolls back for any reason takes this increment with it, so no
+    // refused or interrupted sale can ever burn a free order (004 FR-003).
+    // A no-op once the machine is activated.
+    crate::domain::licence::note_order_in(&transaction)?;
+
     /* --- 7. Commit -------------------------------------------------------- */
     transaction.commit()?;
+
+    // The registry anchor cannot join the transaction above, so it is synced
+    // here, after the sale is durable. Best-effort and silent by design: a
+    // registry permission problem must never fail a sale, and the merge rule in
+    // `licence::resolve` makes a database briefly ahead of its anchor a normal,
+    // self-correcting state.
+    crate::domain::licence::sync_anchor_after_commit(connection);
 
     Ok(CommittedOrder {
         order_id,
@@ -860,6 +884,13 @@ mod tests {
     fn a_hundred_sales_are_unique_per_day_and_reset_at_midnight() {
         // SC-014.
         let (db, shift) = migrated();
+        // A hundred sales is five times the free trial (004 FR-001), so this
+        // test needs a licence. That it does is the guard working.
+        db.with(|c| {
+            crate::domain::licence::activate_for_tests(c);
+            Ok(())
+        })
+        .unwrap();
 
         for expected in 1..=100 {
             let committed = commit(
@@ -1176,5 +1207,174 @@ mod tests {
         let (db, shift) = migrated();
         let order = sale(&shift, vec![], cash(0));
         assert_eq!(commit(&db, &order, "2026-08-16").unwrap_err().kind(), "Validation");
+    }
+
+    /* -----------------------------------------------------------------------
+     * The commercial gate on the sale path (004 FR-002, FR-003, FR-010, FR-012)
+     * -------------------------------------------------------------------- */
+
+    use crate::domain::licence;
+
+    fn trial_used(db: &Db) -> i64 {
+        db.with(|c| Ok(c.query_row("SELECT trial_orders_used FROM licence", [], |r| r.get(0))?))
+            .unwrap()
+    }
+
+    fn spend_trial(db: &Db, used: i64) {
+        db.with(|c| {
+            c.execute(
+                "UPDATE licence SET trial_orders_used = ?1 WHERE id = 1",
+                [used],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn a_committed_sale_consumes_exactly_one_free_order() {
+        // FR-002.
+        let (db, shift) = migrated();
+        assert_eq!(trial_used(&db), 0);
+
+        commit(
+            &db,
+            &sale(&shift, vec![line("i1", "شواية", 1_000, 1)], cash(1_000)),
+            "2026-08-16",
+        )
+        .unwrap();
+
+        assert_eq!(trial_used(&db), 1);
+    }
+
+    /// FR-003, SC-002. The increment sits inside the commit transaction, so
+    /// anything that refuses the sale takes it with it. These are the refusals a
+    /// till actually produces.
+    #[test]
+    fn a_refused_sale_consumes_no_free_order() {
+        let (db, shift) = migrated();
+
+        // Cash that does not cover the total.
+        assert!(commit(
+            &db,
+            &sale(&shift, vec![line("i1", "شواية", 1_000, 1)], cash(500)),
+            "2026-08-16",
+        )
+        .is_err());
+
+        // A shift that is not open.
+        assert!(commit(
+            &db,
+            &sale("no-such-shift", vec![line("i1", "شواية", 1_000, 1)], cash(1_000)),
+            "2026-08-16",
+        )
+        .is_err());
+
+        // No lines at all.
+        assert!(commit(&db, &sale(&shift, vec![], cash(0)), "2026-08-16").is_err());
+
+        assert_eq!(
+            trial_used(&db),
+            0,
+            "a refused sale burned a free order — the increment has escaped the transaction"
+        );
+    }
+
+    /// FR-010, SC-001. Exactly twenty free sales, and the twenty-first refused.
+    #[test]
+    fn the_twenty_first_sale_is_refused_and_writes_nothing() {
+        let (db, shift) = migrated();
+        spend_trial(&db, licence::TRIAL_ORDER_LIMIT - 1);
+
+        // The twentieth still sells.
+        commit(
+            &db,
+            &sale(&shift, vec![line("i1", "شواية", 1_000, 1)], cash(1_000)),
+            "2026-08-16",
+        )
+        .unwrap();
+
+        let error = commit(
+            &db,
+            &sale(&shift, vec![line("i1", "شواية", 1_000, 1)], cash(1_000)),
+            "2026-08-16",
+        )
+        .unwrap_err();
+        assert_eq!(error.kind(), "LicenceRequired");
+
+        // FR-012 / SC-018: nothing written, and no order number consumed. The
+        // guard sits before every write for exactly this reason.
+        let (orders, numbers): (i64, Option<i64>) = db
+            .with(|c| {
+                Ok(c.query_row(
+                    "SELECT COUNT(*), MAX(order_number) FROM orders",
+                    [],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )?)
+            })
+            .unwrap();
+        assert_eq!(orders, 1);
+        assert_eq!(numbers, Some(1));
+        assert_eq!(trial_used(&db), licence::TRIAL_ORDER_LIMIT);
+    }
+
+    #[test]
+    fn a_closed_shift_is_still_reported_as_a_closed_shift_when_the_trial_is_spent() {
+        // The guard is placed AFTER the shift check on purpose. If it came
+        // first, a cashier who forgot to open a shift on a blocked machine
+        // would be told to buy a licence, which is not their problem.
+        let (db, _shift) = migrated();
+        spend_trial(&db, licence::TRIAL_ORDER_LIMIT);
+
+        let error = commit(
+            &db,
+            &sale("no-such-shift", vec![line("i1", "شواية", 1_000, 1)], cash(1_000)),
+            "2026-08-16",
+        )
+        .unwrap_err();
+        assert_eq!(error.kind(), "Conflict");
+    }
+
+    #[test]
+    fn voiding_an_order_does_not_return_the_free_order_it_consumed() {
+        // FR-004. A void is a new record, not an erasure (Principle III), and
+        // the sale did happen. Returning the count would make the trial
+        // unlimited to anyone willing to void.
+        let (db, shift) = migrated();
+        let committed = commit(
+            &db,
+            &sale(&shift, vec![line("i1", "شواية", 1_000, 1)], cash(1_000)),
+            "2026-08-16",
+        )
+        .unwrap();
+        assert_eq!(trial_used(&db), 1);
+
+        db.with(|c| void_order_in(c, &committed.order_id, "خطأ", "u-admin"))
+            .unwrap();
+
+        assert_eq!(trial_used(&db), 1);
+    }
+
+    #[test]
+    fn an_activated_machine_sells_past_the_trial_limit_and_stops_counting() {
+        // FR-009. The counter is not reset by activation; it simply stops.
+        let (db, shift) = migrated();
+        spend_trial(&db, licence::TRIAL_ORDER_LIMIT);
+        db.with(|c| {
+            licence::activate_for_tests(c);
+            Ok(())
+        })
+        .unwrap();
+
+        for _ in 0..3 {
+            commit(
+                &db,
+                &sale(&shift, vec![line("i1", "شواية", 1_000, 1)], cash(1_000)),
+                "2026-08-16",
+            )
+            .unwrap();
+        }
+
+        assert_eq!(trial_used(&db), licence::TRIAL_ORDER_LIMIT);
     }
 }

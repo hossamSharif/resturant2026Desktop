@@ -1,9 +1,29 @@
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan:
-`specs/003-visual-redesign/plan.md`
+`specs/004-trial-licensing/plan.md`
 
 Supporting artifacts for the active feature:
+
+- `specs/004-trial-licensing/research.md` — why the app cannot email a code and
+  why a self-generated one is not a lock (R1), the challenge-and-response
+  derivation (R2), the **compiled-in key as an accepted weakness** (R3), the
+  registry anchor (R4), and the clock high-water mark (R5)
+- `specs/004-trial-licensing/design-plan-004.md` — the Article XIII gate,
+  APPROVED. No component code for this feature may be written until that status
+  line reads APPROVED
+- `specs/004-trial-licensing/contracts/commands.md` — two new commands and the
+  `LicenceRequired` error kind. No existing signature changes
+- `specs/004-trial-licensing/quickstart.md` — generating the key, running
+  `pnpm licence`, and the five manual checks that cannot be automated
+
+**Feature 004 makes no network call of any kind, and none may be added.**
+Constitution Principle I forbids it permanently. The activation exchange is a
+code on screen, carried to the vendor on a person's phone, verified offline by
+recomputation. `LICENCE_SECRET` lives in `.env` and in the release build
+environment and nowhere else — never committed, never sent to a shop.
+
+Supporting artifacts for feature 003, still in flight on its own branch:
 
 - `specs/003-visual-redesign/research.md` — the Rubik licence and Arabic-coverage
   question, the `sharp` pixel-sampling approach, the shadcn token aliasing, and
@@ -25,9 +45,11 @@ Supporting artifacts for the active feature:
 
 Feature 003 is **frontend-only**. A task that touches `src-tauri` for any reason
 other than a bundled font or illustration asset is out of scope. No migration, no
-schema change, no command signature change (FR-002, FR-003, SC-011).
+schema change, no command signature change (FR-002, FR-003, SC-011). That rule
+governs 003 only — feature 004 adds migration `002_licence.sql` and two commands,
+and does so on its own branch.
 
-Five rules that are easy to break and are enforced mechanically:
+Six rules that are easy to break and are enforced mechanically:
 
 - Money goes through `formatSDG` / the single LTR-isolating primitive only. One
   minor unit is one whole pound. The comma is a thousands separator; there is no
@@ -39,6 +61,9 @@ Five rules that are easy to break and are enforced mechanically:
 - A numeral runs LTR inside the one LTR-isolating primitive and nowhere else.
 - Token values are **extracted, not estimated**. A value in `theme.css` with no
   entry in `design/reference/extracted-tokens.json` violates FR-008.
+- The free-order counter increments **inside** the `commit_order` transaction and
+  the licence guard sits **before** every write in it. Moving either one breaks
+  FR-002 or FR-012, and both failures are silent.
 
 **Adding a screen means adding one entry to `tests/e2e/helpers/screens.ts`.** That
 file is the single enumeration of every screen, and the six cross-cutting specs

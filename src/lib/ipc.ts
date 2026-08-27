@@ -141,7 +141,10 @@ export function resolveImage(
  * Errors
  * ======================================================================== */
 
-/** The nine kinds from contracts/commands.md. Branch on this, never on prose. */
+/**
+ * The nine kinds from 002 contracts/commands.md, plus `LicenceRequired` from
+ * 004. Branch on this, never on prose.
+ */
 export type PosErrorKind =
   | 'NotFound'
   | 'Conflict'
@@ -151,6 +154,7 @@ export type PosErrorKind =
   | 'IntegrityFailure'
   | 'PrinterUnreachable'
   | 'BackupUnavailable'
+  | 'LicenceRequired'
   | 'Internal';
 
 /**
@@ -994,6 +998,69 @@ export const productReport = (from: string, to: string, userId: string) =>
  */
 export const listShifts = (from: string, to: string, userId: string) =>
   call<ShiftSummary[]>('list_shifts', { from, to, userId });
+
+/* ===========================================================================
+ * Story 8 — the commercial gate (004)
+ * ======================================================================== */
+
+/**
+ * FR-006 … FR-032. Everything the interface needs to decide what to show.
+ *
+ * **`status` arrives decided.** Do not recompute entitlement here from
+ * `ordersRemaining` and `expiresOn` — the authority is the guard on the commit
+ * path in Rust, and a second opinion in the frontend is a second opinion that
+ * can disagree with it.
+ */
+export type LicenceStatus = 'trial' | 'active' | 'expiring' | 'expired';
+
+export interface LicenceState {
+  status: LicenceStatus;
+  trialOrdersUsed: number;
+  trialOrdersLimit: number;
+  ordersRemaining: number;
+  /** Twelve digits as `1234-5678-9012`. Render inside `<Ltr>`. */
+  requestCode: string;
+  /** `YYYY-MM-DD`, or null while on trial. */
+  expiresOn: string | null;
+  daysRemaining: number | null;
+  /** Non-null only while wrong-code entry is locked (FR-028). */
+  lockedSeconds: number | null;
+  /** FR-008. True for the one-time notice near the end of the trial. */
+  shouldWarn: boolean;
+}
+
+/**
+ * A machine may sell when it is inside a term, or still has free orders left.
+ *
+ * A convenience for deciding what to *show* — the control is `LicenceRequired`
+ * coming back from `commitOrder`, which is the only thing that actually stops a
+ * sale. Treat this the way `canCommit` treats the payment rules: the courtesy,
+ * not the control.
+ */
+export const maySell = (licence: LicenceState) =>
+  licence.status === 'active' ||
+  licence.status === 'expiring' ||
+  (licence.status === 'trial' && licence.ordersRemaining > 0);
+
+/**
+ * FR-030. Safe to call as often as needed; it writes nothing the caller asked
+ * for, and never fails on account of a clock or a missing registry value.
+ */
+export const getLicenceState = () => call<LicenceState>('get_licence_state');
+
+/**
+ * FR-020 … FR-029. `adminUserId` comes from `authorizeAdmin`; `userId` is
+ * whoever is at the till. Rust re-checks the authorizer regardless.
+ *
+ * Refusals: `Validation` for a code that does not verify, `LockedOut` after
+ * five wrong codes (carrying `seconds_remaining`), `Unauthorized` if the
+ * authorizer is not an active administrator. Show `message` verbatim.
+ */
+export const activateLicence = (code: string, adminUserId: string, userId: string) =>
+  call<LicenceState>('activate_licence', { code, adminUserId, userId });
+
+/** FR-008. Records that the one-time notice has been shown, so it is not shown again. */
+export const markLicenceWarned = () => call<void>('mark_licence_warned');
 
 /*
  * `call` is deliberately **not exported**.

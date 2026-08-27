@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react';
 
 import { useSession } from '../lib/session';
+import type { LicenceState } from '../lib/ipc';
+import { TrialChip } from './TrialChip';
 
 import { IconBrand } from './NavIcons';
 import { SearchField } from './SearchField';
@@ -71,9 +73,16 @@ const USER: CSSProperties = { gap: 'var(--space-1)' };
 interface AppHeaderProps {
   search: string;
   onSearch: (value: string) => void;
+  /**
+   * 004 FR-006. The trial chip sits beside the user block, at the inline-end of
+   * the header — the quietest place on the screen that is still always visible.
+   * Absent while the licence state has not loaded, and the chip renders nothing
+   * at all once the machine is activated (FR-009).
+   */
+  licence?: LicenceState | null;
 }
 
-export function AppHeader({ search, onSearch }: AppHeaderProps) {
+export function AppHeader({ search, onSearch, licence = null }: AppHeaderProps) {
   const { session } = useSession();
   return (
     <header
@@ -91,6 +100,8 @@ export function AppHeader({ search, onSearch }: AppHeaderProps) {
       <div style={SEARCH_SLOT}>
         <SearchField value={search} onChange={onSearch} />
       </div>
+
+      {licence ? <TrialChip licence={licence} /> : null}
 
       <div
         className="flex shrink-0 flex-col items-end"

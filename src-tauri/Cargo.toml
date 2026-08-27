@@ -50,6 +50,18 @@ thiserror = "1"
 # Row ids. Every primary key in data-model.md is a TEXT id, not an integer.
 uuid = { version = "1", features = ["v4"] }
 
+# Offline licence verification (004 research.md R2): SHA-256 derives the machine
+# key and the request code, HMAC-SHA256 derives the activation code and signs
+# the registry anchor.
+#
+# RustCrypto, the same family and maintainers as argon2 above. argon2 is not a
+# substitute — it is a deliberately slow password KDF and produces no MAC, so
+# using it as one would be a misuse with worse properties than the primitive
+# built for the job. Hex conversion is a four-line helper in licence.rs rather
+# than a third crate.
+hmac = "0.12"
+sha2 = "0.10"
+
 # store_image: resize to at most 400×400 and encode WebP (FR-020, Principle
 # XII). Only the codecs actually needed — an image decoder is attack surface.
 image = { version = "0.25", default-features = false, features = [
@@ -71,6 +83,17 @@ windows = { version = "0.58", features = [
   # the import does not resolve at all. No GDI call is made anywhere in this
   # crate — the print path is raw passthrough (research.md §2).
   "Win32_Graphics_Gdi",
+  # The licence anchor (004 data-model.md): a signed copy of the entitlement
+  # fields under HKCU, so that deleting pos.db does not return a spent trial to
+  # twenty free orders. Read and written by db/anchor.rs and nothing else. Every
+  # other platform compiles that module to a no-op.
+  "Win32_System_Registry",
+  # Same shape of surprise as Win32_Graphics_Gdi above, and not scope creep:
+  # `RegCreateKeyExW` takes a `*const SECURITY_ATTRIBUTES`, so windows-rs gates
+  # it behind this feature and the import does not resolve without it. The
+  # anchor passes `None` for that parameter — no security descriptor is
+  # constructed anywhere in this crate.
+  "Win32_Security",
 ] }
 
 [dev-dependencies]

@@ -106,6 +106,12 @@ pub fn run() {
             domain::shifts::record_payout,
             domain::shifts::close_shift,
             // --- Story 5: selling -------------------------------------------
+            // 004 — the commercial gate. `get_licence_state` is a read;
+            // `activate_licence` is the one mutation that changes what the shop
+            // is entitled to, and re-verifies its authorizer in Rust.
+            domain::licence::get_licence_state,
+            domain::licence::activate_licence,
+            domain::licence::mark_licence_warned,
             domain::orders::commit_order,
             domain::orders::list_shift_orders,
             domain::orders::get_order,

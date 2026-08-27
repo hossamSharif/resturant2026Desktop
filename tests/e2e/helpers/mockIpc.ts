@@ -180,7 +180,59 @@ export interface MockSeed {
     voidReason: string | null;
     voidedByUserId: string | null;
   }[];
+
+  /* --- Story 8 (004) ------------------------------------------------------ */
+
+  /**
+   * The licence, exactly as `get_licence_state` returns it.
+   *
+   * Seeded on a full trial, so every spec written before this feature keeps
+   * selling. A spec that wants the block, the warning chip, the one-time notice
+   * or the expiry banner overrides this object — the states are reachable by
+   * setting fields, never by selling twenty times.
+   *
+   * `activate_licence` in the handler table below accepts one fixed code, and
+   * that is the only place in the test suite a code is "correct". Verifying a
+   * real one needs the vendor key, which is `cargo test`'s to prove — this
+   * layer proves what the SCREEN does with the answer.
+   */
+  licence: {
+    status: 'trial' | 'active' | 'expiring' | 'expired';
+    trialOrdersUsed: number;
+    trialOrdersLimit: number;
+    ordersRemaining: number;
+    requestCode: string;
+    expiresOn: string | null;
+    daysRemaining: number | null;
+    lockedSeconds: number | null;
+    shouldWarn: boolean;
+  };
+
+  /**
+   * The one activation code this mock accepts (004).
+   *
+   * **Seed data, not a module constant.** The handler table is installed with
+   * `addInitScript`, which structured-clones its argument into the page — a
+   * module-level identifier referenced inside a handler is a `ReferenceError`
+   * at run time, and it surfaces as the screen's catch-all message rather than
+   * as anything that names the cause.
+   *
+   * Top level rather than inside `licence`, so `get_licence_state` never hands
+   * the correct answer to the application. That the real system never stores
+   * one is the whole point of the design (FR-022), and a mock that broke the
+   * property in passing would make it easy to stop noticing.
+   */
+  activationCode: string;
 }
+
+/**
+ * The one code the mock accepts (004). Twelve digits, like a real one.
+ *
+ * Not derived from anything: the derivation needs the vendor key and a machine
+ * identity, neither of which exists in a browser. `cargo test` proves the
+ * derivation against committed vectors; this proves the screen.
+ */
+export const MOCK_ACTIVATION_CODE = '1111-2222-3333';
 
 /**
  * The default seed: feature 001's fixture menu, in the shape the Rust commands
@@ -266,6 +318,20 @@ export function defaultSeed(): MockSeed {
     payouts: [],
     orders: [],
     printJobs: [],
+
+    // A full trial, so every spec that predates 004 still sells.
+    licence: {
+      status: 'trial',
+      trialOrdersUsed: 0,
+      trialOrdersLimit: 20,
+      ordersRemaining: 20,
+      requestCode: '4821-9077-3164',
+      expiresOn: null,
+      daysRemaining: null,
+      lockedSeconds: null,
+      shouldWarn: false,
+    },
+    activationCode: MOCK_ACTIVATION_CODE,
   };
 }
 
@@ -628,6 +694,44 @@ export async function installMockIpc(
          */
         get_open_shift: () => seed.shifts.find((s) => s.closedAt === null) ?? null,
 
+        /* --- Story 8 (004) --------------------------------------------- */
+
+        get_licence_state: () => seed.licence,
+
+        mark_licence_warned: () => {
+          // FR-008. Once per term: the flag is cleared here so a refetch does
+          // not re-open the notice, which is what the real command does.
+          seed.licence.shouldWarn = false;
+          return undefined;
+        },
+
+        /*
+         * One fixed correct code (`MOCK_ACTIVATION_CODE`), because verifying a
+         * real one needs the vendor key and a machine identity, and neither
+         * exists in a browser. What this layer asserts is what the SCREEN does
+         * with each answer; `cargo test` asserts the derivations.
+         *
+         * A spec wanting the lockout overrides this with `refuses()`.
+         */
+        activate_licence: (args) => {
+          const code = String(args.code ?? '').replace(/\D/g, '');
+          if (code !== seed.activationCode.replace(/\D/g, '')) {
+            throw {
+              kind: 'Validation',
+              message: 'رمز التفعيل غير صحيح. تأكّد من الأرقام مع المورّد وأعد المحاولة.',
+            };
+          }
+          seed.licence = {
+            ...seed.licence,
+            status: 'active',
+            expiresOn: '2027-08-26',
+            daysRemaining: 365,
+            lockedSeconds: null,
+            shouldWarn: false,
+          };
+          return seed.licence;
+        },
+
         open_shift: (args) => {
           // Mirrors the `one_open_shift` partial unique index. The refusal is
           // the point of `us4-till-unavailable.spec.ts`.
@@ -768,6 +872,25 @@ export async function installMockIpc(
             throw {
               kind: 'Validation',
               message: 'أضف صنفًا واحدًا على الأقل قبل إتمام الطلب.',
+            };
+          }
+
+          /*
+           * 004 FR-010, FR-011. AFTER the shift check, exactly as `commit_in`
+           * orders it — a closed shift on a blocked machine is still reported
+           * as a closed shift.
+           */
+          const maySell =
+            seed.licence.status === 'active' ||
+            seed.licence.status === 'expiring' ||
+            (seed.licence.status === 'trial' && seed.licence.ordersRemaining > 0);
+          if (!maySell) {
+            throw {
+              kind: 'LicenceRequired',
+              message:
+                seed.licence.status === 'expired'
+                  ? 'انتهت مدة ترخيص البرنامج. لم يُحفظ الطلب ولم يتغيّر شيء — الأصناف كما هي. افتح شاشة التفعيل لإتمام تفعيل البرنامج.'
+                  : 'انتهت النسخة التجريبية المجانية. لم يُحفظ الطلب ولم يتغيّر شيء — الأصناف كما هي. افتح شاشة التفعيل لإتمام تفعيل البرنامج.',
             };
           }
 

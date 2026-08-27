@@ -1,5 +1,5 @@
 import { categories, items } from '../fixtures/menu';
-import type { CategoryRecord, ItemRecord, Settings } from './ipc';
+import type { CategoryRecord, ItemRecord, LicenceState, Settings } from './ipc';
 
 /*
  * The dev-server IPC seed (FR-015, quickstart.md *Run*).
@@ -40,6 +40,34 @@ import type { CategoryRecord, ItemRecord, Settings } from './ipc';
  */
 
 type Handler = (args: Record<string, unknown>) => unknown;
+
+/**
+ * The licence the dev server starts on (004).
+ *
+ * **Edit this to reach a state without selling twenty times.** The three worth
+ * knowing:
+ *
+ *   - the block:    `trialOrdersUsed: 20, ordersRemaining: 0`
+ *   - the notice:   `trialOrdersUsed: 17, ordersRemaining: 3, shouldWarn: true`
+ *   - near expiry:  `status: 'expiring', expiresOn: '<soon>', daysRemaining: 12`
+ *
+ * The request code is a fixed, obviously-fake number. A real one is derived
+ * from a machine identity that does not exist on the dev server, and a
+ * plausible-looking one here would eventually be read to a vendor down a phone.
+ */
+const DEV_LICENCE: LicenceState = {
+  status: 'trial',
+  trialOrdersUsed: 0,
+  trialOrdersLimit: 20,
+  ordersRemaining: 20,
+  requestCode: '0000-1111-2222',
+  expiresOn: null,
+  daysRemaining: null,
+  lockedSeconds: null,
+  shouldWarn: false,
+};
+
+
 
 /**
  * In dev there is no data directory and no `convertFileSrc`, so an item's
@@ -188,5 +216,18 @@ export function createDevIpc(): Record<string, Handler> {
       closedByUserId: null,
       closedAt: null,
     }),
+
+    /*
+     * Story 8 — enough to render every licence surface, and no more.
+     *
+     * `activate_licence` is deliberately ABSENT, for the same reason
+     * `open_shift` is: it decides something. Verifying a code needs the vendor
+     * key, and a dev stub that accepted any twelve digits would let the
+     * activation screen be developed against a fiction — the one screen where
+     * "it worked on my machine" is least acceptable. Drive it from the layer 1
+     * mock, which controls refusals explicitly, or from a real build.
+     */
+    get_licence_state: () => DEV_LICENCE,
+    mark_licence_warned: () => undefined,
   };
 }

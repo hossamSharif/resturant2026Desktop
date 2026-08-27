@@ -5,6 +5,7 @@ import { DirectionProvider } from '@radix-ui/react-direction';
 import './styles/theme.css';
 import { AdminFrame } from './components/AdminFrame';
 import { BackupBanner } from './components/BackupBanner';
+import { LicenceBanner } from './components/LicenceBanner';
 import { BankAccountsScreen } from './screens/BankAccountsScreen';
 import { CategoriesScreen } from './screens/CategoriesScreen';
 import { FirstRunScreen } from './screens/FirstRunScreen';
@@ -29,12 +30,13 @@ import { printSettings } from './lib/receipt/print';
 import type { PrintSettings } from './lib/receipt/print';
 import {
   getFirstRunState,
+  getLicenceState,
   getOpenShift,
   getSettings,
   runBackup,
   runMigrations,
 } from './lib/ipc';
-import type { Settings, Shift } from './lib/ipc';
+import type { LicenceState, Settings, Shift } from './lib/ipc';
 
 /*
  * The startup sequence (contracts/commands.md, *Startup sequence*).
@@ -191,6 +193,16 @@ function Shell() {
    * is distinguished from "not asked yet" by `phase`, not by a third value.
    */
   const [shift, setShift] = useState<Shift | null>(null);
+  /**
+   * 004 — the commercial gate.
+   *
+   * `null` only before step 6 has run. Every screen that reads it is behind
+   * `phase === 'ready'`, so it is never null where it is used, and the shell
+   * holds it for the same reason it holds `shift`: two screens ask about it and
+   * two answers can disagree.
+   */
+  const [licence, setLicence] = useState<LicenceState | null>(null);
+  const [licenceNoticeDismissed, setLicenceNoticeDismissed] = useState(false);
 
   useEffect(() => {
     void start();
@@ -228,12 +240,26 @@ function Shell() {
     setSettings(loaded);
     setPrinting(printSettings(loaded));
     setShift(await getOpenShift());
+    // 004. Read, never enforced here — the control is the guard on the commit
+    // path in Rust. This decides what the till SHOWS.
+    setLicence(await getLicenceState());
     setPhase({ name: 'ready' });
   }
 
   /** Refetch after a shift is opened or closed. */
   const refreshShift = () => {
     void (async () => setShift(await getOpenShift()))();
+  };
+
+  /**
+   * Refetch after a sale commits and after an activation.
+   *
+   * After a sale because the free-order count moved; after an activation
+   * because the block must lift in place, without a restart (FR-024). Held here
+   * beside `refreshShift` for the reason given above it.
+   */
+  const refreshLicence = () => {
+    void (async () => setLicence(await getLicenceState()))();
   };
 
   if (phase.name === 'starting') {
@@ -359,6 +385,32 @@ function Shell() {
         />
       ) : null}
 
+      {/*
+        * 004 FR-032. Docked beside the backup banner, above the frame, so the
+        * grid tracks below do not move when it appears or is dismissed.
+        * It renders nothing outside the thirty-day window, and nothing once the
+        * term has actually expired — at that point the gate itself is what the
+        * operator meets, and a strip above it would say the same thing twice.
+        */}
+      {licence && !licenceNoticeDismissed ? (
+        <LicenceBanner
+          licence={licence}
+          onDismiss={() => setLicenceNoticeDismissed(true)}
+          /*
+           * Renewing means reaching Settings > الترخيص, which is where the
+           * request code and the entry live outside a block (FR-030).
+           *
+           * Offered to an administrator only, and not while already there. A
+           * cashier gets the sentence and no button: settings is an
+           * administrative destination they cannot reach, and a control that
+           * bounced them back to the till would be worse than none.
+           */
+          onRenew={
+            isAdmin && resolved !== 'settings' ? () => onNavigate('settings') : undefined
+          }
+        />
+      ) : null}
+
       <div className="min-h-0 flex-1">
         {resolved === 'order' ? (
           <TillScreen
@@ -369,6 +421,8 @@ function Shell() {
             shift={shift}
             userId={session.userId}
             onShiftChanged={refreshShift}
+            licence={licence}
+            onLicenceChanged={refreshLicence}
           />
         ) : (
           <AdminFrame
@@ -486,7 +540,13 @@ function Shell() {
               )
             ) : null}
 
-            {resolved === 'settings' ? <SettingsScreen userId={session.userId} /> : null}
+            {resolved === 'settings' ? (
+              <SettingsScreen
+                userId={session.userId}
+                licence={licence}
+                onLicenceChanged={refreshLicence}
+              />
+            ) : null}
             {resolved === 'staff' ? <UsersScreen /> : null}
             {resolved === 'menu' && menuTab === 'categories' ? <CategoriesScreen /> : null}
             {resolved === 'menu' && menuTab === 'items' ? <ItemsScreen /> : null}

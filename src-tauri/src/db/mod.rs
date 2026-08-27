@@ -9,6 +9,7 @@ of the v1.1.0 amendment. That ownership is what lets the pragmas below be set
 **once, at open**, rather than being something every caller has to remember.
 */
 
+pub mod anchor;
 pub mod backup;
 pub mod migrations;
 pub mod paths;

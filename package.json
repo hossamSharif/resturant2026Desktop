@@ -17,6 +17,7 @@
     "check:tokens": "node scripts/check-tokens.mjs",
     "extract:tokens": "node scripts/extract-reference-tokens.mjs",
     "check:no-delete": "node scripts/check-no-delete.mjs",
+    "licence": "node scripts/licence-tool.mjs",
     "build": "pnpm check:tokens && pnpm check:no-delete && eslint . && tsc -b && vite build",
     "tauri": "tauri"
   },

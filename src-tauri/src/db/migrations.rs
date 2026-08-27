@@ -25,6 +25,20 @@ pub struct Migration {
     pub version: u32,
     pub name: &'static str,
     pub sql: &'static str,
+
+    /// Run inside the same transaction as `sql`, immediately after it.
+    ///
+    /// For the rows SQL cannot produce: a UUID, a local calendar date. It runs
+    /// **inside** the transaction on purpose — a seed that ran after the commit
+    /// could fail and leave the migration recorded as applied against a table
+    /// the application then finds empty, which is the one state the runner's
+    /// property 3 exists to prevent.
+    ///
+    /// `None` for the ordinary case. Migration 002 is the only user: `licence`
+    /// needs an `install_id` and a `last_seen_date`, and generating the
+    /// identity lazily on first read risks it differing from the one the
+    /// registry anchor was signed with.
+    pub seed: Option<fn(&rusqlite::Transaction<'_>) -> PosResult<()>>,
 }
 
 /// Every migration, in ascending version order.
@@ -32,11 +46,36 @@ pub struct Migration {
 /// **Append only.** Editing an entry that has been applied anywhere means two
 /// machines running the same recorded version with different schemas, and
 /// nothing in the system can detect that.
-pub const MIGRATIONS: &[Migration] = &[Migration {
-    version: 1,
-    name: "001_initial.sql",
-    sql: include_str!("../../migrations/001_initial.sql"),
-}];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 1,
+        name: "001_initial.sql",
+        sql: include_str!("../../migrations/001_initial.sql"),
+        seed: None,
+    },
+    Migration {
+        version: 2,
+        name: "002_licence.sql",
+        sql: include_str!("../../migrations/002_licence.sql"),
+        seed: Some(seed_licence),
+    },
+];
+
+/// The single `licence` row (004 data-model.md).
+///
+/// `install_id` is a fresh UUID and `last_seen_date` starts at today. Neither
+/// can come from the SQL file, and both must exist before anything reads the
+/// table — `state_in` treats a missing row as a corrupted database rather than
+/// as a fresh install, because a fresh install is what an attacker would want
+/// a deleted row to look like.
+fn seed_licence(tx: &rusqlite::Transaction<'_>) -> PosResult<()> {
+    tx.execute(
+        "INSERT INTO licence (id, install_id, term, trial_orders_used, last_seen_date)
+         VALUES (1, ?1, 0, 0, ?2)",
+        rusqlite::params![crate::domain::new_id(), crate::domain::today_local()],
+    )?;
+    Ok(())
+}
 
 /// What `run_migrations` returns to the frontend (contracts/commands.md).
 ///
@@ -102,6 +141,9 @@ fn apply(connection: &mut Connection, set: &[Migration]) -> PosResult<MigrationR
                 migration.name
             ))
         })?;
+        if let Some(seed) = migration.seed {
+            seed(&tx)?;
+        }
         tx.execute(
             "INSERT INTO schema_migrations (version, name, applied_at)
              VALUES (?1, ?2, ?3)",
@@ -160,8 +202,8 @@ mod tests {
         let mut connection = fresh();
         let report = run(&mut connection).unwrap();
 
-        assert_eq!(report.applied, vec![1]);
-        assert_eq!(report.current_version, 1);
+        assert_eq!(report.applied, vec![1, 2]);
+        assert_eq!(report.current_version, 2);
 
         let mut statement = connection
             .prepare(
@@ -180,6 +222,8 @@ mod tests {
             "bank_accounts",
             "categories",
             "items",
+            "licence",
+            "licence_activations",
             "order_items",
             "orders",
             "payments",
@@ -194,7 +238,7 @@ mod tests {
         ] {
             assert!(
                 names.iter().any(|n| n == expected),
-                "migration 001 did not create {expected}; got {names:?}"
+                "the shipped migrations did not create {expected}; got {names:?}"
             );
         }
     }
@@ -338,11 +382,13 @@ mod tests {
             // Depends on the table 2 creates. If 10 ran before 2 — which is
             // what filename string ordering would do — this fails.
             sql: "ALTER TABLE second ADD COLUMN added TEXT;",
+            seed: None,
         },
         Migration {
             version: 2,
             name: "002_second.sql",
             sql: "CREATE TABLE second (id INTEGER PRIMARY KEY);",
+            seed: None,
         },
     ];
 
@@ -392,12 +438,14 @@ mod tests {
                 version: 1,
                 name: "001_ok.sql",
                 sql: "CREATE TABLE ok (id INTEGER PRIMARY KEY);",
+                seed: None,
             },
             Migration {
                 version: 2,
                 name: "002_broken.sql",
                 sql: "CREATE TABLE half (id INTEGER PRIMARY KEY);
                       THIS IS NOT SQL;",
+                seed: None,
             },
         ];
 
@@ -434,5 +482,124 @@ mod tests {
         sorted.sort_unstable();
         sorted.dedup();
         assert_eq!(versions, sorted, "MIGRATIONS is out of order or has a duplicate");
+    }
+
+    // -- Migration 002, the licence row (004) -------------------------------
+
+    #[test]
+    fn the_licence_migration_seeds_exactly_one_row_ready_to_use() {
+        // The seed runs inside 002's own transaction. If it did not, the
+        // migration could be recorded as applied against an empty table, and
+        // an empty `licence` table is indistinguishable from a fresh install —
+        // which is exactly what someone deleting the row would want it to look
+        // like.
+        let mut connection = fresh();
+        run(&mut connection).unwrap();
+
+        let (count, install_id, term, used, last_seen): (i64, String, i64, i64, String) =
+            connection
+                .query_row(
+                    "SELECT (SELECT COUNT(*) FROM licence), install_id, term,
+                            trial_orders_used, last_seen_date
+                     FROM licence",
+                    [],
+                    |row| {
+                        Ok((
+                            row.get(0)?,
+                            row.get(1)?,
+                            row.get(2)?,
+                            row.get(3)?,
+                            row.get(4)?,
+                        ))
+                    },
+                )
+                .unwrap();
+
+        assert_eq!(count, 1);
+        assert_eq!(install_id.len(), 36, "install_id is not a UUID: {install_id}");
+        assert_eq!(term, 0);
+        assert_eq!(used, 0, "a fresh install has consumed no free orders");
+        assert_eq!(last_seen, crate::domain::today_local());
+    }
+
+    #[test]
+    fn a_fresh_licence_row_is_on_trial_not_activated() {
+        let mut connection = fresh();
+        run(&mut connection).unwrap();
+
+        let (activated, expires, years): (Option<String>, Option<String>, Option<i64>) =
+            connection
+                .query_row(
+                    "SELECT activated_at, expires_on, term_years FROM licence",
+                    [],
+                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+                )
+                .unwrap();
+
+        assert!(activated.is_none());
+        assert!(expires.is_none());
+        assert!(years.is_none());
+    }
+
+    #[test]
+    fn a_second_licence_row_is_impossible() {
+        // `CHECK (id = 1)` rather than a convention, so no read ever has to
+        // decide which row is authoritative.
+        let mut connection = fresh();
+        run(&mut connection).unwrap();
+
+        assert!(connection
+            .execute(
+                "INSERT INTO licence (id, install_id, last_seen_date)
+                 VALUES (2, 'x', '2026-01-01')",
+                [],
+            )
+            .is_err());
+    }
+
+    #[test]
+    fn the_licence_migration_is_idempotent() {
+        // Running twice must not seed a second row or reset the first. A shop
+        // that has spent its trial and reopens the application is the common
+        // path through this.
+        let mut connection = fresh();
+        run(&mut connection).unwrap();
+        connection
+            .execute("UPDATE licence SET trial_orders_used = 17", [])
+            .unwrap();
+
+        let report = run(&mut connection).unwrap();
+
+        assert_eq!(report.applied, Vec::<u32>::new());
+        let used: i64 = connection
+            .query_row("SELECT trial_orders_used FROM licence", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(used, 17, "re-running migrations reset a spent trial");
+    }
+
+    #[test]
+    fn a_failing_seed_rolls_back_its_whole_migration() {
+        const SEEDED: &[Migration] = &[Migration {
+            version: 1,
+            name: "001_seeded.sql",
+            sql: "CREATE TABLE thing (id INTEGER PRIMARY KEY);",
+            seed: Some(|tx| {
+                tx.execute("INSERT INTO no_such_table (id) VALUES (1)", [])?;
+                Ok(())
+            }),
+        }];
+
+        let mut connection = fresh();
+        assert!(apply(&mut connection, SEEDED).is_err());
+
+        assert_eq!(applied_versions(&connection), Vec::<u32>::new());
+        let table_exists: bool = connection
+            .query_row(
+                "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE name = 'thing')",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert!(!table_exists, "the table survived a failed seed");
     }
 }

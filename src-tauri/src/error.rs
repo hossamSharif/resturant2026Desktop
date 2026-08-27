@@ -1,7 +1,7 @@
 /*!
 The one error type that crosses IPC (contracts/commands.md rule 4).
 
-Nine kinds, serialised as `{ kind, message }` plus whatever payload the kind
+Ten kinds, serialised as `{ kind, message }` plus whatever payload the kind
 carries. `kind` is what the interface branches on; `message` is Arabic and
 displayable.
 
@@ -24,7 +24,8 @@ use serde::Serialize;
 /// The result type every `#[tauri::command]` in this crate returns.
 pub type PosResult<T> = Result<T, PosError>;
 
-/// The nine kinds from contracts/commands.md, in that document's order.
+/// The nine kinds from 002 contracts/commands.md in that document's order,
+/// plus `LicenceRequired` from 004.
 ///
 /// `#[serde(tag = "kind")]` produces exactly the wire shape the contract
 /// specifies — `{ "kind": "LockedOut", "message": "…", "seconds_remaining": 60 }`
@@ -78,6 +79,22 @@ pub enum PosError {
     /// trading, so this surfaces as a dismissible warning and never throws
     /// into the launch path.
     BackupUnavailable { message: String },
+
+    /// The machine may not sell: the free trial is spent, or the activated
+    /// term has expired (004 FR-010).
+    ///
+    /// **A separate kind rather than a `Conflict`** (004 FR-011). The till has
+    /// to tell a licence block from an ordinary refusal so it can open the
+    /// licence surface instead of the generic refusal block, and the only
+    /// alternative — matching on the Arabic prose — breaks the first time the
+    /// copy is edited. `kind` is the contract; that is the whole point of rule
+    /// 1 at the top of this file.
+    ///
+    /// It refuses `commit_order` and nothing else. Order history, the reports,
+    /// reprints, payouts, shift close and settings all stay open (004 FR-013),
+    /// because a commercial control that strands counted cash in an
+    /// unreconciled drawer has created a data problem to solve a billing one.
+    LicenceRequired { message: String },
 
     /// Anything else. Logged, never with a PIN in it.
     Internal { message: String },
@@ -155,6 +172,23 @@ impl PosError {
         }
     }
 
+    /// 004 FR-010, FR-011, FR-014.
+    ///
+    /// The message says what happened, that nothing was lost, and what to do —
+    /// FR-098 in a situation where the cashier has a customer in front of them
+    /// and has done nothing wrong. It deliberately does **not** carry the
+    /// request code: the code belongs on the licence surface where it can be
+    /// read in a large numeric face and copied, not inside a refusal string.
+    pub fn licence_required(detail: impl Into<String>) -> Self {
+        Self::LicenceRequired {
+            message: format!(
+                "{} لم يُحفظ الطلب ولم يتغيّر شيء — الأصناف كما هي. \
+                 افتح شاشة التفعيل لإتمام تفعيل البرنامج.",
+                detail.into()
+            ),
+        }
+    }
+
     pub fn internal(context: impl Into<String>) -> Self {
         Self::Internal {
             message: format!(
@@ -176,6 +210,7 @@ impl PosError {
             Self::IntegrityFailure { .. } => "IntegrityFailure",
             Self::PrinterUnreachable { .. } => "PrinterUnreachable",
             Self::BackupUnavailable { .. } => "BackupUnavailable",
+            Self::LicenceRequired { .. } => "LicenceRequired",
             Self::Internal { .. } => "Internal",
         }
     }
@@ -192,6 +227,7 @@ impl std::fmt::Display for PosError {
             | Self::IntegrityFailure { message, .. }
             | Self::PrinterUnreachable { message }
             | Self::BackupUnavailable { message }
+            | Self::LicenceRequired { message }
             | Self::Internal { message } => message,
         };
         write!(f, "{}: {message}", self.kind())
@@ -279,6 +315,7 @@ mod tests {
             PosError::integrity_failure(vec![1]),
             PosError::printer_unreachable("x"),
             PosError::backup_unavailable("x"),
+            PosError::licence_required("انتهت النسخة التجريبية."),
             PosError::internal("x"),
         ] {
             let json = serde_json::to_value(&error).unwrap();

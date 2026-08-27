@@ -360,9 +360,15 @@ open item, not an assumption.
 
 FR-100: every capability works with **no network at all**, the printer's network
 transport on the local network excepted. Not "degrades gracefully" — works. There
-is no cloud in this product, no telemetry, no licence check, and no font CDN, and
-the machine this runs on sits in a restaurant in Khartoum where the connection is
-not a given.
+is no cloud in this product, no telemetry, and no font CDN, and the machine this
+runs on sits in a restaurant in Khartoum where the connection is not a given.
+
+> **Amended by feature 004.** This paragraph used to read "no licence check".
+> There is one now — but it makes no network call, which is why it could be built
+> at all. The machine displays a request code, a person carries it to the vendor
+> on their own phone, and the code that comes back is verified by recomputation
+> against a key compiled into the binary. FR-100 and SC-030 are untouched: see
+> `specs/004-trial-licensing/research.md` R1.
 
 This splits into a static half, which is verified, and a physical half, which is
 not.

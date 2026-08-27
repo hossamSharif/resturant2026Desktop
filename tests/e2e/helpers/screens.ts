@@ -99,6 +99,24 @@ function tradedSeed(): MockSeed {
 
 const ITEM = 'shawaya-dani';
 
+/**
+ * A machine whose twenty free orders are gone (004).
+ *
+ * The trial is spent by setting the count, never by selling twenty times: a
+ * registry entry that drove twenty sales to reach one screen would be twenty
+ * chances to fail for a reason that has nothing to do with the screen.
+ */
+function spentTrialSeed(): MockSeed {
+  const seed = defaultSeed();
+  seed.licence = {
+    ...seed.licence,
+    status: 'trial',
+    trialOrdersUsed: 20,
+    ordersRemaining: 0,
+  };
+  return seed;
+}
+
 /** Sign in as an administrator and open a rail destination, with a tab. */
 async function admin(page: Page, destination: string, tab?: string): Promise<void> {
   await openTill(page, 'admin');
@@ -564,6 +582,74 @@ export const SCREENS: ScreenCase[] = [
       await installMockIpc(page, {}, seedDay());
       await admin(page, 'reports');
       await page.locator('[data-action="range-pick"]').click();
+    },
+  },
+
+  /* --- Story 8: the commercial gate (004) -------------------------------- */
+
+  {
+    /*
+     * The block, reached the way a shop reaches it: by trying to sell.
+     *
+     * Not by mounting the component — the registry's header rule. A gate that
+     * passed the six cross-cutting checks in a state the till never puts it in
+     * would be checking nothing.
+     */
+    id: 'licence-blocked',
+    ready: '[data-screen="licence-blocked"]',
+    open: async (page) => {
+      await installMockIpc(page, {}, spentTrialSeed());
+      await openTill(page, 'cashier');
+      await seedOrder(page, [ITEM]);
+      await openKeypad(page);
+      for (const digit of '90000') await page.locator(`[data-key="${digit}"]`).click();
+      await page.locator('[data-action="commit-order"]').click();
+    },
+  },
+  {
+    id: 'licence-activate',
+    ready: '[data-screen="licence-activate"]',
+    open: async (page) => {
+      await installMockIpc(page, {}, spentTrialSeed());
+      await openTill(page, 'cashier');
+      await seedOrder(page, [ITEM]);
+      await openKeypad(page);
+      for (const digit of '90000') await page.locator(`[data-key="${digit}"]`).click();
+      await page.locator('[data-action="commit-order"]').click();
+      await page.locator('[data-action="open-licence-entry"]').click();
+      // FR-021: an administrator authorizes before any code may be typed.
+      await page.locator('[data-admin="u-admin"]').click();
+      for (const digit of '4271') await page.locator(`[data-key="${digit}"]`).click();
+      await page.locator('[data-key="done"]').click();
+    },
+  },
+  {
+    /*
+     * The renewal strip. `ready` waits on the strip itself rather than on the
+     * till, so nothing is measured while the licence state is still in flight.
+     */
+    id: 'licence-warning',
+    ready: '[data-region="licence-banner"]',
+    open: async (page) => {
+      const seed = defaultSeed();
+      seed.licence = {
+        ...seed.licence,
+        status: 'expiring',
+        trialOrdersUsed: 20,
+        ordersRemaining: 0,
+        expiresOn: '2026-09-13',
+        daysRemaining: 18,
+      };
+      await installMockIpc(page, {}, seed);
+      await openTill(page, 'cashier');
+    },
+  },
+  {
+    id: 'settings-licence',
+    ready: '[data-region="licence-status"]',
+    open: async (page) => {
+      await installMockIpc(page, {}, spentTrialSeed());
+      await admin(page, 'settings');
     },
   },
 ];

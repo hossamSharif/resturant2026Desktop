@@ -16,6 +16,7 @@ the id generator. Anything larger belongs in a group module.
 
 pub mod banking;
 pub mod images;
+pub mod licence;
 pub mod menu;
 pub mod orders;
 pub mod printing;

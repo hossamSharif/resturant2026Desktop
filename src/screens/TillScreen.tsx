@@ -10,9 +10,11 @@ import {
   listBankAccounts,
   listCategories,
   listItems,
+  markLicenceWarned,
+  maySell,
   resolveImage,
 } from '../lib/ipc';
-import type { BankAccount, Shift } from '../lib/ipc';
+import type { BankAccount, LicenceState, Shift } from '../lib/ipc';
 import { BankPaymentEntry } from '../components/BankPaymentEntry';
 import { DiscountEntry } from '../components/DiscountEntry';
 import { PrintRetryBanner } from '../components/PrintRetryBanner';
@@ -22,6 +24,7 @@ import type { PrintSettings } from '../lib/receipt/print';
 import { receivedMinor, subtotalMinor, totalMinor } from '../lib/orderReducer';
 import type { OrderAction, OrderState, PaymentMethod } from '../lib/orderReducer';
 import { AppHeader } from '../components/AppHeader';
+import { LicenceGate } from '../components/LicenceGate';
 import { CategoryRail } from '../components/CategoryRail';
 import { Action } from '../components/FormKit';
 import { ItemGrid } from '../components/ItemGrid';
@@ -93,6 +96,16 @@ interface TillScreenProps {
   userId?: string;
   /** Refetch the shift after it is opened or closed. */
   onShiftChanged?: () => void;
+  /**
+   * 004 — what the till SHOWS about the licence. Optional so feature 001's
+   * specs, which know nothing about licensing, still mount the selling frame.
+   *
+   * It is never the control. A sale is stopped by `LicenceRequired` coming back
+   * from `commitOrder`, and nothing here is permitted to decide otherwise.
+   */
+  licence?: LicenceState | null;
+  /** Refetch after a sale consumes a free order, and after an activation. */
+  onLicenceChanged?: () => void;
 }
 
 /**
@@ -116,7 +129,12 @@ type Interruption =
   /* T216 — Story 7. The cashier's own shift report, and the ONLY route they
    * have to one: there is no picker here and `shift_report` refuses them any
    * shift but their own (FR-090a, SC-009a). */
-  | 'report';
+  | 'report'
+  /* 004 — the commercial gate. The licence surface takes the grid track like
+   * every other interruption, which is what keeps FR-015 true: this is not a
+   * third full-screen takeover, it is the same slab the cashier already knows
+   * from discount, void, payout and shift close. */
+  | 'licence';
 
 const SCREEN_TRACKS: CSSProperties = {
   gridTemplateRows: [
@@ -195,6 +213,8 @@ export function TillScreen({
   shift = null,
   userId,
   onShiftChanged,
+  licence = null,
+  onLicenceChanged,
 }: TillScreenProps) {
   // View state, deliberately NOT in the order reducer: neither which category is
   // filtered nor what is typed in the search box is part of the order, and
@@ -202,6 +222,27 @@ export function TillScreen({
   const [selected, setSelected] = useState<CategoryId | null>(null);
   const [search, setSearch] = useState('');
   const [interruption, setInterruption] = useState<Interruption>('none');
+
+  /*
+   * 004 FR-008 — the one-time notice, three free orders from the end.
+   *
+   * It fires HERE rather than at the block, and that is the whole point: a shop
+   * warned at the moment of refusal is a shop that discovers the problem with a
+   * customer at the counter. Three orders of warning is enough to photograph the
+   * request code and send it while the kitchen is quiet.
+   *
+   * `shouldWarn` is decided in Rust and cleared by `markLicenceWarned`, so it is
+   * once per term and not once per launch. It also waits for `interruption` to
+   * be clear: interrupting a shift close or a discount to mention the trial
+   * would be the notice choosing the worst possible moment.
+   */
+  useEffect(() => {
+    if (!licence?.shouldWarn || interruption !== 'none') return;
+    setInterruption('licence');
+    void markLicenceWarned().then(() => onLicenceChanged?.());
+    // `licence.shouldWarn` is the trigger; re-running on every licence refetch
+    // is harmless because Rust has already cleared the flag by then.
+  }, [licence?.shouldWarn, interruption, onLicenceChanged]);
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
   const [thresholdMinor, setThresholdMinor] = useState(0);
   /** A refusal from `commit_order`, shown without losing the order. */
@@ -393,6 +434,10 @@ export function TillScreen({
       // The till is ready for the next customer the instant the call returns.
       dispatch({ type: 'RESET' });
 
+      // 004 FR-006. The sale consumed a free order, so the chip is now stale.
+      // A no-op on an activated machine — the count stops moving there.
+      onLicenceChanged?.();
+
       /*
        * T197 — printing starts HERE, after the commit has returned, and is
        * deliberately NOT awaited (FR-075, SC-021).
@@ -418,6 +463,24 @@ export function TillScreen({
         })();
       }
     } catch (error) {
+      /*
+       * 004 FR-011. A licence block is not an ordinary refusal, and it does not
+       * belong in the refusal slab: that surface says "the order was not
+       * completed" and offers `حسنًا`, which here would leave the cashier
+       * exactly where they started with nothing to do about it.
+       *
+       * Branching on `kind` and not on the message text — the message is free
+       * to be reworded, and matching prose would break the first time it is.
+       *
+       * The order itself is untouched (FR-012). `RESET` is above, on the
+       * success path only, so every line the cashier built is still in the
+       * panel behind this surface at full contrast.
+       */
+      if (isPosError(error) && error.kind === 'LicenceRequired') {
+        onLicenceChanged?.();
+        setInterruption('licence');
+        return;
+      }
       setCommitRefusal(
         isPosError(error)
           ? error.message
@@ -474,9 +537,9 @@ export function TillScreen({
    */
   if (shift === null && userId) {
     return (
-      <div className="grid h-screen w-screen overflow-hidden bg-surface" style={NO_SHIFT_TRACKS}>
+      <div className="grid h-screen w-screen overflow-hidden" style={NO_SHIFT_TRACKS}>
         <div className="col-span-full">
-          <AppHeader search={search} onSearch={setSearch} />
+          <AppHeader search={search} onSearch={setSearch} licence={licence} />
         </div>
         {/*
           * T142 — NO reserved category band here.
@@ -503,13 +566,23 @@ export function TillScreen({
   }
 
   return (
-    <div className="grid h-screen w-screen overflow-hidden bg-surface" style={SCREEN_TRACKS}>
+    <div
+      /*
+       * No `bg-surface` here any more: the frame lets the page's branded ground
+       * through. Every region inside it — the header, the rail, the band's
+       * chips, the cards, the order panel — is opaque on its own, so the
+       * drawing shows in the grid's gutters and behind nothing that has to be
+       * read.
+       */
+      className="grid h-screen w-screen overflow-hidden"
+      style={SCREEN_TRACKS}
+    >
       {/* Header — full width, above everything (FR-052). */}
       <div className="col-span-full">
-        <AppHeader search={search} onSearch={setSearch} />
+        <AppHeader search={search} onSearch={setSearch} licence={licence} />
       </div>
 
-      {/* Category band — full width, fixed height (FR-016, FR-016a). */}
+      {/* Category band — the nav and grid columns, NOT the panel's (Ruling C). */}
       {/*
         * The band's track is --size-rail-block whether or not the categories
         * have arrived, so the grid below it does not move as data loads
@@ -698,6 +771,29 @@ export function TillScreen({
             userId={userId}
             printing={printing}
             onClose={() => setInterruption('shift')}
+          />
+        ) : null}
+
+        {/*
+          * 004 — the licence surface, in the grid track like every other
+          * interruption. Reached two ways: a sale refused with
+          * `LicenceRequired`, and the one-time notice near the end of the trial.
+          *
+          * `onDismiss` is offered only while the machine can still sell. Once
+          * it cannot, there is nothing to go back to — the item grid behind
+          * this surface would accept taps that produce the same refusal — so
+          * the only ways out are activating or leaving the till by the rail,
+          * which stays available (FR-013).
+          */}
+        {interruption === 'licence' && licence && userId ? (
+          <LicenceGate
+            licence={licence}
+            userId={userId}
+            onActivated={() => {
+              onLicenceChanged?.();
+              setInterruption('none');
+            }}
+            onDismiss={maySell(licence) ? () => setInterruption('none') : undefined}
           />
         ) : null}
       </main>

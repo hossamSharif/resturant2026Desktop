@@ -1,7 +1,5 @@
 import type { CSSProperties } from 'react';
 
-import { Keypad } from './Keypad';
-
 /*
  * PIN entry (FR-029, FR-032, design-plan-002.md §3.2 / §B.1.5 — Pass B,
  * APPROVED 2026-08-15).
