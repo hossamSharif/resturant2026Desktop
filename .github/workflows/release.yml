@@ -1,0 +1,61 @@
+# Builds the Windows installer and attaches it to a draft GitHub Release.
+#
+# Triggered by pushing a tag like `v1.0.0`, or by hand from the Actions tab.
+# The release is created as a DRAFT: a build carries the compiled-in licence
+# key, so publishing is a deliberate act, never a side effect of a tag.
+#
+# The `LICENCE_SECRET` repository secret MUST be set before the first tag is
+# pushed. Without it `src-tauri/build.rs` panics by design rather than shipping
+# the development key. Its value must be byte-identical to the `LICENCE_SECRET`
+# in the local `.env`, or activation codes generated with `pnpm licence` will
+# not verify against an installer built here.
+name: release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # No version pinned here on purpose: it is read from `packageManager`
+      # in package.json, so there is one place to bump pnpm.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      # [profile.release] sets lto = true and codegen-units = 1, so an uncached
+      # Rust build is slow (10-20 minutes). This cache is what makes a second
+      # release bearable.
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: pnpm install --frozen-lockfile
+
+      # tauri-action runs `beforeBuildCommand` (pnpm build: check:tokens,
+      # check:no-delete, eslint, tsc, vite), then `cargo build --release`, then
+      # bundles NSIS. A lint error fails the release, by design.
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LICENCE_SECRET: ${{ secrets.LICENCE_SECRET }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: ${{ github.ref_name }}
+          releaseDraft: true
+          prerelease: false

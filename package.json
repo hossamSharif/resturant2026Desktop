@@ -1,7 +1,7 @@
 {
   "name": "resturant2026",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "packageManager": "pnpm@10.17.0",
   "pnpm": {
@@ -19,7 +19,9 @@
     "check:no-delete": "node scripts/check-no-delete.mjs",
     "licence": "node scripts/licence-tool.mjs",
     "build": "pnpm check:tokens && pnpm check:no-delete && eslint . && tsc -b && vite build",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "tauri:build": "tauri build",
+    "release": "pnpm tauri:build"
   },
   "dependencies": {
     "@radix-ui/react-direction": "^1.1.4",
